@@ -261,7 +261,8 @@ function renderPanel() {
   }
   // Hill-Sachs
   if (hs) {
-    html += `<div class="card"><h3>Hill-Sachs lesion</h3><div class="m-list">
+    html += `<div class="card"><h3>Hill-Sachs lesion${hs.grade === 'possible' ? ' <span class="cert">possible</span>' : ''}</h3>
+      ${hs.grade === 'possible' ? `<p class="warnings">Shallow depression (${f1(hs.depthMm)} mm): a small Hill-Sachs lesion or the normal bare-area sulcus — check the Hill-Sachs view.</p>` : ''}<div class="m-list">
       ${m('Hill-Sachs interval (HSI)', `${f1(hs.hsiMm)} mm`, status === 'off' ? 'bad' : '', 'lesion width + bone bridge, from its medial margin to the cuff footprint, across the posterior head')}
       ${m('Width (across the head)', `${f1(hs.widthOmegaMm)} mm`)}
       ${m('Bone bridge', `${f1(hs.bridgeMm)} mm`)}

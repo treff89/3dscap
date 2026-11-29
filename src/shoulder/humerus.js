@@ -15,6 +15,8 @@ export const HUMERUS_DEFAULTS = {
   minHsAreaMm2: 25,
   omegaMin: 30, omegaMax: 165, // azimuth window (0 = lateral, 90 = posterior)
   minCapDepthMm: 3.5, // lesion must reach this far inside the anatomical-neck plane
+  minDepthMm: 2.5, betaMax: 78, // lesions are in the upper half of the head
+  definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
   stepMm: 0.2,
 };
 
@@ -198,11 +200,12 @@ export function analyzeHumerus(seg, head, opts = {}) {
         if (cand[r] && !compId[r]) { compId[r] = id; stack.push(r); }
       }
     }
-    let area = 0, depth = 0, vol = 0, sumB = 0, sumW = [0, 0], capDepth = -Infinity;
+    let area = 0, depth = 0, vol = 0, sumB = 0, sumW = [0, 0], capDepth = -Infinity, noFloor = 0;
     for (const c of cells) {
       const bi = (c / nw) | 0, wi = c % nw, beta = bi * o.betaStep;
       const a = R * R * Math.sin(beta * RAD) * (o.betaStep * RAD) * (o.omegaStep * RAD);
       const dv = Number.isFinite(dev[c]) ? dev[c] : devS[c];
+      if (!(dv > -11.4)) noFloor++;
       area += a; if (Number.isFinite(dv)) { depth = Math.max(depth, -dv); vol += -dv * a; } sumB += beta * a;
       const om = (wi * o.omegaStep - 180) * RAD; sumW[0] += Math.cos(om) * a; sumW[1] += Math.sin(om) * a;
       // how far inside the articular cap (above the anatomical-neck plane) the lesion reaches, at real depth
@@ -211,12 +214,14 @@ export function analyzeHumerus(seg, head, opts = {}) {
         capDepth = Math.max(capDepth, dot(u, hN) * R - dPlane);
       }
     }
-    comps.push({ id, cells, area, depth, vol, capDepth, beta: sumB / area, omega: Math.atan2(sumW[1], sumW[0]) * DEG });
+    comps.push({ id, cells, area, depth, vol, capDepth, noFloor: noFloor / cells.length, beta: sumB / area, omega: Math.atan2(sumW[1], sumW[0]) * DEG });
   }
   // the lesion: posterior / superior, big enough
   // A Hill-Sachs lesion is posterolateral and bites INTO the articular surface; the normal sulcus (bare area) along the
   // anatomical neck is shallow relative to the cap plane and lies at its edge.
-  const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= tau + 0.3 && c.omega > o.omegaMin && c.omega < o.omegaMax && c.beta < 100 && c.capDepth >= o.minCapDepthMm)
+  // Rays that find no floor at all (holes in thin cortex, the far side of the neck) are not a lesion.
+  const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= Math.max(o.minDepthMm, tau + 0.3) && c.omega > o.omegaMin && c.omega < o.omegaMax
+    && c.beta < o.betaMax && c.capDepth >= o.minCapDepthMm && c.noFloor < 0.3)
     .sort((a, b) => b.vol - a.vol);
   const hsComp = hsCands[0] || null;
   const hsMask = new Uint8Array(nb * nw);
@@ -224,6 +229,7 @@ export function analyzeHumerus(seg, head, opts = {}) {
   if (hsComp) {
     for (const c of hsComp.cells) hsMask[c] = 1;
     hs = measureHS(hsComp, { C, R, dev, nb, nw, o, dirOf, toBO, articular, s, up, b1, b2 });
+    hs.grade = hsComp.depth >= o.definiteDepthMm ? 'definite' : 'possible';
   }
   return {
     head: { center: C, radius: R, rms: head.rms, inliers: head.inliers },

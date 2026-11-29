@@ -285,13 +285,21 @@ function buildOutline(pts, O, ant, sup, n, zMean, B) {
     const a = filled[(l + B) % B], c = filled[r % B];
     filled[b] = a + ((c - a) * (b - l)) / Math.max(1, r - l);
   }
-  const outline = [], rim3 = [];
+  // median (±5 bins) then mean (±4 bins) of the radius: rim noise without rounding real corners much
+  const med = new Float64Array(B);
   for (let b = 0; b < B; b++) {
     const w = [];
-    for (let k = -3; k <= 3; k++) w.push(filled[(b + k + B) % B]);
+    for (let k = -5; k <= 5; k++) w.push(filled[(b + k + B) % B]);
     w.sort((a, c) => a - c);
+    med[b] = w[5];
+  }
+  const outline = [], rim3 = [];
+  for (let b = 0; b < B; b++) {
+    let m = 0;
+    for (let k = -4; k <= 4; k++) m += med[(b + k + B) % B];
+    m /= 9;
     const th = ((b + 0.5) / B) * 2 * Math.PI - Math.PI;
-    const x = w[3] * Math.cos(th), y = w[3] * Math.sin(th);
+    const x = m * Math.cos(th), y = m * Math.sin(th);
     outline.push([x, y]);
     const z = who[b] >= 0 ? dot(sub(pts[who[b]], O), n) : zMean;
     rim3.push(add(add(add(O, mul(ant, x)), mul(sup, y)), mul(n, z)));

@@ -61,7 +61,13 @@ export function analyzeShoulder(volume, head, opts = {}) {
   // side from anatomy: the glenoid lies medial to the head
   const side = medialSign ? (medialSign > 0 ? 'R' : 'L') : (gl.origin[0] > head.center[0] ? 'R' : 'L');
   prog(0.45, 'Measuring the humeral head');
-  const hu = analyzeHumerus(seg, head);
+  // the head surface is read from the solid (gap-closed, marrow-filled) bones: thin osteoporotic cortex has gaps
+  // through which rays would otherwise fall into the marrow and fake a deep lesion
+  const solid = solidLabels(seg);
+  const rawLabels = seg.grid.labels;
+  seg.grid.labels = solid;
+  let hu;
+  try { hu = analyzeHumerus(seg, head); } finally { seg.grid.labels = rawLabels; }
   if (!hu.shaft.reliable) warnings.push('Little of the humeral shaft is in the scan: the shaft axis (and so the Hill-Sachs interval direction and the arm movements) is approximate.');
   const g = gl;
   const D = g.D, d = g.defectWidth;
@@ -101,7 +107,6 @@ export function analyzeShoulder(volume, head, opts = {}) {
   };
   // meshes
   prog(0.7, 'Building surface models');
-  const solid = solidLabels(seg);
   const stride = opts.meshStride || (seg.grid.voxel < 0.55 ? 2 : 1);
   const meshes = {
     humerus: labelMesh(seg.grid, solid, HUMERUS, { stride }),

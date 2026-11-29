@@ -48,7 +48,7 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
   // thick cancellous bone at several density levels (osteopenic heads and cadavers have faint marrow)
   const cands = [];
   for (const thr of [130, 90, 55]) {
-    for (const c of densityCandidates(volume, thr, null, { cellMm: 2.4, minDt: 0.45 * minR, sepMm: 18, maxCand: 10, near: null, searchRadius: 0 })) {
+    for (const c of densityCandidates(volume, thr, null, { cellMm: 2.4, minDt: 7, sepMm: 18, maxCand: 12, near: null, searchRadius: 0 })) {
       if (!cands.some((o) => dist(o.center, c.center) < 12)) cands.push(c);
     }
     if (cands.length >= 14) break;
@@ -131,6 +131,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
   const box = shoulderBox(head, medialSign);
   const work = workGrid(volume, box, { voxel, maxVoxels });
   onProgress(0.15, 'Smoothing');
+  // smoothing of a fixed physical width (bone-kernel shoulder CTs are sharp and noisy at sub-millimetre voxels)
   const S = gaussianBlurInt16(work.hu, work.dims, 0.6);
   const g = new Grid(work, S);
   const [nx, ny, nz] = g.dims, N = nx * ny * nz;
