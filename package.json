@@ -1,0 +1,23 @@
+{
+  "name": "3dscap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "In-browser 3D shoulder instability assessment from CT (and MRI): glenoid bone loss, Hill-Sachs, glenoid track and engagement, with evidence-based procedure outcomes. Files are anonymised and analysed locally; nothing is uploaded.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@cornerstonejs/codec-charls": "^1.2.7",
+    "@cornerstonejs/codec-openjpeg": "^1.3.6",
+    "dicom-parser": "^1.8.21",
+    "fflate": "^0.8.3",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

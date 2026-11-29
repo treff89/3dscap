@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.dcm
+*.DCM
+*.nii
+*.nii.gz
+testdata/
+research/scratch/
+research/*/
+.DS_Store
+__pycache__/
