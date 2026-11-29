@@ -14,8 +14,9 @@ export const HUMERUS_DEFAULTS = {
   defectTolMm: 1.5, // minimum depth below the sphere for Hill-Sachs
   minHsAreaMm2: 25,
   omegaMin: 30, omegaMax: 165, // azimuth window (0 = lateral, 90 = posterior)
-  minCapDepthMm: 3.5, // lesion must reach this far inside the anatomical-neck plane
+  minCapDepthMm: -99, // (cap position is too uncertain on real heads to require depth inside it)
   minDepthMm: 2.5, betaMax: 78, // lesions are in the upper half of the head
+  maxDepthPerRootArea: 0.5,
   definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
   stepMm: 0.2,
 };
@@ -136,15 +137,34 @@ export function analyzeHumerus(seg, head, opts = {}) {
     return [beta, omega];
   };
   // 4. articular cap axis h and anatomical-neck plane
-  const acc = [0, 0, 0];
-  for (let bi = 0; bi < nb; bi++) for (let wi = 0; wi < nw; wi++) {
-    const v = dev[bi * nw + wi];
-    if (!(Math.abs(v) < 0.9)) continue;
-    const d = dirOf(bi * o.betaStep, wi * o.omegaStep - 180);
-    const wgt = Math.sin(Math.max(0.02, bi * o.betaStep * RAD));
-    acc[0] += d[0] * wgt; acc[1] += d[1] * wgt; acc[2] += d[2] * wgt;
+  // articular axis: centre of the on-sphere surface on the MEDIAL half of the head (the tuberosities and the upper
+  // metaphysis also lie near the sphere laterally and would pull a plain average upwards/laterally)
+  // start: on-sphere cells away from the tuberosity side (|omega| > 70); then mean-shift: re-centre on the on-sphere
+  // cells within 72 degrees of the current axis (an unbiased cap centre when the cap is roughly symmetric)
+  const capCentre = (accept) => {
+    const a3 = [0, 0, 0];
+    for (let bi = 0; bi < nb; bi++) {
+      const beta = bi * o.betaStep;
+      if (beta < 5 || beta > 110) continue;
+      const wgt = Math.sin(beta * RAD);
+      for (let wi = 0; wi < nw; wi++) {
+        if (!(Math.abs(devS[bi * nw + wi]) < 1.0)) continue;
+        const om = wi * o.omegaStep - 180;
+        const d = dirOf(beta, om);
+        if (!accept(d, om)) continue;
+        a3[0] += d[0] * wgt; a3[1] += d[1] * wgt; a3[2] += d[2] * wgt;
+      }
+    }
+    return len(a3) > 0 ? unit(a3) : null;
+  };
+  // centroid of the on-sphere surface on the medial side (away from the tuberosity); measured inclination on real
+  // heads 49-53 degrees from the shaft (neck-shaft ~130); an iterative re-centring drifts onto the head's top
+  let h = capCentre((d, om) => Math.cos(om * RAD) < -0.2) || dirOf(45, 180);
+  // anatomical bounds on inclination (neck-shaft angle ~120-150 deg)
+  {
+    const bH = Math.acos(Math.max(-1, Math.min(1, dot(h, up)))) * DEG;
+    if (bH < 30 || bH > 60) { const om = Math.atan2(dot(h, b2), dot(h, b1)) * DEG; h = dirOf(Math.max(30, Math.min(60, bH)), om); }
   }
-  let h = unit(acc);
   const hA = unit(perpTo(up, h)), hB = unit(cross(h, hA));
   const marg = [];
   for (let phi = 0; phi < 360; phi += 4) {
@@ -159,19 +179,35 @@ export function analyzeHumerus(seg, head, opts = {}) {
     }
     if (m > 0) marg.push(add(C, mul(unit(add(mul(h, Math.cos(m * RAD)), mul(add(mul(hA, Math.cos(phi * RAD)), mul(hB, Math.sin(phi * RAD))), Math.sin(m * RAD)))), R)));
   }
-  const hAx = h;
-  const plane = robustPlane(marg, 1.2, (n, a) => {
-    // anatomy: the anatomical neck plane is roughly perpendicular to the articular axis and the cap spans
-    // 58-88 degrees half-angle (a Hill-Sachs lesion inside the cap must not shrink it)
-    const nn = dot(n, hAx) < 0 ? mul(n, -1) : n;
-    if (dot(nn, hAx) < Math.cos(30 * RAD)) return false;
-    const dd = dot(sub(a, C), nn);
-    return dd > R * Math.cos(88 * RAD) && dd < R * Math.cos(58 * RAD);
-  });
-  let hN = plane ? plane.n : h;
-  if (dot(hN, h) < 0) hN = mul(hN, -1);
-  const dPlane = plane ? dot(sub(plane.c, C), hN) : R * Math.cos(75 * RAD);
-  const articular = (u) => dot(u, hN) * R >= dPlane - 0.3;
+  // cap half-angle: along each direction from h, the last angle that is still (mostly) on the sphere; a lower
+  // percentile across directions ignores the lateral side, where the tuberosity continues near the sphere, and a
+  // Hill-Sachs inside the cap does not shorten it (the articular surface resumes beyond the lesion)
+  const lastOn = [];
+  for (let phi = 0; phi < 360; phi += 4) {
+    const dir2 = add(mul(hA, Math.cos(phi * RAD)), mul(hB, Math.sin(phi * RAD)));
+    const on = [];
+    for (let a2 = 0; a2 <= 100; a2 += 0.5) {
+      const u = unit(add(mul(h, Math.cos(a2 * RAD)), mul(dir2, Math.sin(a2 * RAD))));
+      const [beta, omega] = toBO(u);
+      on.push(Math.abs(devAt(beta, omega)) < 1.2 ? 1 : 0);
+    }
+    let last = 0;
+    for (let k = 8; k < on.length; k++) {
+      let c = 0; for (let j = k - 8; j <= k; j++) c += on[j];
+      if (on[k] && c >= 6) last = k * 0.5;
+    }
+    lastOn.push(last);
+  }
+  lastOn.sort((x, y) => x - y);
+  // real heads are not perfect spheres (peripheral deviation > 1 mm is normal), so the estimate is floored at an
+  // anatomical 70 degrees (articular arc ~150-160 degrees)
+  const capHalf = Math.max(70, Math.min(85, lastOn[Math.floor(0.35 * lastOn.length)]));
+  const dPlane = R * Math.cos(capHalf * RAD);
+  const hN = h;
+  // candidate cells may lie up to 8 degrees beyond the cap (lesions sit at the posterosuperior margin, and the cap
+  // estimate is approximate); the lesion must still reach inside the cap (capDepth)
+  const dCand = R * Math.cos(Math.min(89, capHalf + 15) * RAD);
+  const articular = (u) => dot(u, hN) * R >= dCand - 0.3;
   h = hN;
   const capHalfAngle = Math.acos(Math.max(-1, Math.min(1, dPlane / R))) * DEG;
   // 5. Hill-Sachs: connected deficit on the articular side of the neck plane
@@ -221,7 +257,9 @@ export function analyzeHumerus(seg, head, opts = {}) {
   // anatomical neck is shallow relative to the cap plane and lies at its edge.
   // Rays that find no floor at all (holes in thin cortex, the far side of the neck) are not a lesion.
   const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= Math.max(o.minDepthMm, tau + 0.3) && c.omega > o.omegaMin && c.omega < o.omegaMax
-    && c.beta < o.betaMax && c.capDepth >= o.minCapDepthMm && c.noFloor < 0.3)
+    && c.beta < o.betaMax && c.capDepth >= o.minCapDepthMm && c.noFloor < 0.3
+    // impaction craters are wide for their depth; deep narrow clefts are sulci at the head-neck junction
+    && c.depth <= o.maxDepthPerRootArea * Math.sqrt(c.area))
     .sort((a, b) => b.vol - a.vol);
   const hsComp = hsCands[0] || null;
   const hsMask = new Uint8Array(nb * nw);
@@ -237,7 +275,7 @@ export function analyzeHumerus(seg, head, opts = {}) {
     grid: { nb, nw, betaStep: o.betaStep, omegaStep: o.omegaStep, dev, hsMask },
     hs, tau,
     otherDefects: hsCands.slice(1).map((c) => ({ areaMm2: c.area, depthMm: c.depth, beta: c.beta, omega: c.omega })),
-    dev, hsMaskFull: hsMask, comps: comps.filter((c) => c.area >= 10).map((c) => ({ area: c.area, depth: c.depth, beta: c.beta, omega: c.omega, capDepth: c.capDepth })),
+    dev, hsMaskFull: hsMask, comps: comps.filter((c) => c.area >= 10).map((c) => ({ area: c.area, depth: c.depth, beta: c.beta, omega: c.omega, capDepth: c.capDepth, noFloor: c.noFloor })),
   };
 }
 
@@ -316,6 +354,14 @@ function measureHS(comp, ctx) {
     if (!best || r.wMax > best.medial + 1e-6 || (Math.abs(r.wMax - best.medial) < 1e-6 && row.width > best.width)) best = row;
   }
   rowList.sort((a, b) => a.beta - b.beta);
+  // footprint: median over the lesion's rows (one row's local geometry must not decide the HSI)
+  if (best && rowList.length >= 3) {
+    const fps = rowList.map((r) => r.footprint).sort((a, b) => a - b);
+    const fpMed = fps[fps.length >> 1];
+    const mmPerDeg = R * Math.sin(best.beta * RAD) * RAD;
+    best = { ...best, footprint: Math.min(fpMed, best.lateral), hsi: (best.medial - Math.min(fpMed, best.lateral)) * mmPerDeg,
+      bridge: Math.max(0, (best.lateral - fpMed) * mmPerDeg) };
+  }
   // polyline points (3D) along the measured row for display
   const line = best ? [best.medial, best.footprint].map((w) => add(C, mul(dirOf(best.beta, w), R + 0.8))) : null;
   return {

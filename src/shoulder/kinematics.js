@@ -116,7 +116,7 @@ export function isEngaged(c, hs) {
  * Sweep ER at a given abduction: first ER at which the anterior rim engages the lesion, and the ER at which the
  * anterior rim reaches the published glenoid-track margin (the "end of the track").
  */
-export function sweepER(K, hs, { alpha = 60, eta = 0, from = -30, to = 150, step = 2 } = {}) {
+export function sweepER(K, hs, { alpha = 60, eta = 0, from = 0, to = 150, step = 2 } = {}) {
   const out = [];
   let onset = null, maxLen = 0, maxAt = null;
   for (let g = from; g <= to; g += step) {
@@ -150,16 +150,18 @@ export function calibrateErMax(K, hsRow, GT, { alpha = 60 } = {}) {
     }
     return bd < 4 ? best : null;
   };
-  let prev = null, prevG = null;
+  // every crossing of the target; the physiological one is nearest 90 degrees of ER
+  let prev = null, prevG = null, best = null;
   for (let g = -40; g <= 170; g += 2) {
     let w = rimOmega(g);
     if (w === null) { prev = null; continue; }
     while (w - target > 180) w -= 360; while (w - target < -180) w += 360;
     if (prev !== null && (prev - target) * (w - target) <= 0) {
       const t = (target - prev) / (w - prev || 1e-9);
-      return prevG + t * (g - prevG);
+      const gx = prevG + t * (g - prevG);
+      if (best === null || Math.abs(gx - 90) < Math.abs(best - 90)) best = gx;
     }
     prev = w; prevG = g;
   }
-  return null;
+  return best;
 }
