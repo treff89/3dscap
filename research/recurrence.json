@@ -1,0 +1,3292 @@
+[
+ {
+  "id": "balg2007_isis",
+  "pmid": "17998184",
+  "doi": "10.1302/0301-620X.89B11.18962",
+  "pmcid": null,
+  "first": "Balg",
+  "year": 2007,
+  "journal": "J Bone Joint Surg Br",
+  "title": "The instability severity index score. A simple pre-operative score to select patients for arthroscopic or open shoulder stabilisation.",
+  "design": "prospective case-control (score derivation)",
+  "n": 131,
+  "followupYears": 2.6,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Consecutive unselected recurrent anterior instability, suture-anchor ABR",
+  "outcome": "Recurrent instability (dislocation or subluxation)",
+  "values": {
+   "overallRecurrence": 0.145,
+   "recurrenceISISgt6": 0.7
+  },
+  "ci": null,
+  "quote": "At follow-up after a mean of 31.2 months (24 to 52) 19 (14.5%) had recurrent instability. … Patients with a score over 6 points had an unacceptable recurrence risk of 70% (p < 0.001).",
+  "quoteSource": "abstract",
+  "notes": "Derivation and retrospective testing on the same 131 patients (optimistic). Components: age <20, competitive sport, contact/forced-overhead sport, hyperlaxity, Hill-Sachs on AP in ER, loss of sclerotic inferior glenoid contour."
+ },
+ {
+  "id": "isis_points_table",
+  "pmid": "41287434",
+  "doi": "10.5397/cise.2025.00451",
+  "pmcid": "PMC12415467",
+  "first": "Kim",
+  "year": 2025,
+  "journal": "Clin Shoulder Elb",
+  "title": "Up-to-date concepts and procedures in shoulder instability: a comprehensive review.",
+  "design": "narrative review reproducing Balg 2007 Table",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "n/a (score definition)",
+  "outcome": "ISIS point allocation (10-point score)",
+  "values": {
+   "ageLE20": 2,
+   "competitive": 2,
+   "contactOrForcedOverhead": 1,
+   "hyperlaxity": 1,
+   "hillSachsVisibleAPinER": 2,
+   "glenoidLossOfContourAP": 2,
+   "max": 10
+  },
+  "ci": null,
+  "quote": "Age at surgery (yr) | 2 | ≤20 | 0 | >20 | Degree of sport participation (preoperative) | 2 | Competitive | 0 | Recreational or none | Type of sport (preoperative) | 1 | Contact or forced overhead | 0 | Other | Shoulder hyperlaxity | 1 | Shoulder hyperlaxity (anterior or inferior) | 0 | Normal laxity | Hill-Sachs on AP radiograph | 2 | Visible in external rotation | 0 | Not visible in external rotation | Glenoid loss of contour on AP radiograph | 2 | Loss of contour | 0 | No lesion | Total (point) | 10",
+  "quoteSource": "fulltext",
+  "notes": "Quote is flattened table cells from open full text (Kim 2025 Clin Shoulder Elb, PMC12415467), reproducing Balg & Boileau 2007 Table. Note Balg abstract says 'under 20' while the table uses <=20."
+ },
+ {
+  "id": "digiacomo2014_track",
+  "pmid": "24384275",
+  "doi": "10.1016/j.arthro.2013.10.004",
+  "pmcid": null,
+  "first": "Di Giacomo",
+  "year": 2014,
+  "journal": "Arthroscopy",
+  "title": "Evolving concept of bipolar bone loss and the Hill-Sachs lesion: from \"engaging/non-engaging\" lesion to \"on-track/off-track\" lesion.",
+  "design": "technical/concept article",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "n/a",
+  "outcome": "Treatment paradigm (on-track/off-track)",
+  "values": {
+   "glenoidGraftThresholdGBL": 0.25
+  },
+  "ci": null,
+  "quote": "For anterior instability with glenoid bone loss comprising 25% or more of the inferior glenoid diameter (inverted-pear glenoid), the consensus of recent authors is that glenoid bone grafting should be performed. … If the Hill-Sachs lesion engages, it is called an \"off-track\" Hill-Sachs lesion; if it does not engage, it is an \"on-track\" lesion.",
+  "quoteSource": "abstract",
+  "notes": "The 4-group algorithm (GBL<25% on-track -> ABR; GBL<25% off-track -> ABR+R; GBL>=25% on-track -> Latarjet; GBL>=25% off-track -> Latarjet +/- humeral procedure) is in the full text, not the abstract (not verbatim-verified here). Glenoid track = 0.83 x D - d; off-track if Hill-Sachs interval > glenoid track."
+ },
+ {
+  "id": "digiacomo2020_gtims",
+  "pmid": "31864596",
+  "doi": "10.1016/j.arthro.2019.07.020",
+  "pmcid": null,
+  "first": "Di Giacomo",
+  "year": 2020,
+  "journal": "Arthroscopy",
+  "title": "Glenoid Track Instability Management Score: Radiographic Modification of the Instability Severity Index Score.",
+  "design": "multicentre retrospective review of two consecutive cohorts (labelled prospective cohort, level II)",
+  "n": 261,
+  "followupYears": 2.8,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": ">=2 traumatic anterior instability events; 72 treated by ISIS, 189 by GTIMS",
+  "outcome": "Procedure allocation; WOSI/SANE; recurrence (rates not in abstract)",
+  "values": {
+   "gtimsOffTrackPoints": 4,
+   "gtimsOnTrackPoints": 0,
+   "latarjetCutoff": 4,
+   "latarjetShareISIS": 0.694,
+   "latarjetShareGTIMS": 0.143
+  },
+  "ci": null,
+  "quote": "uses 3-dimensional computed tomography as the sole radiographic parameter to assess on-track (0 points) versus off-track (4 points) Hill-Sachs lesions. … Based on GTIMS in the 189-patient cohort, using the same cutoff of 4 to indicate the need for a Latarjet, 162 patients were treated with arthroscopic Bankart repair (85.7%) and 27 with Latarjet (14.3%).",
+  "quoteSource": "abstract",
+  "notes": "This is the score the brief calls 'GLIS'; its published name is GTIMS (Glenoid Track Instability Management Score). No search hit for 'GLIS'. Recurrence by GTIMS band is not in the abstract."
+ },
+ {
+  "id": "yamamoto2024_peritrack",
+  "pmid": "38707566",
+  "doi": "10.1016/j.jseint.2023.11.016",
+  "pmcid": "PMC11064556",
+  "first": "Yamamoto",
+  "year": 2024,
+  "journal": "JSES Int",
+  "title": "Glenoid track and subcritical Hill-Sachs lesion.",
+  "design": "review",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "n/a",
+  "outcome": "Definitions of peripheral-track / near-track",
+  "values": {
+   "peripheralTrackOccupancy": 0.75,
+   "nearTrackDTDmm": 8
+  },
+  "ci": null,
+  "quote": "Hill-Sachs occupancy ≥ 75% is the \"peripheral-track\" lesion, whereas \"distance to dislocation\" < 8 mm is the \"near-track\" lesion.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "shaha2015_subcritical",
+  "pmid": "25883168",
+  "doi": "10.1177/0363546515578250",
+  "pmcid": null,
+  "first": "Shaha",
+  "year": 2015,
+  "journal": "Am J Sports Med",
+  "title": "Redefining \"Critical\" Bone Loss in Shoulder Instability: Functional Outcomes Worsen With \"Subcritical\" Bone Loss.",
+  "design": "cohort (military, level 3)",
+  "n": 73,
+  "followupYears": 4.0,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Military, isolated primary ABR, mean age 26.3",
+  "outcome": "Recurrent dislocation",
+  "values": {
+   "failureQ1toQ3": 0.073,
+   "failureQ4_GBL20to35": 0.278,
+   "meanGBLfailed": 0.247,
+   "meanGBLstable": 0.128,
+   "WOSIthresholdGBL": 0.135
+  },
+  "ci": null,
+  "quote": "There was no significant difference in failure rate between quartiles 1, 2, and 3, but there was a significant increase in failure (P < .05) between quartiles 1, 2, and 3 (7.3%) when compared with quartile 4 (27.8%). … bone loss above 13.5% led to a clinically significant decrease in WOSI scores consistent with an unacceptable outcome, even in patients who did not sustain a recurrence of their instability.",
+  "quoteSource": "abstract",
+  "notes": "13.5% threshold is for WOSI (function), not for redislocation. Q4 = 20.0-35.5% GBL."
+ },
+ {
+  "id": "dickens2017_football",
+  "pmid": "28474965",
+  "doi": "10.1177/0363546517704184",
+  "pmcid": null,
+  "first": "Dickens",
+  "year": 2017,
+  "journal": "Am J Sports Med",
+  "title": "The Effect of Subcritical Bone Loss and Exposure on Recurrent Instability After Arthroscopic Bankart Repair in Intercollegiate American Football.",
+  "design": "case-control (NCAA football, level 3)",
+  "n": 50,
+  "followupYears": 3.2,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Intercollegiate American football; excluded GBL>20%, engaging/off-track",
+  "outcome": "Recurrent instability after return to football",
+  "values": {
+   "overall": 0.06,
+   "GBLgt13_5_failures": "3/3",
+   "GBLlt13_5_failures": "0/47",
+   "ratePer1000AE_GBLgt13_5": 5.31
+  },
+  "ci": "overall 1.3-16.5%",
+  "quote": "Three of 50 (6%; 95% CI, 1.3%-16.5%) patients experienced recurrent instability. … All shoulders with glenoid bone loss >13.5% (n = 3) that underwent arthroscopic stabilization experienced recurrent instability upon returning to sport, while none of the shoulders with <13.5% glenoid bone loss (n = 47) sustained a recurrent instability event during football",
+  "quoteSource": "abstract",
+  "notes": "Only 3 shoulders >13.5%: threshold statistically fragile."
+ },
+ {
+  "id": "dekker2020_gbl",
+  "pmid": "32915639",
+  "doi": "10.1177/0363546520949840",
+  "pmcid": null,
+  "first": "Dekker",
+  "year": 2020,
+  "journal": "Am J Sports Med",
+  "title": "Risk Factors for Recurrence After Arthroscopic Instability Repair-The Importance of Glenoid Bone Loss >15%, Patient Age, and Duration of Symptoms: A Matched Cohort Analysis.",
+  "design": "prospective cohort (level 2)",
+  "n": 405,
+  "followupYears": 5.1,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Consecutive ABR, GBL <=25%, mean age 27.5",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.148,
+   "anyGBL": 0.222,
+   "noGBL": 0.063,
+   "OR_anyGBL": 4.21,
+   "OR_GBLge15": "nearly 3x (no CI in abstract)"
+  },
+  "ci": "OR any GBL 2.16-8.21",
+  "quote": "The mean recurrence rate was 14.8%, which was significantly greater in patients presenting with GBL versus those with none (48/216 [22.2%] vs 12/189 [6.3%]; P < .01). … Within the GBL group, GBL ≥15%, duration of symptoms >5 months, and younger age (<20 years) were independent risk factors for failure (P < .01). … Patients with any GBL had >4-times greater odds of recurrence after arthroscopic stabilization (odds ratio, 4.21; 95% CI, 2.16-8.21).",
+  "quoteSource": "abstract",
+  "notes": "GBL group mean 15% (5-25%). Implies ~10%/1% GBL odds slope (4.21 over ~15 points)."
+ },
+ {
+  "id": "min2023_subcritical",
+  "pmid": "36375750",
+  "doi": "10.1016/j.jse.2022.10.011",
+  "pmcid": null,
+  "first": "Min",
+  "year": 2023,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Surgical treatment of shoulder instability in active-duty service members with subcritical glenoid bone loss: Bankart vs. Latarjet.",
+  "design": "retrospective cohort (military)",
+  "n": 47,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Subcritical GBL 13.5-24%",
+  "outcome": "Recurrent instability (dislocation or subjective subluxation)",
+  "values": {
+   "ABR": "6/25",
+   "Latarjet": "2/23",
+   "p": 0.162
+  },
+  "ci": null,
+  "quote": "Overall, 8 patients experienced recurrent instability, 6 in the arthroscopic Bankart group and 2 in the open Latarjet group (P = .162).",
+  "quoteSource": "abstract",
+  "notes": "Underpowered; min FU 2 y."
+ },
+ {
+  "id": "masud2023_nma",
+  "pmid": "37541334",
+  "doi": "10.1016/j.jse.2023.07.004",
+  "pmcid": null,
+  "first": "Masud",
+  "year": 2023,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "A comprehensive comparison and evaluation of surgical techniques for anterior shoulder instability: a Bayesian network meta-analysis.",
+  "design": "Bayesian network meta-analysis",
+  "n": 4209,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "52 studies",
+  "outcome": "Recurrent instability",
+  "values": {
+   "openLatarjetLOR": 1.93,
+   "ABR_LOR": 2.87
+  },
+  "ci": null,
+  "quote": "When glenoid bone loss was 10% to 20%, open Latarjet had significantly lower recurrent instability (P = .0016) compared to arthroscopic Bankart repair. … Bone loss between 0% and 10% results in similar outcomes across all procedures.",
+  "quoteSource": "abstract",
+  "notes": "Supports procedure x GBL interaction: little procedure difference when GBL <10%."
+ },
+ {
+  "id": "gowd2019_bipolar",
+  "pmid": "30148653",
+  "doi": "10.1177/0363546518791555",
+  "pmcid": null,
+  "first": "Gowd",
+  "year": 2019,
+  "journal": "Am J Sports Med",
+  "title": "Management of Recurrent Anterior Shoulder Instability With Bipolar Bone Loss: A Systematic Review to Assess Critical Bone Loss Amounts.",
+  "design": "systematic review/meta-analysis",
+  "n": 778,
+  "followupYears": 2.5,
+  "procedures": [
+   "ABR",
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Bipolar bone loss studies quantifying both sides",
+  "outcome": "Recurrence",
+  "values": {
+   "ABR": 0.195,
+   "ABR+R": 0.044,
+   "Latarjet": 0.087
+  },
+  "ci": "ABR 14.5-25.8; ABR+R 1.3-14.0; Latarjet 5.0-14.7",
+  "quote": "Recurrence rates were as follows: Bankart repairs, 19.5% (95% CI, 14.5%-25.8%); remplissage, 4.4% (95% CI, 1.3%-14.0%); and Latarjet, 8.7% (95% CI, 5.0%-14.7%).",
+  "quoteSource": "abstract",
+  "notes": "Groups differ in bone loss (Latarjet mean GBL 21.7%)."
+ },
+ {
+  "id": "shaha2016_track",
+  "pmid": "27852909",
+  "doi": "10.2106/JBJS.15.01099",
+  "pmcid": null,
+  "first": "Shaha",
+  "year": 2016,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Clinical Validation of the Glenoid Track Concept in Anterior Glenohumeral Instability.",
+  "design": "cohort (military, level III)",
+  "n": 57,
+  "followupYears": 4.0,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Primary isolated ABR, mean age 25.5",
+  "outcome": "Recurrence (stability on exam + subjective)",
+  "values": {
+   "onTrack": 0.08,
+   "offTrack": 0.75,
+   "PPVoffTrack": 0.75,
+   "PPV_GBLgt20": 0.44
+  },
+  "ci": null,
+  "quote": "Of the 49 on-track patients, 4 (8%) had treatment that failed compared with 6 (75%) of 8 off-track patients (p = 0.0001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "locher2016_offtrack",
+  "pmid": "27161511",
+  "doi": "10.1016/j.arthro.2016.03.005",
+  "pmcid": null,
+  "first": "Locher",
+  "year": 2016,
+  "journal": "Arthroscopy",
+  "title": "Hill-Sachs Off-track Lesions as Risk Factor for Recurrence of Instability After Arthroscopic Bankart Repair.",
+  "design": "retrospective case series (level IV)",
+  "n": 100,
+  "followupYears": 1.9,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR with MRI/CT available",
+  "outcome": "Revision surgery for recurrent instability",
+  "values": {
+   "onTrack": 0.06,
+   "offTrack": 0.33,
+   "OR": 8.3
+  },
+  "ci": "1.85-37.26",
+  "quote": "Revision surgery for recurrent instability was performed in 5 patients (6%) with an on-track Hill-Sachs lesion and in 4 patients (33%) with an off-track Hill-Sachs lesion (odds ratio, 8.3; 95% confidence interval, 1.85-37.26; P = .006).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "barrow2022_dtd",
+  "pmid": "36472485",
+  "doi": "10.1177/03635465221128913",
+  "pmcid": null,
+  "first": "Barrow",
+  "year": 2022,
+  "journal": "Am J Sports Med",
+  "title": "Distance to Dislocation and Recurrent Shoulder Dislocation After Arthroscopic Bankart Repair: Rethinking the Glenoid Track Concept.",
+  "design": "case-control (level 3)",
+  "n": 188,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "On-track, primary ABR, min 2 y",
+  "outcome": "Recurrent dislocation",
+  "values": {
+   "overall": 0.154,
+   "exponentialRiseBelowDTDmm": 10,
+   "collisionFailureUpToDTD24mm": ">12.3%"
+  },
+  "ci": null,
+  "quote": "A total of 29 patients (15.4%) sustained recurrent dislocations. … Below a DTD threshold of 10 mm, the recurrent dislocation rate increased exponentially. Up to a threshold of 24 mm, the failure rate for collision athletes remained >12.3%, independent of the DTD.",
+  "quoteSource": "abstract",
+  "notes": "Continuous DTD model exists in full text; coefficients not in abstract."
+ },
+ {
+  "id": "li2021_neartrack",
+  "pmid": "33764924",
+  "doi": "10.2106/JBJS.20.00917",
+  "pmcid": null,
+  "first": "Li",
+  "year": 2021,
+  "journal": "J Bone Joint Surg Am",
+  "title": "On-Track Lesions with a Small Distance to Dislocation Are Associated with Failure After Arthroscopic Anterior Shoulder Stabilization.",
+  "design": "retrospective cohort/case-control (prognostic III)",
+  "n": 173,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Primary ABR",
+  "outcome": "Recurrent dislocation",
+  "values": {
+   "overall": 0.16,
+   "DTDthresholdMm": 8,
+   "AUC": 0.73,
+   "AUCage20plus": 0.84,
+   "AUCageLt20": 0.69
+  },
+  "ci": null,
+  "quote": "Twenty-eight patients (16%) sustained a recurrent dislocation following Bankart repair. … ROC curve analysis of DTD alone demonstrated that a threshold value of 8 mm could best predict failure (area under the curve [AUC] = 0.73).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "verweij2023_dtd_military",
+  "pmid": "36368476",
+  "doi": "10.1016/j.jse.2022.10.003",
+  "pmcid": null,
+  "first": "Verweij",
+  "year": 2023,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "\"Nearly off-track lesions\" or a short distance from the medial edge of the Hill-Sachs lesion to the medial edge of the glenoid track does not seem to be accurate in predicting recurrence after an arthroscopic Bankart repair in a military population: a case-control study.",
+  "design": "case-control (Dutch military)",
+  "n": 80,
+  "followupYears": 4.8,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "On-track primary ABR, military",
+  "outcome": "Recurrence (dislocation or subluxation)",
+  "values": {
+   "overall": 0.21,
+   "AUC_DTD": 0.49,
+   "OR_smoking": 3.9,
+   "OR_overheadWork": 9.3
+  },
+  "ci": null,
+  "quote": "Seventeen patients (21%) experienced recurrence at the final follow-up. … The receiver operating characteristic curve demonstrated no predictive power of DTD for recurrence (area under the curve = 0.49).",
+  "quoteSource": "abstract",
+  "notes": "Contradicts DTD findings; small, military. Heterogeneity in DTD evidence."
+ },
+ {
+  "id": "kim2024_peripheral",
+  "pmid": "38367925",
+  "doi": "10.1016/j.jse.2023.12.023",
+  "pmcid": null,
+  "first": "Kim",
+  "year": 2024,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Longer peripheral-track lesions are associated with instability after arthroscopic Bankart repair.",
+  "design": "retrospective cohort",
+  "n": 102,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Peripheral-track HSL",
+  "outcome": "Postoperative positive apprehension (failure)",
+  "values": {
+   "OR_perMmLength": 1.38,
+   "lengthThresholdMm": 14.2,
+   "AUC": 0.841
+  },
+  "ci": "1.170-1.627",
+  "quote": "the length of the peripheral-track HSLs was a significant independent predictor of failure in this study. (OR 1.380; 95% CI 1.170-1.627; P < .001).",
+  "quoteSource": "abstract",
+  "notes": "Outcome is apprehension, not dislocation."
+ },
+ {
+  "id": "boden2023_laxity_neartrack",
+  "pmid": "37781639",
+  "doi": "10.1177/23259671231200231",
+  "pmcid": "PMC10540590",
+  "first": "Boden",
+  "year": 2023,
+  "journal": "Orthop J Sports Med",
+  "title": "Recurrent Instability After Arthroscopic Bankart Repair in Patients With Hyperlaxity and Near-Track Lesions.",
+  "design": "case-control (level 3)",
+  "n": 173,
+  "followupYears": 7.4,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Primary ABR, GBL<=20%, on-track, no remplissage, mean age 20.5",
+  "outcome": "Recurrent instability (dislocation + subluxation); revision",
+  "values": {
+   "recurrentDislocation": 0.168,
+   "recurrentSubluxation": 0.064,
+   "overall": 0.231,
+   "revision": 0.156,
+   "OR_hyperlaxityInNearTrack": 34.1
+  },
+  "ci": null,
+  "quote": "of whom 16.8% sustained a recurrent dislocation and 6.4% had recurrent subluxations … Independent predictors of recurrent instability were younger age (P = .001), smaller DTD (P = .021), >1 preoperative instability episode (P < .001), and the presence of hyperlaxity during examination under anesthesia (P = .013). … Among patients with near-track lesions, those with hyperlaxity had a recurrent instability rate almost double that of patients without hyperlaxity (odds ratio, 34.1; P = .04).",
+  "quoteSource": "abstract",
+  "notes": "OR 34.1 is implausibly large/unstable (sparse cells). Same institution as Barrow/Li/Lin (overlapping cohorts)."
+ },
+ {
+  "id": "chen2021_hg",
+  "pmid": "32253482",
+  "doi": "10.1007/s00167-020-05955-0",
+  "pmcid": null,
+  "first": "Chen",
+  "year": 2021,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "The Hill-Sachs interval to glenoid track width ratio is comparable to the instability severity index score for predicting risk of recurrent instability after arthroscopic Bankart repair.",
+  "design": "retrospective validation",
+  "n": 222,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, min 24 mo",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.14,
+   "HGcutoff": 0.7,
+   "ISIScutoff": 4,
+   "AUC_HG": 0.821,
+   "AUC_ISIS": 0.792
+  },
+  "ci": null,
+  "quote": "A total of 222 patients were included, among whom 31 (14.0%) experienced recurrent instability during the follow-up period. … The optimal cut-off values for predicting an increased risk of recurrent instability were an H/G ratio of ≥ 0.7 and ISI score of ≥ 4.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "yang2018_hg",
+  "pmid": "29654932",
+  "doi": "10.1016/j.otsr.2018.02.013",
+  "pmcid": null,
+  "first": "Yang",
+  "year": 2018,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Using the \"Hill-Sachs interval to glenoid track width ratio\" for prediction of recurrent instability after arthroscopic Bankart repair.",
+  "design": "retrospective diagnostic (level IV)",
+  "n": 160,
+  "followupYears": 6.4,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, mean age 27.7",
+  "outcome": "Recurrent instability",
+  "values": {
+   "HGcutoff": 0.7,
+   "sens": 0.74,
+   "spec": 0.71
+  },
+  "ci": null,
+  "quote": "The ROC curve indicated that H/G ratio≥0.7 had the sensitivity and specificity of 0.74 and 0.71, respectively, in predicting recurrent instability.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "stefaniak2024_track_insufficient",
+  "pmid": "38707554",
+  "doi": "10.1016/j.jseint.2024.02.001",
+  "pmcid": "PMC11064707",
+  "first": "Stefaniak",
+  "year": 2024,
+  "journal": "JSES Int",
+  "title": "The glenoid track concept is insufficient to predict Bankart failures: a computed tomography scan study.",
+  "design": "CT study of failed ABR",
+  "n": 45,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "Failed ABR referrals",
+  "outcome": "Track status / score among failures",
+  "values": {
+   "offTrackAmongFailures": 0.85,
+   "onTrackAmongFailures": 0.15
+  },
+  "ci": null,
+  "quote": "Preoperative CT scan imaging identified \"off-track\" bony lesions in 85% of patients (38/45) and \"on-track\" lesions in 15% (7/45).",
+  "quoteSource": "abstract",
+  "notes": "Failures-only series (no denominator). ISIS >3 in all failures; GTIMS missed on-track failures."
+ },
+ {
+  "id": "sanchezcruz2026_ma",
+  "pmid": "41966481",
+  "doi": "10.1016/j.jisako.2026.101113",
+  "pmcid": null,
+  "first": "Sánchez Cruz",
+  "year": 2026,
+  "journal": "J ISAKOS",
+  "title": "Individual risk factors for failure after arthroscopic Bankart repair within the Instability severity Index Score (ISIS) and Glenoid Track Instability Management Score (GTIMS) frameworks: A systematic review and meta-analysis.",
+  "design": "systematic review & meta-analysis (29 studies)",
+  "n": 11038,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Observational prognostic studies of ABR",
+  "outcome": "Recurrence (heterogeneous definitions)",
+  "values": {
+   "pooledRecurrence": 0.1334,
+   "OR_ageLt20": 2.14,
+   "OR_competitive": 2.73,
+   "OR_contact": 1.65,
+   "OR_HSonXray": 2.63,
+   "OR_offTrack": 4.35,
+   "OR_hyperlaxity": 1.76,
+   "OR_radiographicGBL": 2.97
+  },
+  "ci": "see quote",
+  "quote": "Twenty-nine studies involving 11,038 patients were included, with a pooled recurrence rate of 13.34% (1471 failures). … age <20 years (odds ratio [OR]: 2.14; 95% CI: 1.23-3.39, p < 0.001), participation in competitive sports (OR: 2.73; CI: 95% 1.11-6.73, p: 0.002), contact sports (OR: 1.65; 95% CI: 1.14-2.83, p: 0.007), presence of Hill-Sachs lesions on radiographs (OR: 2.63; 95% CI: 1.66-4.16, p < 0.001), and off-track lesions (OR: 4.35; 95% CI: 2.18-8.69, p < 0.001). … Hyperlaxity showed a non-significant association (OR: 1.76; 95% CI: 0.98-5.21), with substantial heterogeneity across studies. Radiographic glenoid bone loss did not reach statistical significance (OR: 2.97; 95% CI: 0.96-9.25).",
+  "quoteSource": "abstract",
+  "notes": "Most recent pooled ORs; unadjusted (Mantel-Haenszel). Primary source for ABR multipliers."
+ },
+ {
+  "id": "verweij2021_ma",
+  "pmid": "34420117",
+  "doi": "10.1007/s00167-021-06704-7",
+  "pmcid": "PMC8595227",
+  "first": "Verweij",
+  "year": 2021,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Age, participation in competitive sports, bony lesions, ALPSA lesions, > 1 preoperative dislocations, surgical delay and ISIS score > 3 are risk factors for recurrence following arthroscopic Bankart repair: a systematic review and meta-analysis of 4584 shoulders.",
+  "design": "systematic review & meta-analysis (29 studies)",
+  "n": 4582,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, min 2-y FU",
+  "outcome": "Recurrence",
+  "values": {
+   "RR_ageLE20": 2.02,
+   "RR_ageLE30": 2.62,
+   "RR_competitive": 2.4,
+   "RR_HS": 1.77,
+   "RR_offTrack": 3.24,
+   "RR_GBL": 2.38,
+   "RR_ALPSA": 1.9,
+   "RR_gt1PreopDislocation": 2.02,
+   "RR_delayGt6mo": 2.86,
+   "RR_ISISgt3": 3.28,
+   "RR_ISISgt6": 4.88
+  },
+  "ci": null,
+  "quote": "age ≤ 20 years (RR = 2.02; P < 0.00001), age ≤ 30 years (RR = 2.62; P = 0.005), participation in competitive sports (RR = 2.40; P = 0.02), Hill-Sachs lesion (RR = 1.77; P = 0.0005), off-track Hill-Sachs lesion (RR = 3.24; P = 0.002), glenoid bone loss (RR = 2.38; P = 0.0001), ALPSA lesion (RR = 1.90; P = 0.03), > 1 preoperative dislocations (RR = 2.02; P = 0.03), > 6 months surgical delay (RR = 2.86; P < 0.0001), ISIS > 3 (RR = 3.28; P = 0.0007) and ISIS > 6 (RR = 4.88; P < 0.00001) were risk factors for recurrence. … Male gender, an affected dominant arm, hyperlaxity, participation in contact and/or overhead sports, glenoid fracture, SLAP lesion with/without repair, rotator cuff tear, > 5 preoperative dislocations and using ≤ 2 anchors could not be confirmed as risk factors. … In addition, no difference was observed between the age groups ≤ 20 and 21-30 years.",
+  "quoteSource": "abstract",
+  "notes": "CIs not in abstract (full text open: PMC8595227). Key source for >1 episode and delay >6 months."
+ },
+ {
+  "id": "zhang2022_ma",
+  "pmid": "35184753",
+  "doi": "10.1186/s13018-022-03011-w",
+  "pmcid": "PMC8859902",
+  "first": "Zhang",
+  "year": 2022,
+  "journal": "J Orthop Surg Res",
+  "title": "Risk factors for recurrence after Bankart repair: a systematic review and meta-analysis.",
+  "design": "systematic review & meta-analysis (19 studies)",
+  "n": 2922,
+  "followupYears": 3.4,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Bankart repair",
+  "outcome": "Recurrent instability",
+  "values": {
+   "pooled": 0.153,
+   "OR_ageLt20": 4.24,
+   "OR_HS": 3.61,
+   "OR_glenoidLesion": 2.8,
+   "OR_hyperlaxity": 4.55,
+   "OR_offTrack": 5.53,
+   "OR_male": 1.6,
+   "OR_contact": 1.54
+  },
+  "ci": null,
+  "quote": "The overall pooled prevalence of recurrent instability was 15.3% (range 6.9-42). … age under 20 years (odds ratio [OR] 4.24, 95% confidence interval [CI] 2.8-96.23, p < 0.00001), a Hill-Sachs lesion (OR 3.61, 95% CI 2.06-6.33, p < 0.00001), a glenoid bone lesion (OR 2.8, 95% CI 1.96-4.01, p < 0.00001), shoulder hyperlaxity (OR 4.55, 95% CI 2.19-9.44, p < 0.0001), and an off-track lesion (OR 5.53, 95% CI 2.21-13.86, p = 0.0003). … There was moderate evidence indicating that male sex (OR 1.6, 95% CI 1.07-2.37, p = 0.02) and playing contact sports (OR 1.54, 95% CI 0.96-2.45, p = 0.07) were further risk factors.",
+  "quoteSource": "abstract",
+  "notes": "Age CI '2.8-96.23' as printed in abstract is evidently a typo."
+ },
+ {
+  "id": "bulleit2024_sr",
+  "pmid": "38852707",
+  "doi": "10.1016/j.jse.2024.04.017",
+  "pmcid": null,
+  "first": "Bulleit",
+  "year": 2024,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Risk factors for recurrence following arthroscopic Bankart repair: a systematic review.",
+  "design": "systematic review (111 studies)",
+  "n": 19307,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR",
+  "outcome": "Recurrent instability",
+  "values": {
+   "ageLt20": 0.27,
+   "age20plus": 0.133,
+   "multivariableOR_offTrack": "2.9-8.9",
+   "twoAnchors": 0.25,
+   "threePlusAnchors": 0.181
+  },
+  "ci": null,
+  "quote": "Meta-analysis showed a 2-fold recurrence rate of 27.0% (171 of 634) for patients <20 years old compared with 13.3% (197 of 1485) for older patients (P < .001). … Off-track Hill-Sachs lesions were evaluated in 21 studies (13 significant), with 3 of 4 studies that conducted multivariable analysis finding a significant association with odds ratio of 2.9-8.9 of recurrence.",
+  "quoteSource": "abstract",
+  "notes": "Age <20 crude OR = (0.27/0.73)/(0.133/0.867) = 2.41."
+ },
+ {
+  "id": "yian2020_model",
+  "pmid": "31926270",
+  "doi": "10.1016/j.arthro.2019.11.109",
+  "pmcid": null,
+  "first": "Yian",
+  "year": 2020,
+  "journal": "Arthroscopy",
+  "title": "Predicting Failure After Primary Arthroscopic Bankart Repair: Analysis of a Statistical Model Using Anatomic Risk Factors.",
+  "design": "retrospective cohort (level III)",
+  "n": 337,
+  "followupYears": 6.2,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Primary arthroscopic capsulolabral repair, Kaiser-type community cohort",
+  "outcome": "Symptomatic recurrent instability",
+  "values": {
+   "overall": 0.303,
+   "OR_ageLt21": 2.37,
+   "OR_offTrack": 2.86,
+   "OR_IAAAlt150": 3.9,
+   "OR_GBLge10": 7.47
+  },
+  "ci": null,
+  "quote": "Symptomatic recurrent instability occurred in 102 patients (30.3%) … Multivariable analysis showed these factors remained significant: age <21 (odds ratio [ratio] 2.37), off-track glenoid (OR 2.86), IAAA <150 (OR 3.90), and GBL ≥10% (OR 7.47).",
+  "quoteSource": "abstract",
+  "notes": "Adjusted ORs; broad recurrence definition explains high overall rate."
+ },
+ {
+  "id": "ahmed2012_model",
+  "pmid": "22810402",
+  "doi": "10.2106/JBJS.J.01983",
+  "pmcid": null,
+  "first": "Ahmed",
+  "year": 2012,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Arthroscopic Bankart repair and capsular shift for recurrent anterior shoulder instability: functional outcomes and identification of risk factors for recurrence.",
+  "design": "retrospective review of prospective database (prognostic I)",
+  "n": 302,
+  "followupYears": 2,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR + capsular shift, recurrent instability",
+  "outcome": "Recurrent instability (Cox model, 2-y probability)",
+  "values": {
+   "overall": 0.132,
+   "within1yShareOfRecurrences": 0.55
+  },
+  "ci": null,
+  "quote": "The rate of recurrent glenohumeral instability after arthroscopic Bankart repair and capsular shift was 13.2%. … The risk of recurrence was independently predicted by the patient's age at surgery, the severity of glenoid bone loss, and the presence of an engaging Hill-Sachs lesion (all p < 0.001).",
+  "quoteSource": "abstract",
+  "notes": "Robinson group (Edinburgh) risk model; coefficients in full text only."
+ },
+ {
+  "id": "porcellini2009",
+  "pmid": "19884424",
+  "doi": "10.2106/JBJS.H.01126",
+  "pmcid": null,
+  "first": "Porcellini",
+  "year": 2009,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Predisposing factors for recurrent shoulder dislocation after arthroscopic treatment.",
+  "design": "community cohort",
+  "n": 385,
+  "followupYears": 3,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Unidirectional traumatic instability",
+  "outcome": "Redislocation",
+  "values": {
+   "overall": 0.081,
+   "ageLE22": 0.133,
+   "olderThan22": 0.063
+  },
+  "ci": null,
+  "quote": "At thirty-six months, thirty-one patients (8.1%) had experienced a redislocation; the rate was 13.3% among patients who were twenty-two years of age and younger and 6.3% among older patients. … Age at the time of the first dislocation, male sex, and the time from the first dislocation until surgery were significant risk factors for recurrence (p < 0.05 for all).",
+  "quoteSource": "abstract",
+  "notes": "Time-from-first-dislocation effect size not in abstract."
+ },
+ {
+  "id": "lin2026_episodes",
+  "pmid": "41947468",
+  "doi": "10.1177/03635465261430925",
+  "pmcid": "PMC13133418",
+  "first": "Lin",
+  "year": 2026,
+  "journal": "Am J Sports Med",
+  "title": "Preoperative Instability Episodes as a Predictor of Recurrence After Arthroscopic Bankart Repair.",
+  "design": "retrospective cohort (level 3)",
+  "n": 151,
+  "followupYears": 6.0,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "On-track, GBL<=20%, age 14-40",
+  "outcome": "Recurrent subluxation or dislocation",
+  "values": {
+   "overall": 0.19,
+   "OR_ge2episodes": 9.7,
+   "OR_ge3": 3.47,
+   "OR_ge4": 3.08
+  },
+  "ci": "2.63-35.70",
+  "quote": "≥2 preoperative anterior shoulder instability events (odds ratio [OR], 9.70 [95% CI, 2.63-35.70]; P = .001), ≥3 events (OR, 3.47 [95% CI, 1.37-8.80]; P = .009), and ≥4 events (OR, 3.08 [95% CI, 1.17-8.08]; P = .023).",
+  "quoteSource": "abstract",
+  "notes": "Reference = single episode. Wide CI; same institution as Barrow/Li/Boden/Charles (Pittsburgh)."
+ },
+ {
+  "id": "wolf2026_moon",
+  "pmid": "41475470",
+  "doi": "10.1016/j.jse.2025.12.002",
+  "pmcid": null,
+  "first": "Wolf",
+  "year": 2026,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Recurrence after soft-tissue anterior shoulder stabilization: 2-year results from the MOON shoulder cohort.",
+  "design": "prospective multicentre cohort (MOON)",
+  "n": 889,
+  "followupYears": 2,
+  "procedures": [
+   "ABR",
+   "mixed soft-tissue"
+  ],
+  "population": "Traumatic or atraumatic anterior instability, soft-tissue stabilisation",
+  "outcome": "Dislocation; subluxation; repeat surgery",
+  "values": {
+   "subsequentSurgery": 0.048,
+   "dislocation": 0.087,
+   "subluxationReport": 0.249,
+   "primaryArthroscopicDislocation2y": 0.059
+  },
+  "ci": null,
+  "quote": "At 2-year follow-up, 43 patients (4.8%) had undergone subsequent surgery for instability, 77 (8.7%) had a shoulder dislocation and 221 (24.9%) reported a shoulder subluxation. … Subanalysis of the 778 primary arthroscopic stabilization patients demonstrated that 46 patients (5.9%) suffered a dislocation within 2 years after surgery. Younger age (P = .0005), smoking (P = .015), higher PAS-22 score (P = .049), and the number of preoperative dislocations (P = .020) were patient factors associated with recurrent dislocation.",
+  "quoteSource": "abstract",
+  "notes": "Best contemporary prospective 2-y baseline for primary ABR dislocation (5.9%). Shows how outcome definition (subluxation 24.9%) changes the number by ~4x."
+ },
+ {
+  "id": "magnuson2019_moon_sex",
+  "pmid": "31003889",
+  "doi": "10.1016/j.jse.2019.02.020",
+  "pmcid": null,
+  "first": "Magnuson",
+  "year": 2019,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Sex-related differences in patients undergoing surgery for shoulder instability: a Multicenter Orthopaedic Outcomes Network (MOON) Shoulder Instability cohort study.",
+  "design": "prospective cohort baseline (MOON)",
+  "n": 1010,
+  "followupYears": null,
+  "procedures": [
+   "mixed"
+  ],
+  "population": "MOON instability cohort",
+  "outcome": "Baseline pathology by sex",
+  "values": {
+   "male": 0.813
+  },
+  "ci": null,
+  "quote": "Intraoperatively, male patients had higher rates of labral pathology and bone loss whereas female patients had higher rates of capsular laxity.",
+  "quoteSource": "abstract",
+  "notes": "Explains sex-confounding: sex effect is partly mediated by bone loss and laxity."
+ },
+ {
+  "id": "trinh2019_moon_overhead",
+  "pmid": "31042440",
+  "doi": "10.1177/0363546519837666",
+  "pmcid": null,
+  "first": "Trinh",
+  "year": 2019,
+  "journal": "Am J Sports Med",
+  "title": "Clinical Outcomes After Anterior Shoulder Stabilization in Overhead Athletes: An Analysis of the MOON Shoulder Instability Consortium.",
+  "design": "case series (MOON)",
+  "n": 49,
+  "followupYears": 2,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Overhead athletes",
+  "outcome": "Revision stabilisation; apprehension",
+  "values": {
+   "revision": 0.041,
+   "apprehensionOrLooseness": 0.286
+  },
+  "ci": null,
+  "quote": "Two patients (4.1%) underwent revision stabilization, although 14 (28.6%) reported subjective apprehension or looseness.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "goodrich2022_sex",
+  "pmid": "35141686",
+  "doi": "10.1016/j.jseint.2021.10.002",
+  "pmcid": "PMC8811409",
+  "first": "Goodrich",
+  "year": 2022,
+  "journal": "JSES Int",
+  "title": "Sex-specific differences in outcomes after anterior shoulder surgical stabilization: a meta-analysis and systematic review of literature.",
+  "design": "meta-analysis (30 studies)",
+  "n": 9829,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Anterior stabilisation",
+  "outcome": "Recurrence by sex",
+  "values": {
+   "RR_male_vs_female_ABR": 1.25
+  },
+  "ci": "1.03-1.52",
+  "quote": "Our meta-analysis demonstrated a significantly higher rate of instability recurrence for males than for females who underwent arthroscopic Bankart repair (risk ratio [RR] = 1.25; 95% confidence interval [CI] = 1.03, 1.52; P = .0239).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "nguyen2025_sex",
+  "pmid": "39826663",
+  "doi": "10.1016/j.arthro.2024.11.091",
+  "pmcid": null,
+  "first": "Nguyen",
+  "year": 2025,
+  "journal": "Arthroscopy",
+  "title": "Recurrence, Return to Sport, and Reoperation Rates Appear Similar Between Males and Females After Surgery for Anterior Shoulder Instability: Future Research Requires Disaggregation by Sex.",
+  "design": "meta-analysis (14 level I-III studies)",
+  "n": 1262,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "open Bankart",
+   "Latarjet"
+  ],
+  "population": "Anterior stabilisation",
+  "outcome": "Recurrence by sex",
+  "values": {
+   "OR_sex": 1.05
+  },
+  "ci": "0.74-1.50",
+  "quote": "The meta-analysis found comparable outcomes by sex for recurrence (odds ratio [OR] = 1.05; 95% confidence interval [CI], 0.74-1.50; P = .77)",
+  "quoteSource": "abstract",
+  "notes": "Direction of OR (male vs female) per full text; null either way."
+ },
+ {
+  "id": "phadnis2015_isis",
+  "pmid": "26122385",
+  "doi": "10.1177/0363546515587083",
+  "pmcid": null,
+  "first": "Phadnis",
+  "year": 2015,
+  "journal": "Am J Sports Med",
+  "title": "Utility of the Instability Severity Index Score in Predicting Failure After Arthroscopic Anterior Stabilization of the Shoulder.",
+  "design": "case-control (independent ISIS validation)",
+  "n": 141,
+  "followupYears": 3.9,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Consecutive arthroscopic anterior stabilisation",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.135,
+   "ISISge4": 0.7,
+   "ISISlt4": 0.04
+  },
+  "ci": null,
+  "quote": "Of 141 patients, 19 (13.5%) suffered recurrent instability. … There was a 70% risk of failure if the ISIS was ≥4, as opposed to a 4% risk of failure if the ISIS was <4.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "rosenberg2021_isis",
+  "pmid": "34535554",
+  "doi": "10.1136/jisakos-2020-000584",
+  "pmcid": null,
+  "first": "Rosenberg",
+  "year": 2021,
+  "journal": "J ISAKOS",
+  "title": "A lower Instability Severity Index score threshold may better predict recurrent anterior shoulder instability after arthroscopic Bankart repair: a systematic review.",
+  "design": "systematic review (pooled 4 studies)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, min 2-y",
+  "outcome": "Recurrence by ISIS",
+  "values": {
+   "ISISlt4": 0.063,
+   "ISISge4": 0.26
+  },
+  "ci": null,
+  "quote": "A pooled analysis of these studies found patients with an ISI score <4 to experience significantly lower recurrence rates when compared with patients with a score ≥4 (6.3% vs 26.0%, p<0.0001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "ruiziban2019_isis",
+  "pmid": "30955072",
+  "doi": "10.1007/s00167-019-05471-w",
+  "pmcid": null,
+  "first": "Ruiz Ibán",
+  "year": 2019,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Instability severity index score values below 7 do not predict recurrence after arthroscopic Bankart repair.",
+  "design": "retrospective multicentre case series",
+  "n": 142,
+  "followupYears": 5.3,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Older (mean 35.5 y), lower-risk population",
+  "outcome": "Recurrence",
+  "values": {
+   "overall": 0.141,
+   "ISIS0to3": 0.128,
+   "ISIS4to6": 0.2
+  },
+  "ci": null,
+  "quote": "In the 117 subjects with ISIS between 0 and 3 the recurrence rate was 12.8%; in the 25 with ISIS 4 to 6 the rate was 20% (n.s.).",
+  "quoteSource": "abstract",
+  "notes": "ISIS discriminates poorly in low-risk/older cohorts."
+ },
+ {
+  "id": "shang2026_isis_hg",
+  "pmid": "41838441",
+  "doi": "10.1002/arj.70009",
+  "pmcid": null,
+  "first": "Shang",
+  "year": 2026,
+  "journal": "Arthroscopy",
+  "title": "Combining Instability Severity Index Score and Hill-Sachs Interval-to-Glenoid Track Ratio Predicts Recurrent Instability After Arthroscopic Bankart Repair in Patients With <20% Glenoid Bone Loss.",
+  "design": "retrospective prognostic",
+  "n": 264,
+  "followupYears": 7.8,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, GBL<20%, age 14-50",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.144,
+   "AUC_composite": 0.81,
+   "AUC_ISIS": 0.76,
+   "AUC_HG": 0.77
+  },
+  "ci": null,
+  "quote": "The integration of these 2 indicators into a binary logistic regression model yielded a composite score that significantly improved predictive performance (area under the curve = 0.81 vs Instability Severity Index Score = 0.76, Hill-Sachs interval-to-glenoid = 0.77; all P < .05).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "charles2025_pit",
+  "pmid": "40414467",
+  "doi": "10.1016/j.arthro.2025.04.023",
+  "pmcid": null,
+  "first": "Charles",
+  "year": 2025,
+  "journal": "Arthroscopy",
+  "title": "The Pittsburgh Instability Tool Score Predicts Outcomes After Arthroscopic Anterior Shoulder Stabilization in Patients With Subcritical Bone Loss.",
+  "design": "retrospective comparative (level III)",
+  "n": 170,
+  "followupYears": 5.1,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "On-track, GBL<=20%, age 14-40 (Pittsburgh)",
+  "outcome": "Recurrent dislocation and/or subjective subluxation",
+  "values": {
+   "PITremplissagePoints": -8,
+   "lowRisk0to3": 0.022,
+   "extremeRisk14plus": 0.513
+  },
+  "ci": null,
+  "quote": "Near-track lesions (\"on-track\" lesions with a distance-to-dislocation value less than 10 mm), presence of hyperlaxity, younger age, 2+ preoperative recurrent instability episodes, contact sport athlete status, and increasing glenoid bone loss were independent risk factors for ABR failure … Remplissage augmentation lowered the PIT score by 8 points. Recurrent instability rates range from 2.2% among low-risk groups to 51.3% among extreme-risk groups.",
+  "quoteSource": "abstract",
+  "notes": "Closest existing analogue to the proposed page model; point weights in full text. Not externally validated."
+ },
+ {
+  "id": "vanspanning2025_ml",
+  "pmid": "39324357",
+  "doi": "10.1002/ksa.12443",
+  "pmcid": "PMC11948171",
+  "first": "van Spanning",
+  "year": 2025,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Methodology and development of a machine learning probability calculator: Data heterogeneity limits ability to predict recurrence after arthroscopic Bankart repair.",
+  "design": "pooled individual data from 14 studies + ML",
+  "n": 5591,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR without remplissage",
+  "outcome": "Recurrence",
+  "values": {
+   "overall": 0.154,
+   "AUCrange": "0.54-0.57"
+  },
+  "ci": null,
+  "quote": "In total, 5591 patients underwent ABR with a recurrence rate of 15.4% (n = 862). … The discrimination (area under the receiver operating curve) ranged between 0.54 and 0.57 for prediction of recurrence.",
+  "quoteSource": "abstract",
+  "notes": "Important humility check: pooled heterogeneous data gave near-chance discrimination."
+ },
+ {
+  "id": "kennedy2019_definitions",
+  "pmid": "31192268",
+  "doi": "10.1177/2325967119846915",
+  "pmcid": "PMC6543797",
+  "first": "Kennedy",
+  "year": 2019,
+  "journal": "Orthop J Sports Med",
+  "title": "Variability of Reporting Recurrence After Arthroscopic Bankart Repair: A Call for a Standardized Study Design.",
+  "design": "systematic review + meta-regression",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR 2008-2018",
+  "outcome": "Recurrence definition variability",
+  "values": {
+   "trimAndFillRecurrence": 0.174
+  },
+  "ci": "14.3-20.9%",
+  "quote": "A trim-and-fill meta-analysis yielded an estimated overall recurrence rate of 17.4% (95% CI, 14.3%-20.9%). … Significant associations were found with the recurrence rate through the meta-regression, including a negative association with mean age (P = .009), a positive association with mean follow-up time (P = .002), and a positive association with attrition rate (P = .035).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "nattfogel2024_knotless",
+  "pmid": "38288032",
+  "doi": "10.1016/j.asmr.2023.100864",
+  "pmcid": "PMC10823114",
+  "first": "Nattfogel",
+  "year": 2024,
+  "journal": "Arthrosc Sports Med Rehabil",
+  "title": "Patients Have a 15% Redislocation Rate After Arthroscopic Bankart Repair With a Knotless Technique.",
+  "design": "case series",
+  "n": 73,
+  "followupYears": 7.5,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Knotless ABR",
+  "outcome": "Redislocation",
+  "values": {
+   "redislocation": 0.15,
+   "HR_agePerYear": 0.86
+  },
+  "ci": "7.8-25.4%",
+  "quote": "Redislocation occurred in 15% (95% confidence interval [CI] 7.8%-25.4%) of patients at a mean of 41 months after surgery (range 6-115 months).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "boileau2006",
+  "pmid": "16882898",
+  "doi": "10.2106/JBJS.E.00817",
+  "pmcid": null,
+  "first": "Boileau",
+  "year": 2006,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Risk factors for recurrence of shoulder instability after arthroscopic Bankart repair.",
+  "design": "prospective cohort",
+  "n": 91,
+  "followupYears": 3,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Recurrent traumatic instability, mean age 26.4",
+  "outcome": "Recurrent instability (6 dislocations, 8 subluxations)",
+  "values": {
+   "overall": 0.153,
+   "GBLplusInferiorLaxity": 0.75
+  },
+  "ci": null,
+  "quote": "At a mean follow-up of thirty-six months, fourteen patients (15.3%) experienced recurrent instability: six sustained a frank dislocation and eight reported a subluxation. … On multivariate analysis, the presence of glenoid bone loss and inferior hyperlaxity led to a 75% recurrence rate (p < 0.001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "wasserstein2013_ontario",
+  "pmid": "23788683",
+  "doi": "10.1177/0363546513492952",
+  "pmcid": null,
+  "first": "Wasserstein",
+  "year": 2013,
+  "journal": "Am J Sports Med",
+  "title": "Predictors of dislocation and revision after shoulder stabilization in Ontario, Canada, from 2003 to 2008.",
+  "design": "population cohort (Ontario administrative data)",
+  "n": 5904,
+  "followupYears": 2,
+  "procedures": [
+   "ABR",
+   "open stabilisation"
+  ],
+  "population": "All Ontario residents 16-60 y, primary stabilisation 2003-2008",
+  "outcome": "Revision stabilisation; physician-documented dislocation",
+  "values": {
+   "dislocation": 0.069,
+   "revision": 0.04,
+   "ageLt20_revision": 0.077,
+   "HR_ageLt20_revision": 2.7,
+   "ageLt20_dislocation": 0.126,
+   "HR_ageLt20_dislocation": 2.4,
+   "HR_ge3preop_revision": 2.1,
+   "HR_ge3preop_dislocation": 10.6
+  },
+  "ci": null,
+  "quote": "The rates of postoperative dislocation were 6.9%, revision stabilization 4%, and contralateral primary stabilization 3.9%. … Patients aged younger than 20 years had a 7.7% revision rate (hazard ratio [HR], 2.7; 95% confidence interval [CI], 1.7-4.2; P < .0001) and a 12.6% rate of postoperative physician-documented dislocation (HR, 2.4; 95% CI, 1.8-3.4; P < .0001), compared with 2.8% and 5.5%, respectively, in patients 29 years old (median cohort age). … Patients with 3 or more preoperative dislocations in Ontario had an increased risk of revision (HR, 2.1; 95% CI, 1.5-3.0; P < .0001) and postoperative dislocation (HR, 10.6; 95% CI, 8.1-14.0; P < .0001).",
+  "quoteSource": "abstract",
+  "notes": "This is the Ontario population study (likely what the brief meant by 'Leroux'; Leroux is a co-author on Ontario work but no Leroux-first population recurrence paper was found). Dislocation outcome counts either shoulder (per conclusion) and ~2-y min FU; arthroscopic ~60-80%."
+ },
+ {
+  "id": "torrance2018_adolescent",
+  "pmid": "30198752",
+  "doi": "10.1177/0363546518794673",
+  "pmcid": null,
+  "first": "Torrance",
+  "year": 2018,
+  "journal": "Am J Sports Med",
+  "title": "Recurrence After Arthroscopic Labral Repair for Traumatic Anterior Instability in Adolescent Rugby and Contact Athletes.",
+  "design": "case series (level 4)",
+  "n": 67,
+  "followupYears": 2.75,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Adolescent (<18) contact athletes, 62/67 rugby",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.51,
+   "RR_ageLt16": 2.2,
+   "ageLt16Recurrence": 0.93
+  },
+  "ci": null,
+  "quote": "At a follow-up of 33 ± 20 months, 34 of 67 patients had recurrent instability for an overall recurrence rate of 51% among adolescent contact athletes after arthroscopic labral repair surgery. … Rugby players who undergo primary arthroscopic shoulder stabilization aged <16 years have 2.2 times the risk of developing a further instability episode when compared with athletes aged ≥16 years at the time of index surgery, with a recurrence rate of 93%.",
+  "quoteSource": "abstract",
+  "notes": "Printed CI for RR (1.2-2.1) excludes the point estimate - typo in abstract."
+ },
+ {
+  "id": "warner2025_peds",
+  "pmid": "39772713",
+  "doi": "10.1177/03635465241267022",
+  "pmcid": null,
+  "first": "Warner",
+  "year": 2025,
+  "journal": "Am J Sports Med",
+  "title": "Risk Factors for Recurrent Instability After Arthroscopic Bankart Repair in Pediatric and Adolescent Patients: A Systematic Review.",
+  "design": "systematic review (11 studies)",
+  "n": 767,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Age <=19, mean 16.4",
+  "outcome": "Recurrent instability; revision",
+  "values": {
+   "recurrentInstability": 0.28,
+   "revision": 0.2
+  },
+  "ci": null,
+  "quote": "The pooled RI rate was 28%, and the revision aGHI surgery rate was 20%.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "shanmugaraj2021_peds",
+  "pmid": "32112125",
+  "doi": "10.1007/s00167-020-05913-w",
+  "pmcid": null,
+  "first": "Shanmugaraj",
+  "year": 2021,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Surgical stabilization of pediatric anterior shoulder instability yields high recurrence rates: a systematic review.",
+  "design": "systematic review (24 studies)",
+  "n": 688,
+  "followupYears": 4.1,
+  "procedures": [
+   "ABR",
+   "Latarjet",
+   "other"
+  ],
+  "population": "Paediatric <=19",
+  "outcome": "Recurrence",
+  "values": {
+   "ABR": 0.24
+  },
+  "ci": null,
+  "quote": "Patients undergoing arthroscopic Bankart repair experienced the highest recurrence rate of 24%.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "egger2023_adolescent",
+  "pmid": "36779584",
+  "doi": "10.1177/03635465231151250",
+  "pmcid": null,
+  "first": "Egger",
+  "year": 2023,
+  "journal": "Am J Sports Med",
+  "title": "Arthroscopic Bankart Repair for Adolescent Anterior Shoulder Instability: Clinical and Imaging Predictors of Revision Surgery and Recurrent Subjective Instability.",
+  "design": "case series",
+  "n": 59,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "<19 y, median 16",
+  "outcome": "Revision or subjective instability",
+  "values": {
+   "revision": 0.17,
+   "subjectiveInstability": 0.14,
+   "offTrackPrevalence": 0.07
+  },
+  "ci": null,
+  "quote": "Of the adolescents in this cohort, 31% either had revision surgery (17%) or reported subjective feelings of instability (14%) after arthroscopic Bankart repair.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "waltenspul2022_adolescent",
+  "pmid": "36149240",
+  "doi": "10.2106/JBJS.21.01050",
+  "pmcid": "PMC10017301",
+  "first": "Waltenspül",
+  "year": 2022,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Long-Term Results and Failure Analysis of the Open Latarjet Procedure and Arthroscopic Bankart Repair in Adolescents.",
+  "design": "retrospective comparative (level III)",
+  "n": 66,
+  "followupYears": 12.2,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Adolescents 13-18",
+  "outcome": "Treatment failure (recurrence/revision)",
+  "values": {
+   "ABRfailure": 0.57,
+   "LatarjetFailure": 0.06
+  },
+  "ci": null,
+  "quote": "Treatment failure occurred in 20 shoulders (57%) in the Bankart repair group and in 2 shoulders (6%) in the open Latarjet procedure group (p < 0.001)",
+  "quoteSource": "abstract",
+  "notes": "Key evidence that the age effect is much weaker for Latarjet."
+ },
+ {
+  "id": "hurley2024_young_collision_latarjet",
+  "pmid": "37769824",
+  "doi": "10.1016/j.arthro.2023.09.007",
+  "pmcid": null,
+  "first": "Hurley",
+  "year": 2024,
+  "journal": "Arthroscopy",
+  "title": "Young Collision Athletes Have High Rate of Return to Play and Good Clinical Outcomes Following Open Latarjet Procedure.",
+  "design": "case series (level IV)",
+  "n": 105,
+  "followupYears": 3,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Male collision athletes 17-20",
+  "outcome": "Redislocation; subluxation",
+  "values": {
+   "redislocation": 0.048,
+   "subluxation": 0.019
+  },
+  "ci": null,
+  "quote": "Five patients (4.8%) redislocated their shoulder, with 4 of these requiring a further surgery (3.8%). Two patients (1.9%) reported incidents of subluxation.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "bessiere2014",
+  "pmid": "24615422",
+  "doi": "10.1007/s11999-014-3550-9",
+  "pmcid": "PMC4079884",
+  "first": "Bessière",
+  "year": 2014,
+  "journal": "Clin Orthop Relat Res",
+  "title": "The open latarjet procedure is more reliable in terms of shoulder stability than arthroscopic bankart repair.",
+  "design": "retrospective paired comparison (level III)",
+  "n": 186,
+  "followupYears": 6,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Recurrent post-traumatic instability, paired",
+  "outcome": "Recurrent dislocation or subluxation",
+  "values": {
+   "Latarjet": 0.1,
+   "ABR": 0.22,
+   "OR": 0.39,
+   "ABRrecurrencesAfter2y": 0.5
+  },
+  "ci": "0.17-0.91",
+  "quote": "At latest followup, 10% (nine of 93) in the Latarjet group and 22% (20 of 93) in the Bankart group demonstrated recurrent instability (p = 0.026; odds ratio, 0.39; 95% CI, 0.17-0.91). … In both groups, patients younger than 20 years had higher recurrence risk (p = 0.019). In the Bankart group, independent factors predictive for recurrence were practice of competitive sports and shoulder hyperlaxity",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "bessiere2013",
+  "pmid": "23481699",
+  "doi": "10.1016/j.otsr.2012.12.010",
+  "pmcid": null,
+  "first": "Bessiere",
+  "year": 2013,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Coracoid bone block versus arthroscopic Bankart repair: a comparative paired study with 5-year follow-up.",
+  "design": "retrospective paired (level IV)",
+  "n": 102,
+  "followupYears": 5,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Age-paired",
+  "outcome": "Recurrent dislocation or subluxation",
+  "values": {
+   "ABR": 0.24,
+   "Latarjet": 0.12
+  },
+  "ci": null,
+  "quote": "At 5 years follow-up, the recurrence rate was 24% in the Bankart group and 12% in the Latarjet group (P=012).",
+  "quoteSource": "abstract",
+  "notes": "P value printed as 'P=012' in abstract."
+ },
+ {
+  "id": "saleet2025_contact",
+  "pmid": "40574344",
+  "doi": "10.1177/03635465251328974",
+  "pmcid": null,
+  "first": "Saleet",
+  "year": 2025,
+  "journal": "Am J Sports Med",
+  "title": "Similar Rate of Return to Sport and Reoperation but Higher Rate of Recurrent Instability in Contact Versus Noncontact Athletes After Primary Arthroscopic Anterior Bankart Repair: A Systematic Review and Meta-analysis.",
+  "design": "systematic review & meta-analysis (31 studies)",
+  "n": 2387,
+  "followupYears": 4.6,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Athletes, primary ABR without remplissage",
+  "outcome": "Recurrent instability",
+  "values": {
+   "contact": 0.17,
+   "noncontact": 0.08,
+   "revisionContact": 0.06,
+   "revisionNoncontact": 0.04
+  },
+  "ci": "contact 10-27%; noncontact 6-12%",
+  "quote": "Contact athletes, however, exhibited a significantly higher rate of recurrent instability than noncontact athletes (17% [95% CI, 10%-27%] vs 8% [95% CI, 6%-12%]; P = .023).",
+  "quoteSource": "abstract",
+  "notes": "Implied OR ~2.4 (unadjusted)."
+ },
+ {
+  "id": "pasqualini2024_collision",
+  "pmid": "37394151",
+  "doi": "10.1016/j.arthro.2023.06.037",
+  "pmcid": null,
+  "first": "Pasqualini",
+  "year": 2024,
+  "journal": "Arthroscopy",
+  "title": "Results After Arthroscopic Bankart Repair in Contact Athletes Should Not Be Reported Globally Because of the High Variability in Recurrences Among the Different Contact or Collision Sports: A Systematic Review.",
+  "design": "systematic review (35 studies, no MA)",
+  "n": 2591,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Contact/collision athletes",
+  "outcome": "Recurrence (heterogeneous)",
+  "values": {
+   "range": "3-51%",
+   "ageLt20range": "11-51%",
+   "olderRange": "3-30%",
+   "CCvsNonCollision": "7-29% vs 0-14%"
+  },
+  "ci": null,
+  "quote": "The recurrence rates after ABR varied significantly among studies between 3% and 51% (I2 = 84.9%, 35 studies and 2,591 participants). … CC athletes had higher recurrence rates than did non-collision athletes (7%-29% vs 0%-14%; I2 = 29.2%; 12 studies with 612 participants).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "nakagawa2017_sport",
+  "pmid": "28959698",
+  "doi": "10.1177/2325967117726494",
+  "pmcid": "PMC5593221",
+  "first": "Nakagawa",
+  "year": 2017,
+  "journal": "Orthop J Sports Med",
+  "title": "Risk Factors for the Postoperative Recurrence of Instability After Arthroscopic Bankart Repair in Athletes.",
+  "design": "case-control (competitive athletes)",
+  "n": 113,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Competitive athletes",
+  "outcome": "Recurrence of instability by sport",
+  "values": {
+   "overall": 0.204,
+   "rugby": 0.333,
+   "americanFootball": 0.172,
+   "otherCollision": 0.111,
+   "contact": 0.143,
+   "overhead": 0.125
+  },
+  "ci": null,
+  "quote": "The recurrence rate was 33.3% in rugby, 17.2% in American football, 11.1% in other collision sports, 14.3% in contact sports, and 12.5% in overhead sports.",
+  "quoteSource": "abstract",
+  "notes": "On multivariate analysis age and glenoid defect, not sport type, were the main drivers."
+ },
+ {
+  "id": "abdelkhalik2024_firsttime",
+  "pmid": "38430981",
+  "doi": "10.1016/j.jse.2024.01.037",
+  "pmcid": null,
+  "first": "Abdel Khalik",
+  "year": 2024,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Arthroscopic stabilization surgery for first-time anterior shoulder dislocations: a systematic review and meta-analysis.",
+  "design": "systematic review & meta-analysis (34 studies)",
+  "n": 2222,
+  "followupYears": 5.0,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "First-time dislocators",
+  "outcome": "Redislocation; cumulative instability; subsequent surgery",
+  "values": {
+   "ABRF_redislocation": 0.068,
+   "ABRF_cumulativeInstability": 0.112,
+   "OR_cumInstability_firstVsRecurrent": 0.32,
+   "OR_redislocation_firstVsRecurrent": 0.59
+  },
+  "ci": "cum. instability OR 0.22-0.47",
+  "quote": "A composite rate of pooled redislocation, cumulative instability, and reoperations across ABR-F studies was 6.8%, 11.2%, and 6.1%, respectively. … Rates of cumulative instability (OR 0.32, 95% CI 0.22-0.47, P < .001) and subsequent surgery rates (OR 0.27, 95% CI 0.09-0.76, P = .01) were significantly reduced with ABR-F relative to ABR-R, with point estimate of effect favoring ABR-F for shoulder redislocation rates (OR 0.59, 95% CI 0.19-1.83, P = .36).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "do2025_10y",
+  "pmid": "40620132",
+  "doi": "10.1177/03635465251351293",
+  "pmcid": "PMC12311240",
+  "first": "Do",
+  "year": 2025,
+  "journal": "Am J Sports Med",
+  "title": "Long-term Outcomes of a Contemporary Arthroscopic Bankart Repair Technique in Patients With Traumatic Anterior Shoulder Instability: A Minimum 10-Year Follow-up.",
+  "design": "case series, min 10 y",
+  "n": 182,
+  "followupYears": 13.8,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "Contemporary ABR >=3 anchors; excluded GBL>20% and off-track",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.209,
+   "firstTime": 0.138,
+   "multiple": 0.242
+  },
+  "ci": null,
+  "quote": "The overall recurrence rate was 20.9% at a mean follow-up of 13.8 ± 2.8 years. … The failure rate was lower in patients who underwent surgery after the first-time dislocation (8/58 [13.8%]) compared with patients who underwent surgery after multiple instability events (30/124 [24.2%]), although this was not statistically significant (P = .108).",
+  "quoteSource": "abstract",
+  "notes": "Best long-term estimate for 'indicated' ABR (bone-loss-selected)."
+ },
+ {
+  "id": "grumet2010_firsttime",
+  "pmid": "20141987",
+  "doi": "10.1016/j.arthro.2009.06.006",
+  "pmcid": null,
+  "first": "Grumet",
+  "year": 2010,
+  "journal": "Arthroscopy",
+  "title": "Arthroscopic stabilization for first-time versus recurrent shoulder instability.",
+  "design": "systematic review (level I-II cohorts)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "First-time vs recurrent",
+  "outcome": "Recurrence",
+  "values": {},
+  "ci": null,
+  "quote": "There were no differences in recurrence or complication rate among patients undergoing surgery after the primary dislocation when compared with those undergoing surgery after multiple recurrent episodes.",
+  "quoteSource": "abstract",
+  "notes": "Older, conflicting evidence on episode number."
+ },
+ {
+  "id": "murphy2019_10y",
+  "pmid": "31311748",
+  "doi": "10.1016/j.jse.2019.04.057",
+  "pmcid": null,
+  "first": "Murphy",
+  "year": 2019,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Long-term outcomes of the arthroscopic Bankart repair: a systematic review of studies at 10-year follow-up.",
+  "design": "systematic review (9 studies, >=10 y)",
+  "n": 822,
+  "followupYears": 12.5,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "ABR, mean age 28",
+  "outcome": "Recurrent instability; redislocation; revision",
+  "values": {
+   "recurrentInstability": 0.312,
+   "redislocation": 0.16,
+   "revision": 0.17
+  },
+  "ci": null,
+  "quote": "The overall rate of recurrent instability was 31.2%, with 16.0% of patients having recurrent dislocations, and the overall revision rate was 17.0%.",
+  "quoteSource": "abstract",
+  "notes": "Redislocation ~51% of all recurrent instability at 10+ y."
+ },
+ {
+  "id": "zimmermann2016",
+  "pmid": "27926676",
+  "doi": "10.2106/JBJS.15.01398",
+  "pmcid": null,
+  "first": "Zimmermann",
+  "year": 2016,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Long-Term Restoration of Anterior Shoulder Stability: A Retrospective Analysis of Arthroscopic Bankart Repair Versus Open Latarjet Procedure.",
+  "design": "retrospective comparative cohort (level III)",
+  "n": 364,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Primary repair for recurrent instability 1998-2007, min 6 y",
+  "outcome": "Overt recurrence (dislocation or subluxation)",
+  "values": {
+   "LatarjetOvert": 0.03,
+   "ABRovert": 0.284,
+   "lateABRrecurrenceShareAfter91mo": 0.2
+  },
+  "ci": null,
+  "quote": "Overt instability recurred after 3% of the Latarjet procedures and after 28.4% (77) of the Bankart procedures. … Twenty percent of the first recurrences after arthroscopic Bankart occurred no earlier than 91 months postoperatively",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "dadoo2026_ontrack10y",
+  "pmid": "41948442",
+  "doi": "10.1177/23259671261430742",
+  "pmcid": "PMC13051075",
+  "first": "Dadoo",
+  "year": 2026,
+  "journal": "Orthop J Sports Med",
+  "title": "Long-Term Outcomes following Instability After Isolated Arthroscopic Bankart Repair for On-Track Hill-Sachs Lesions With <20% Glenoid Bone Loss.",
+  "design": "case-control (level 3)",
+  "n": 55,
+  "followupYears": 10.4,
+  "procedures": [
+   "ABR"
+  ],
+  "population": "On-track, GBL<20%, isolated ABR",
+  "outcome": "Recurrent instability; revision",
+  "values": {
+   "recurrence": 0.31,
+   "revision": 0.15,
+   "OR_revisionPer1pctGBL": 1.19
+  },
+  "ci": null,
+  "quote": "Seventeen (31%) patients sustained ≥1 recurrent anterior shoulder instability event, and 8 (15%) patients underwent revision stabilization surgery. … For every 1% increase in glenoid bone loss, there were 19% higher odds of undergoing revision stabilization surgery (P = .02).",
+  "quoteSource": "abstract",
+  "notes": "Only 32% of eligible patients reached; selection bias likely toward failures."
+ },
+ {
+  "id": "meyer2025_10y",
+  "pmid": "39788392",
+  "doi": "10.1016/j.arthro.2024.12.038",
+  "pmcid": null,
+  "first": "Meyer",
+  "year": 2025,
+  "journal": "Arthroscopy",
+  "title": "Open Latarjet Results in Lower Recurrent Instability and Revision Rates Than Arthroscopic Bankart Repair at a 10-Year Follow-Up: A Systematic Review.",
+  "design": "systematic review (40 studies, >=10 y)",
+  "n": 3088,
+  "followupYears": 10,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "ABR vs open Latarjet",
+  "outcome": "Recurrent instability; redislocation; revision",
+  "values": {
+   "LatarjetRange": "0.0-22.6%",
+   "ABRrange": "13.3-82.2%"
+  },
+  "ci": null,
+  "quote": "The rate of recurrent instability was 0.0% to 22.6% (redislocations: 0.0%-9.6%) in those undergoing an open Latarjet procedure and 13.3% to 82.2% (redislocations: 9.6%-25.7%) among those undergoing arthroscopic Bankart repair.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "macdonald2021_rct",
+  "pmid": "33373683",
+  "doi": "10.1016/j.jse.2020.11.013",
+  "pmcid": null,
+  "first": "MacDonald",
+  "year": 2021,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Arthroscopic Bankart repair with and without arthroscopic infraspinatus remplissage in anterior shoulder instability with a Hill-Sachs defect: a randomized controlled trial.",
+  "design": "double-blind RCT",
+  "n": 102,
+  "followupYears": 2.1,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "Recurrent instability, engaging HSL any size, GBL <15%",
+  "outcome": "Postoperative dislocation; revision",
+  "values": {
+   "ABR": 0.18,
+   "ABR+R": 0.04,
+   "revisionABR": "6/50",
+   "revisionABRR": "0/52"
+  },
+  "ci": null,
+  "quote": "Rates of postoperative recurrent instability were higher (P = .027) in the NO REMP group with 9 of 50 (18%) vs. 2 of 52 (4%) postoperative dislocations in the REMP group. … Post hoc, patients were noted to have a higher risk for re-dislocation if their Hill-Sachs lesion was ≥20 mm in width or ≥15% of humeral head diameter.",
+  "quoteSource": "abstract",
+  "notes": "Crude OR 0.19. 'Engaging' was arthroscopic, track status not reported in abstract."
+ },
+ {
+  "id": "woodmass2024_rct",
+  "pmid": "38874505",
+  "doi": "10.1177/03635465241254063",
+  "pmcid": null,
+  "first": "Woodmass",
+  "year": 2024,
+  "journal": "Am J Sports Med",
+  "title": "Arthroscopic Bankart Repair With Remplissage in Anterior Shoulder Instability Results in Fewer Redislocations Than Bankart Repair Alone at Medium-term Follow-up of a Randomized Controlled Trial.",
+  "design": "RCT medium-term follow-up (level 1)",
+  "n": 102,
+  "followupYears": 4.3,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "Same RCT as MacDonald 2021",
+  "outcome": "Failure = redislocation; overall = redislocation or >=2 subluxations",
+  "values": {
+   "failureABR": 0.22,
+   "failureABRR": 0.08,
+   "overallABR": 0.3,
+   "overallABRR": 0.1
+  },
+  "ci": null,
+  "quote": "Failure rates were 22% (11/50) in the NO REMP group versus 8% (4/52) in the REMP group. … Rates of overall recurrent instability were 30% (15/50) in the NO REMP group versus 10% (5/52) in the REMP group.",
+  "quoteSource": "abstract",
+  "notes": "Crude OR redislocation 0.31; overall 0.26. Best RCT basis for remplissage multiplier."
+ },
+ {
+  "id": "honoki2026_rct_lea",
+  "pmid": "40744323",
+  "doi": "10.1016/j.jse.2025.06.010",
+  "pmcid": null,
+  "first": "Honoki",
+  "year": 2026,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Arthroscopic Bankart repair with and without remplissage in longer inferior craniocaudal Hill-Sachs extensions: secondary analysis of a randomized clinical trial.",
+  "design": "secondary analysis of RCT",
+  "n": 95,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "RCT patients with pre-op MRI/CT",
+  "outcome": "Redislocation or >=2 subluxations",
+  "values": {
+   "LEAlt90_ABR": 0.176,
+   "LEAlt90_ABRR": 0.15,
+   "OR_LEAlt90": 1.21,
+   "LEAgt90_ABR": 0.367,
+   "LEAgt90_ABRR": 0.071,
+   "OR_LEAgt90": 7.53
+  },
+  "ci": null,
+  "quote": "In those patients with LEA less than 90°, the odds of recurrent instability in NO REMP (n = 3/17; 17.6%) were 1.21 (95% confidence interval [CI] 0.211, 6.985; P = .828) compared with REMP (n = 3/20; 15.0%). … In those with LEA greater than 90°, the odds of recurrent instability in NO REMP (n = 11/30; 36.7%) were 7.53 (95% CI 1.492, 37.978; P = .015) compared with REMP (n = 2/28; 7.1%).",
+  "quoteSource": "abstract",
+  "notes": "Effect modifier: remplissage benefit concentrated in HSL with inferior craniocaudal extension (LEA>90 deg). Post hoc subgroup."
+ },
+ {
+  "id": "pawlus2025_ma",
+  "pmid": "38742747",
+  "doi": "10.1177/03635465241249492",
+  "pmcid": null,
+  "first": "Pawłuś",
+  "year": 2025,
+  "journal": "Am J Sports Med",
+  "title": "Remplissage May Decrease the Redislocation Rate After Arthroscopic Bankart Repair in Patients With an Engaging Hill-Sachs Defect: A Systematic Review and Meta-analysis of Studies With Minimal 2-Year Follow-up.",
+  "design": "meta-analysis (7 studies)",
+  "n": 837,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "Engaging HSL, >=2-y",
+  "outcome": "Recurrence of instability",
+  "values": {
+   "OR_ABRR_vs_ABR": 0.11
+  },
+  "ci": "0.05-0.24",
+  "quote": "The probability of recurrence of instability among patients with an engaging HSL was significantly diminished in the BR+REMP group compared with the BR group (odds ratio, 0.11; 95% CI, 0.05 to 0.24; P < .001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "villarreal2024_ma",
+  "pmid": "38258962",
+  "doi": "10.1002/ksa.12054",
+  "pmcid": null,
+  "first": "Villarreal-Espinosa",
+  "year": 2024,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Arthroscopic Bankart with remplissage results in lower rates of recurrent instability with similar range of motion compared to isolated arthroscopic Bankart for anterior glenohumeral instability: A systematic review and meta-analysis.",
+  "design": "meta-analysis (16 studies)",
+  "n": 1211,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "GBL <=20%",
+  "outcome": "Recurrent dislocation; revision",
+  "values": {
+   "OR_isolatedABR_dislocation": 4.22,
+   "OR_isolatedABR_revision": 3.36
+  },
+  "ci": "2.38-7.48",
+  "quote": "There was a significantly increased rate of recurrent dislocations (odds ratio [OR] = 4.22, 95% confidence interval [CI]: 2.380-7.48, p < 0.00001) and revision procedures (OR = 3.36, 95% CI: 1.52-7.41, p = 0.003) in the isolated Bankart repair group compared to the Bankart plus remplissage group.",
+  "quoteSource": "abstract",
+  "notes": "Equivalent OR(ABR+R vs ABR) = 0.24."
+ },
+ {
+  "id": "hurley2020_remp_ma",
+  "pmid": "32650087",
+  "doi": "10.1016/j.jse.2020.06.021",
+  "pmcid": null,
+  "first": "Hurley",
+  "year": 2020,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Remplissage for anterior shoulder instability with Hill-Sachs lesions: a systematic review and meta-analysis.",
+  "design": "systematic review & meta-analysis (12 studies)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "HSL with subcritical GBL",
+  "outcome": "Total recurrence; complications",
+  "values": {
+   "ABRR": 0.032,
+   "ABR": 0.168,
+   "LatarjetVsABRR": "7.0% vs 9.8%",
+   "complicationsABRR": 0.005,
+   "complicationsLatarjet": 0.086
+  },
+  "ci": null,
+  "quote": "There was a significant difference between ABR plus remplissage and ABR alone in total recurrence rate (3.2% vs. 16.8%, P < .05) … There was no significant difference between the Latarjet procedure and ABR plus remplissage in total recurrence rate (7.0% vs. 9.8%, P = .39)",
+  "quoteSource": "abstract",
+  "notes": "Abstract wording does not state which of 7.0%/9.8% is Latarjet vs ABR+R explicitly beyond order."
+ },
+ {
+  "id": "camus2018_ma",
+  "pmid": "29960091",
+  "doi": "10.1016/j.otsr.2018.05.011",
+  "pmcid": null,
+  "first": "Camus",
+  "year": 2018,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Isolated arthroscopic Bankart repair vs. Bankart repair with \"remplissage\" for anterior shoulder instability with engaging Hill-Sachs lesion: A meta-analysis.",
+  "design": "meta-analysis (3 studies)",
+  "n": 146,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "Engaging HSL, GBL up to 25%",
+  "outcome": "Recurrence/redislocation",
+  "values": {},
+  "ci": null,
+  "quote": "The isolated BR results in significantly higher risk of recurrence and redislocation.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "guthrie2027_ontrack_ma",
+  "pmid": "43061421",
+  "doi": "10.1016/j.xrrt.2026.100895",
+  "pmcid": "PMC13782972",
+  "first": "Guthrie",
+  "year": 2027,
+  "journal": "JSES Rev Rep Tech",
+  "title": "The addition of remplissage to arthroscopic labral repair is associated with lower rates of recurrent instability and higher rates of return to sport for patients with on-track Hill-Sachs lesions: a systematic review and meta-analysis of comparative studies.",
+  "design": "meta-analysis (8 comparative studies)",
+  "n": 928,
+  "followupYears": 2.8,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "On-track HSL; mean DTD 14.2 mm; mean GBL 3.8%",
+  "outcome": "Recurrent instability events",
+  "values": {
+   "RR": 0.28,
+   "ABRR": 0.034,
+   "ABR": 0.16,
+   "contactABRR": "1/50",
+   "contactABR": "9/54"
+  },
+  "ci": null,
+  "quote": "ALR + R patients had a 72% lower risk of recurrent instability events compared to ALR patients (RR: 0.28; P < .001; 3.4% vs. 16.0%).",
+  "quoteSource": "abstract",
+  "notes": "Very low certainty (retrospective, selection)."
+ },
+ {
+  "id": "kahlon2026_ontrack_sr",
+  "pmid": "41593298",
+  "doi": "10.1007/s12178-026-10005-2",
+  "pmcid": "PMC12847469",
+  "first": "Kahlon",
+  "year": 2026,
+  "journal": "Curr Rev Musculoskelet Med",
+  "title": "The Remplissage Procedure in Addition to Arthroscopic Stabilization for Non-Engaging Hill Sachs Lesions: A Systematic Review.",
+  "design": "systematic review/MA (9 studies)",
+  "n": 1006,
+  "followupYears": 2.8,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "On-track / non-engaging HSL",
+  "outcome": "Recurrent instability; redislocation; revision",
+  "values": {
+   "ABR": 0.161,
+   "ABRR": 0.037,
+   "RR_ABR_vs_ABRR": 3.39
+  },
+  "ci": "1.96-5.89",
+  "quote": "Compared with BR-R, the BR group demonstrated higher rates of recurrent instability (16.1% vs. 3.7%; RR = 3.39, 95% CI 1.96-5.89, p < 0.001, I2 = 0%), re-dislocation (8.8% vs. 2.8%; RR = 2.36, 95% CI 1.13-4.95, p = 0.02, I2 = 0%), and revision (9.4% vs. 2.8%; RR = 2.85, 95% CI 1.20-6.76, p = 0.02, I2 = 0%).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "villarreal2025_ontrack_sr",
+  "pmid": "38735408",
+  "doi": "10.1016/j.arthro.2024.04.036",
+  "pmcid": null,
+  "first": "Villarreal-Espinosa",
+  "year": 2025,
+  "journal": "Arthroscopy",
+  "title": "Lower Range of Recurrent Instability Rates Following Bankart Repair and Remplissage Compared to Isolated Bankart Repair in Patients With \"Nonengaging/On-Track\" Hill-Sachs Lesions and <20% Glenoid Bone Loss.",
+  "design": "systematic review (6 level III)",
+  "n": 537,
+  "followupYears": 2.9,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "On-track, GBL<20%",
+  "outcome": "Recurrent dislocation (ranges)",
+  "values": {
+   "ABRRrange": "0-7.7%",
+   "ABRrange": "3.5-30%",
+   "nearTrackABRRrange": "2-47%",
+   "nearTrackABRrange": "9-66%"
+  },
+  "ci": null,
+  "quote": "At a median final follow-up of 34.7 months, recurrent dislocation rates ranged from 0% to 7.7% and 3.5% to 30% in the B+R and IBR groups, respectively.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "lin2023_ontrack_remp",
+  "pmid": "36828289",
+  "doi": "10.1016/j.jse.2023.02.011",
+  "pmcid": null,
+  "first": "Lin",
+  "year": 2023,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Remplissage reduces recurrent instability in high-risk patients with on-track Hill-Sachs lesions.",
+  "design": "multicentre retrospective",
+  "n": 183,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "ABR+R"
+  ],
+  "population": "On-track, GBL<=15%, age 14-50",
+  "outcome": "Recurrent dislocation",
+  "values": {
+   "ABRR": 0.018,
+   "ABR": 0.11,
+   "highRiskABRR": 0.042,
+   "highRiskABR": 0.667
+  },
+  "ci": null,
+  "quote": "In the ALR-R cohort, only 1 patient (1.8%) had a recurrent dislocation and there were no revision operations. In comparison, in the ALR cohort, 14 patients (11.0%) had recurrent dislocations (P = .040) … Among high-risk patients, only 1 patient (4.2%) in the ALR-R group had a recurrent instability event vs. 6 (66.7%) in the ALR group (P < .001).",
+  "quoteSource": "abstract",
+  "notes": "High-risk = contact sport + DTD <10 mm (n=9 in ALR high-risk)."
+ },
+ {
+  "id": "tansey2025_remp5y",
+  "pmid": "40990567",
+  "doi": "10.1177/03635465251324930",
+  "pmcid": "PMC12657661",
+  "first": "Tansey",
+  "year": 2025,
+  "journal": "Am J Sports Med",
+  "title": "Arthroscopic Bankart Repair With Remplissage Results in Low Recurrent Instability Rates Without Reducing Shoulder Range of Motion at Midterm Follow-up: A Systematic Review of Studies With Minimum 5-Year Outcomes.",
+  "design": "systematic review (3 studies, >=5 y)",
+  "n": 144,
+  "followupYears": 8.7,
+  "procedures": [
+   "ABR+R"
+  ],
+  "population": "Engaging HSL, GBL<25%",
+  "outcome": "Recurrent instability; dislocation; reoperation",
+  "values": {
+   "recurrentInstability": 0.1,
+   "dislocation": 0.08,
+   "reoperation": 0.04
+  },
+  "ci": null,
+  "quote": "The overall rate of recurrent instability events was 10%, with 8% of patients having a repeat dislocation, 4% undergoing repeat operation, and 76% returning to sport.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "brejuin2022_remp",
+  "pmid": "36081689",
+  "doi": "10.1016/j.jseint.2022.06.005",
+  "pmcid": "PMC9446230",
+  "first": "Brejuin",
+  "year": 2022,
+  "journal": "JSES Int",
+  "title": "Long-term results of arthroscopic Bankart repair with Hill-Sachs remplissage.",
+  "design": "single-centre retrospective",
+  "n": 51,
+  "followupYears": 7.3,
+  "procedures": [
+   "ABR+R"
+  ],
+  "population": "Engaging HSL, mean age 26",
+  "outcome": "Dislocation or subluxation",
+  "values": {
+   "recurrence": 0.156
+  },
+  "ci": null,
+  "quote": "There was a recurrence of dislocation or subluxation for 8 patients (15.6%). … In univariate analysis, patients who were unstable at follow-up had a deeper Hill-Sachs lesion (25% vs. 18% of the humeral head radius, P = .04) and were younger (19 vs. 27 years, P = .04).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "cavalier2021_remp_gbl",
+  "pmid": "33789477",
+  "doi": "10.1302/0301-620X.103B4.BJJ-2019-0736.R2",
+  "pmcid": null,
+  "first": "Cavalier",
+  "year": 2021,
+  "journal": "Bone Joint J",
+  "title": "Glenoid erosion is a risk factor for recurrent instability after Hill-Sachs remplissage.",
+  "design": "retrospective",
+  "n": 133,
+  "followupYears": 4,
+  "procedures": [
+   "ABR+R"
+  ],
+  "population": "Large/deep engaging HSL (Calandra III)",
+  "outcome": "Recurrent instability",
+  "values": {
+   "overall": 0.075,
+   "OR_glenoidErosionGt10": 35.13
+  },
+  "ci": "8-149",
+  "quote": "At a mean follow-up of four years (1.0 to 8.25), ten patients (7.5%) had recurrent instability. … the presence of glenoid erosion of > 10% (odds ratio (OR) = 35.13 (95% confidence interval (CI) 8 to 149); p = 0.001) and age < 23 years (OR = 0.89 (0.79 to 0.99); p = 0.038) were associated with a higher risk of recurrent instability.",
+  "quoteSource": "abstract",
+  "notes": "Age OR is per year (0.89/yr), as printed."
+ },
+ {
+  "id": "martinez2023_remp",
+  "pmid": "35226166",
+  "doi": "10.1007/s00590-022-03237-8",
+  "pmcid": null,
+  "first": "Martinez-Catalan",
+  "year": 2023,
+  "journal": "Eur J Orthop Surg Traumatol",
+  "title": "Long-term outcomes of arthroscopic Bankart repair and Hill-Sachs remplissage for bipolar bone defects.",
+  "design": "case series",
+  "n": 43,
+  "followupYears": 7.3,
+  "procedures": [
+   "ABR+R"
+  ],
+  "population": "Bipolar, GBL<20%",
+  "outcome": "Recurrence; revision",
+  "values": {
+   "recurrence": 0.093,
+   "revision": 0.139
+  },
+  "ci": null,
+  "quote": "The rate of recurrence and revision surgery was 9.3% and 13.9%, respectively. … The presence of off-track Hill-Sachs was associated with higher risk of recurrence (p < 0.00001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "benari2026_remp10y",
+  "pmid": "42841742",
+  "doi": "10.1002/arj.70633",
+  "pmcid": null,
+  "first": "Ben-Ari",
+  "year": 2026,
+  "journal": "Arthroscopy",
+  "title": "Improved Outcomes and Low Rate of Medical Discharge at a Minimum 10-Year Follow-Up After Arthroscopic Bankart Repair With Remplissage for \"Off-Track\" Engaging Hill-Sachs Lesions With Subcritical Glenoid Bone Loss in Active-Duty Servicemembers.",
+  "design": "retrospective case series (military, >=10 y)",
+  "n": 22,
+  "followupYears": 11.7,
+  "procedures": [
+   "ABR+R"
+  ],
+  "population": "Off-track HSL, GBL<13.5% (mean 5.8%)",
+  "outcome": "Recurrent instability prompting Latarjet",
+  "values": {
+   "recurrence": 0.045
+  },
+  "ci": null,
+  "quote": "1 with recurrent instability prompting Latarjet (4.5%)",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "haroun2020_ma",
+  "pmid": "32807370",
+  "doi": "10.1016/j.jse.2020.04.032",
+  "pmcid": null,
+  "first": "Haroun",
+  "year": 2020,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Arthroscopic Bankart repair with remplissage versus Latarjet procedure for management of engaging Hill-Sachs lesions with subcritical glenoid bone loss in traumatic anterior shoulder instability: a systematic review and meta-analysis.",
+  "design": "meta-analysis (4 studies)",
+  "n": 379,
+  "followupYears": null,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Engaging HSL, subcritical GBL",
+  "outcome": "Recurrent instability; complications",
+  "values": {
+   "RR_recurrence": 0.72,
+   "RR_complicationsLatarjet": 7.37
+  },
+  "ci": "0.37-1.41",
+  "quote": "For the rate of recurrent instability, both groups had comparable risk ratios (RRs) (N = 379; RR, 0.72; 95% confidence interval [CI], 0.37-1.41).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "nong2026_ma",
+  "pmid": "42251610",
+  "doi": "10.1186/s10195-026-00932-8",
+  "pmcid": "PMC13481951",
+  "first": "Nong",
+  "year": 2026,
+  "journal": "J Orthop Traumatol",
+  "title": "Comparison of Bankart repair with remplissage and Latarjet procedure for anterior shoulder instability: a systematic review and meta-analysis.",
+  "design": "meta-analysis (12 studies)",
+  "n": 1186,
+  "followupYears": null,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Subcritical GBL",
+  "outcome": "Recurrence; revision",
+  "values": {},
+  "ci": null,
+  "quote": "No significant differences were observed in functional outcomes, ROM, recurrence, revision, RTS, or RTS time.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "deshpande2025_ma",
+  "pmid": "41179467",
+  "doi": "10.1016/j.xrrt.2025.07.007",
+  "pmcid": "PMC12573605",
+  "first": "Deshpande",
+  "year": 2025,
+  "journal": "JSES Rev Rep Tech",
+  "title": "Similar outcomes, but significantly lower complication rate with arthroscopic Bankart repair with remplissage versus open or arthroscopic Latarjet for shoulder instability across a wide range of glenoid bone loss: a systematic review and meta-analysis.",
+  "design": "meta-analysis (6 studies, >=2 y)",
+  "n": 801,
+  "followupYears": null,
+  "procedures": [
+   "ABR+R",
+   "Latarjet (open/arthroscopic)"
+  ],
+  "population": "Range of GBL",
+  "outcome": "Recurrent instability; complications",
+  "values": {
+   "complicationsLatarjet": 0.077,
+   "complicationsABRR": 0.016
+  },
+  "ci": null,
+  "quote": "The Latarjet procedure reported significantly higher complication rates (7.7% vs. 1.6%, P = .002; 95% confidence interval 0.08-0.57; Iˆ2 0%), while there were no significant differences in recurrent instability (P = .273, Iˆ2 14%) and revision rates (P = .067, Iˆ2 0%).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "gouveia2021_sr",
+  "pmid": "32911004",
+  "doi": "10.1016/j.arthro.2020.08.033",
+  "pmcid": null,
+  "first": "Gouveia",
+  "year": 2021,
+  "journal": "Arthroscopy",
+  "title": "Arthroscopic Bankart Repair With Remplissage in Comparison to Bone Block Augmentation for Anterior Shoulder Instability With Bipolar Bone Loss: A Systematic Review.",
+  "design": "systematic review (145 studies)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR+R",
+   "bone block"
+  ],
+  "population": "Subcritical GBL",
+  "outcome": "Recurrence ranges",
+  "values": {
+   "GBL10to15_softTissue": "6.1-13.2%",
+   "GBL10to15_bony": "0-8.2%"
+  },
+  "ci": null,
+  "quote": "However, in all studies reporting 10% to 15% mean glenoid bone loss, there was an increased rate of recurrent instability with arthroscopic soft tissue repair (6.1% to 13.2%) in comparison with bony augmentation (0% to 8.2%). … Arthroscopic BRR may be associated with a higher failure rate for preoperative glenoid bone loss >10%.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "yang2018_remp_vs_latarjet",
+  "pmid": "29672132",
+  "doi": "10.1177/0363546518767850",
+  "pmcid": null,
+  "first": "Yang",
+  "year": 2018,
+  "journal": "Am J Sports Med",
+  "title": "Remplissage Versus Modified Latarjet for Off-Track Hill-Sachs Lesions With Subcritical Glenoid Bone Loss.",
+  "design": "cohort (level 3, 2 centres)",
+  "n": 189,
+  "followupYears": 3.2,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Off-track HSL, GBL <25%",
+  "outcome": "Recurrence; revision",
+  "values": {
+   "GBLgt15_Latarjet": 0.0606,
+   "GBLgt15_ABRR": 0.286,
+   "collisionContact_ABRR": 0.3,
+   "collisionContact_Latarjet": 0.0,
+   "revisionPts_ABRR": 0.348,
+   "revisionPts_Latarjet": 0.103,
+   "OR_ABRRvsLatarjet_priorSurgery": 3.56,
+   "OR_collisionContact": 2.37,
+   "OR_GBL10to15": 1.28,
+   "OR_GBLgt15": 6.48
+  },
+  "ci": null,
+  "quote": "For patients with >15% glenoid bone loss, Latarjet had lower recurrence rate (6.06% vs 28.6%, P = .034) and lower revision rate (3.03% vs 21.4%, P = .041). … In collision and contact athletes, Latarjet had better WOSI scores (138 vs 231, P = .019) and lower recurrence rate (30% vs 0%, P = .005). … In multivariate analysis, the odds of recurrence in the remplissage group were higher than in the Latarjet group in patients with previous instability surgery (3.56, P = .006), collision and contact athletes (2.37, P = .02), those with 10% to 15% glenoid bone loss (1.28, P = .04), and those with >15% glenoid bone loss (6.48, P = .001).",
+  "quoteSource": "abstract",
+  "notes": "Key source for ABR+R effect modifiers (GBL>15%, collision, revision). '30% vs 0%' = remplissage vs Latarjet."
+ },
+ {
+  "id": "bah2018",
+  "pmid": "29248765",
+  "doi": "10.1016/j.otsr.2017.11.009",
+  "pmcid": null,
+  "first": "Bah",
+  "year": 2018,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Chronic anterior shoulder instability with significant Hill-Sachs lesion: Arthroscopic Bankart with remplissage versus open Latarjet procedure.",
+  "design": "matched retrospective cohort (level III)",
+  "n": 86,
+  "followupYears": 3.9,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Chronic instability with significant HSL",
+  "outcome": "Recurrence",
+  "values": {
+   "ABRR_or_Latarjet": "9.3% vs 11.2%"
+  },
+  "ci": null,
+  "quote": "The recurrence rate at last follow-up was not significantly different between the two groups (9.3% versus 11.2%; P=0.67).",
+  "quoteSource": "abstract",
+  "notes": "Abstract does not state unambiguously which figure belongs to which arm."
+ },
+ {
+  "id": "limam2026_matched",
+  "pmid": "41799614",
+  "doi": "10.1177/23259671251349801",
+  "pmcid": "PMC12965702",
+  "first": "Limam",
+  "year": 2026,
+  "journal": "Orthop J Sports Med",
+  "title": "Latarjet vs Bankart Repair With Hill-Sachs Remplissage for Anterior Shoulder Instability in Case of Minimal Glenoid Bone Loss: A Matched Cohort Analysis From the French Arthroscopic Society.",
+  "design": "matched cohort (French Arthroscopic Society)",
+  "n": 68,
+  "followupYears": 7.5,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Minimal GBL (<6%)",
+  "outcome": "Recurrence",
+  "values": {
+   "Latarjet": 0.06,
+   "ABRR": 0.14
+  },
+  "ci": null,
+  "quote": "The recurrence rate was 6% (n = 2) in the Lt versus 14% (n = 5) in the BHSR group (P = .2) at the final follow-up.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "khan2024_stable_protocol",
+  "pmid": "39542469",
+  "doi": "10.1136/bmjopen-2024-089831",
+  "pmcid": "PMC11575273",
+  "first": "Khan",
+  "year": 2024,
+  "journal": "BMJ Open",
+  "title": "Multicentre randomised controlled trial comparing Bankart repair with remplissage and Latarjet procedure in shoulder instability with subcritical bone loss (STABLE): study protocol.",
+  "design": "RCT protocol (ongoing)",
+  "n": 114,
+  "followupYears": 2,
+  "procedures": [
+   "ABR+R",
+   "Latarjet"
+  ],
+  "population": "Recurrent instability, GBL 10-20% on 3D CT",
+  "outcome": "Primary WOSI; secondary recurrence",
+  "values": {},
+  "ci": null,
+  "quote": "The Shoulder instability Trial comparing Arthroscopic stabilisation Benefits compared with Latarjet procedure Evaluation (STABLE) is an ongoing multicentre, randomised controlled trial of 114 patients diagnosed with recurrent anterior shoulder instability and subcritical glenoid bone loss (10%-20%, measured on 3D CT using circle of best fit technique).",
+  "quoteSource": "abstract",
+  "notes": "No published RCT of ABR+R vs Latarjet found; STABLE (NCT05705479; pilot NCT03585491) is ongoing."
+ },
+ {
+  "id": "kukkonen2022_rct",
+  "pmid": "34551902",
+  "doi": "10.1136/bjsports-2021-104028",
+  "pmcid": "PMC8899479",
+  "first": "Kukkonen",
+  "year": 2022,
+  "journal": "Br J Sports Med",
+  "title": "Arthroscopic Bankart versus open Latarjet as a primary operative treatment for traumatic anteroinferior instability in young males: a randomised controlled trial with 2-year follow-up.",
+  "design": "multicentre RCT (Finland)",
+  "n": 91,
+  "followupYears": 2,
+  "procedures": [
+   "ABR",
+   "Latarjet (open)"
+  ],
+  "population": "Young males 16-25 (mean 21), traumatic instability",
+  "outcome": "Redislocation at 2 y",
+  "values": {
+   "ABR": 0.21,
+   "Latarjet": 0.02
+  },
+  "ci": null,
+  "quote": "There were 10 (21%) patients with redislocations in group B and 1 (2%) in group L, p=0.006.",
+  "quoteSource": "abstract",
+  "notes": "122 randomised, 25% drop-out. Only RCT of ABR vs Latarjet with recurrence as primary outcome."
+ },
+ {
+  "id": "kukkonen2026_rct5y",
+  "pmid": "42869625",
+  "doi": "10.1136/bjsports-2025-110726",
+  "pmcid": null,
+  "first": "Kukkonen",
+  "year": 2026,
+  "journal": "Br J Sports Med",
+  "title": "Arthroscopic Bankart versus the open Latarjet procedure for anterior-inferior shoulder instability in young males: a randomised controlled trial with minimum 5-year follow-up.",
+  "design": "RCT, min 5-y follow-up (same trial)",
+  "n": null,
+  "followupYears": 5,
+  "procedures": [
+   "ABR",
+   "Latarjet (open)"
+  ],
+  "population": "Young males",
+  "outcome": "Redislocation (expected)",
+  "values": {},
+  "ci": null,
+  "quote": null,
+  "quoteSource": "none (no abstract available)",
+  "notes": "PubMed record has no abstract; publisher page returned HTTP 403. Numbers NOT extracted - must be added manually from the paper."
+ },
+ {
+  "id": "genena2023_rct",
+  "pmid": "37168209",
+  "doi": "10.7759/cureus.37127",
+  "pmcid": "PMC10166300",
+  "first": "Genena",
+  "year": 2023,
+  "journal": "Cureus",
+  "title": "Open Latarjet Versus Arthroscopic Bankart Repair for the Treatment of Traumatic Anterior Shoulder Instability in High-Demand Patients With Minimal Glenoid Bone Loss.",
+  "design": "small randomised study",
+  "n": 30,
+  "followupYears": 1.1,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "High-demand males, minimal GBL",
+  "outcome": "Rowe, RTS",
+  "values": {},
+  "ci": null,
+  "quote": "We prospectively recruited 30 patients and randomised them to either open Latarjet or arthroscopic Bankart.",
+  "quoteSource": "abstract",
+  "notes": "Recurrence not reported in abstract; 13-mo FU; not useful for recurrence."
+ },
+ {
+  "id": "imam2021_ma",
+  "pmid": "33264030",
+  "doi": "10.1177/0363546520962082",
+  "pmcid": null,
+  "first": "Imam",
+  "year": 2021,
+  "journal": "Am J Sports Med",
+  "title": "Bankart Repair Versus Latarjet Procedure for Recurrent Anterior Shoulder Instability: A Systematic Review and Meta-analysis of 3275 Shoulders.",
+  "design": "meta-analysis (7 cohort studies)",
+  "n": 3275,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Recurrent instability",
+  "outcome": "Recurrence; redislocation",
+  "values": {
+   "RR_recurrence_ABRvsLatarjet": 2.87,
+   "RR_redislocation": 2.74,
+   "RR_recurrence_6to10y": 3.0
+  },
+  "ci": "recurrence 1.91-4.30",
+  "quote": "arthroscopic Bankart was associated with a higher risk of redislocation (RR, 2.74; 95% CI, 1.48-5.06; P = .03), a higher risk of recurrence (RR, 2.87; 95% CI, 1.91-4.30; P < .0001) … The effect estimate showed a pronounced advantage for Latarjet from 6 to 10 years postoperatively in terms of recurrence and redislocation (RR, 3.00; 95% CI, 1.98-4.56 and RR, 2.85; 95% CI, 1.51-5.38, respectively).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "lui2025_ma",
+  "pmid": "40814696",
+  "doi": "10.1016/j.jor.2025.07.023",
+  "pmcid": "PMC12347512",
+  "first": "Lui",
+  "year": 2025,
+  "journal": "J Orthop",
+  "title": "Clinical outcomes of arthroscopic Bankart repair versus Latarjet repair for shoulder instability: A systematic review and meta-analysis.",
+  "design": "meta-analysis (5 cohorts)",
+  "n": 3145,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Recurrent instability",
+  "outcome": "Redislocation; recurrence",
+  "values": {
+   "RR_redislocation": 3.74,
+   "RR_recurrence": 3.09
+  },
+  "ci": null,
+  "quote": "Bankart repair was associated with elevated redislocation (RR = 3.74, CI: 1.94-7.22) and recurrence risks (RR = 3.09, CI: 1.96-4.87).",
+  "quoteSource": "abstract",
+  "notes": "Largely overlaps Imam 2021 studies."
+ },
+ {
+  "id": "manea2025_ma",
+  "pmid": "40799919",
+  "doi": "10.1177/11795441251360805",
+  "pmcid": "PMC12340203",
+  "first": "Manea",
+  "year": 2025,
+  "journal": "Clin Med Insights Arthritis Musculoskelet Disord",
+  "title": "Arthroscopic Bankart Repair Versus Open Latarjet Repair for Anterior Shoulder Instability: A Systematic Review and Meta-Analysis.",
+  "design": "meta-analysis (15 studies)",
+  "n": 1636,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "Latarjet (open)"
+  ],
+  "population": "Anterior instability",
+  "outcome": "Recurrence",
+  "values": {
+   "Latarjet": 0.042,
+   "ABR": 0.118
+  },
+  "ci": null,
+  "quote": "The Open Latarjet group exhibited significantly lower recurrence rates (4.2%) compared with the Arthroscopic Bankart group (11.8%).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "rollick2017_sr",
+  "pmid": "28450792",
+  "doi": "10.2147/OAJSM.S106983",
+  "pmcid": "PMC5399974",
+  "first": "Rollick",
+  "year": 2017,
+  "journal": "Open Access J Sports Med",
+  "title": "Long-term outcomes of the Bankart and Latarjet repairs: a systematic review.",
+  "design": "systematic review (28 studies, >=5 y)",
+  "n": 1652,
+  "followupYears": null,
+  "procedures": [
+   "ABR",
+   "open Bankart",
+   "Latarjet"
+  ],
+  "population": "Modern procedures",
+  "outcome": "Redislocation",
+  "values": {
+   "ABR": 0.151,
+   "openBankart": 0.077,
+   "Latarjet": 0.027
+  },
+  "ci": null,
+  "quote": "The estimated re-dislocation rate was 15.1% following arthroscopic Bankart repair, 7.7% following open Bankart repair and 2.7% following Latarjet repair",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "delgado2025_ALvsABR",
+  "pmid": "40092423",
+  "doi": "10.1177/23259671241313474",
+  "pmcid": "PMC11909661",
+  "first": "Delgado",
+  "year": 2025,
+  "journal": "Orthop J Sports Med",
+  "title": "Arthroscopic Bankart Repair Versus Arthroscopic Latarjet for Anterior Shoulder Instability: A Matched-Pair Long-Term Follow-up Study.",
+  "design": "matched-pair cohort (level 3)",
+  "n": 80,
+  "followupYears": 13.2,
+  "procedures": [
+   "ABR",
+   "Latarjet (arthroscopic)"
+  ],
+  "population": "Single institution 2007-2012",
+  "outcome": "Recurrence; 15-y stable proportion",
+  "values": {
+   "ABR": 0.35,
+   "arthroscopicLatarjet": 0.1,
+   "stable15y_ABR": 0.644,
+   "stable15y_AL": 0.896
+  },
+  "ci": null,
+  "quote": "The recurrence rate was significantly higher in the Bankart group compared with the Latarjet group (35% vs 10%, respectively; P = .009).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "hurley2021_recurrent_athletes",
+  "pmid": "34527752",
+  "doi": "10.1177/23259671211023801",
+  "pmcid": "PMC8436306",
+  "first": "Hurley",
+  "year": 2021,
+  "journal": "Orthop J Sports Med",
+  "title": "Arthroscopic Bankart Repair Versus Open Latarjet for Recurrent Shoulder Instability in Athletes.",
+  "design": "matched cohort (level 3)",
+  "n": 124,
+  "followupYears": 4.0,
+  "procedures": [
+   "ABR",
+   "Latarjet (open)"
+  ],
+  "population": "Athletes, recurrent instability",
+  "outcome": "Recurrence",
+  "values": {
+   "Latarjet": 0.016,
+   "ABR": 0.161,
+   "collisionABR": 0.145,
+   "collisionLatarjet": 0.018
+  },
+  "ci": null,
+  "quote": "OL resulted in a significantly lower recurrence rate (1.6% vs 16.1% for ABR; P = .009) … but OL resulted in a lower recurrence rate (14.5% vs 1.8%; P = .031).",
+  "quoteSource": "abstract",
+  "notes": "Second quote is in collision athletes (ABR 14.5% vs OL 1.8%)."
+ },
+ {
+  "id": "hurley2021_firsttime_athletes",
+  "pmid": "34485583",
+  "doi": "10.1177/23259671211023803",
+  "pmcid": "PMC8414621",
+  "first": "Hurley",
+  "year": 2021,
+  "journal": "Orthop J Sports Med",
+  "title": "Arthroscopic Bankart Repair Versus Open Latarjet for First-Time Dislocators in Athletes.",
+  "design": "matched cohort (level 3)",
+  "n": 120,
+  "followupYears": 4.2,
+  "procedures": [
+   "ABR",
+   "Latarjet (open)"
+  ],
+  "population": "Athletes, first-time dislocation",
+  "outcome": "Recurrent dislocation",
+  "values": {},
+  "ci": null,
+  "quote": "There was no significant difference between ABR and OL in rate of RTP, return to preinjury level, time to return, or recurrent dislocation rate.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "rossi2025_martialarts",
+  "pmid": "40749860",
+  "doi": "10.1016/j.arthro.2025.07.026",
+  "pmcid": null,
+  "first": "Rossi",
+  "year": 2025,
+  "journal": "Arthroscopy",
+  "title": "Greater Return to Sport and Lower Recurrences With the Latarjet Procedure Versus Bankart Repair Without Remplissage in Martial Art Contact Athletes With Glenohumeral Instability and Glenoid Bone Loss Less Than 20.",
+  "design": "retrospective cohort (level III)",
+  "n": 60,
+  "followupYears": 5.7,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Competitive martial-arts athletes, GBL<20%",
+  "outcome": "Recurrence",
+  "values": {
+   "ABR": 0.25,
+   "Latarjet": 0.06
+  },
+  "ci": null,
+  "quote": "The rate of recurrences was 25% (7/28) in the Bankart group and 6% (2/32) in the Latarjet group (P = .01).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "markes2022_pearldiver",
+  "pmid": "36081703",
+  "doi": "10.1016/j.jseint.2022.06.004",
+  "pmcid": "PMC9446191",
+  "first": "Markes",
+  "year": 2022,
+  "journal": "JSES Int",
+  "title": "Risk for recurrent instability and reoperation following arthroscopic and open shoulder stabilization in a large cross-sectional population.",
+  "design": "administrative database (PearlDiver)",
+  "n": 120427,
+  "followupYears": 2,
+  "procedures": [
+   "arthroscopic stabilisation",
+   "open stabilisation"
+  ],
+  "population": "US claims 2010-2019",
+  "outcome": "Recurrent instability (dislocation code or revision)",
+  "values": {
+   "arthroscopic": 0.102,
+   "open": 0.123
+  },
+  "ci": null,
+  "quote": "The rate of recurrent instability was 10.2% after arthroscopic stabilization and 12.3% after open stabilization (P = .01).",
+  "quoteSource": "abstract",
+  "notes": "Coding-based, confounded by indication (open = higher-risk patients). Not usable for procedure effect."
+ },
+ {
+  "id": "hurley2019_open_vs_arthro",
+  "pmid": "29558168",
+  "doi": "10.1177/0363546518759540",
+  "pmcid": null,
+  "first": "Hurley",
+  "year": 2019,
+  "journal": "Am J Sports Med",
+  "title": "Open Versus Arthroscopic Latarjet Procedure for Anterior Shoulder Instability: A Systematic Review and Meta-analysis.",
+  "design": "meta-analysis (6 studies)",
+  "n": 896,
+  "followupYears": null,
+  "procedures": [
+   "Latarjet (open)",
+   "Latarjet (arthroscopic)"
+  ],
+  "population": "Anterior instability",
+  "outcome": "Total recurrent instability; revision",
+  "values": {
+   "open": 0.02,
+   "arthroscopic": 0.024,
+   "revisionOpen": 0.024,
+   "revisionArthroscopic": 0.054
+  },
+  "ci": null,
+  "quote": "The open and arthroscopic Latarjet procedures resulted in a similar number of total recurrent instability (2.0% vs 2.4%; P = .75), revision procedures (2.4% vs 5.4%; P = .06), and total complications (13.8% vs 11.9%; P = .50)",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "deng2023_open_vs_arthro",
+  "pmid": "37346777",
+  "doi": "10.1177/23259671231174476",
+  "pmcid": "PMC10280521",
+  "first": "Deng",
+  "year": 2023,
+  "journal": "Orthop J Sports Med",
+  "title": "Open Versus Arthroscopic Latarjet for Recurrent Anterior Shoulder Instability: A Systematic Review and Meta-analysis.",
+  "design": "meta-analysis (11 studies)",
+  "n": 1217,
+  "followupYears": null,
+  "procedures": [
+   "Latarjet (open)",
+   "Latarjet (arthroscopic)"
+  ],
+  "population": "Recurrent instability",
+  "outcome": "Recurrence; revision",
+  "values": {
+   "OR_revision_OLvsAL": 0.39
+  },
+  "ci": null,
+  "quote": "There were no differences between the procedures in pain score, Rowe score, Walch-Duplay score, external rotation, persistent apprehension, instability, recurrence, revisions attributed to recurrent instability … higher revision rate (OR, 0.39; 95% CI, 0.16 to 0.95; P = .04)",
+  "quoteSource": "abstract",
+  "notes": "AL higher all-cause revision; recurrence similar."
+ },
+ {
+  "id": "bulleit2025_latarjet_rf",
+  "pmid": "39528041",
+  "doi": "10.1016/j.jse.2024.08.054",
+  "pmcid": null,
+  "first": "Bulleit",
+  "year": 2025,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Risk factors for recurrence after Latarjet procedure: a systematic review and meta-analysis.",
+  "design": "systematic review & meta-analysis (24 studies)",
+  "n": 3166,
+  "followupYears": null,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Latarjet",
+  "outcome": "Recurrence",
+  "values": {
+   "epilepsy": 0.167,
+   "noEpilepsy": 0.025,
+   "priorStabilisation": 0.175,
+   "primary": 0.051,
+   "engagingHS_fold": 4
+  },
+  "ci": null,
+  "quote": "Meta-analysis revealed a recurrence rate of 17.5% (45/257) for patients with a previous stabilization surgery compared with 5.1% (26/512) for patients undergoing a primary Latarjet procedure. … One study found a 4-fold increased risk of recurrence in patients with an engaging Hill-Sachs lesion.",
+  "quoteSource": "abstract",
+  "notes": "Crude OR prior surgery = (0.175/0.825)/(0.051/0.949) = 3.95. Age/sport/hyperlaxity not established Latarjet risk factors."
+ },
+ {
+  "id": "jackson2024_revision_latarjet",
+  "pmid": "38159640",
+  "doi": "10.1016/j.otsr.2023.103810",
+  "pmcid": null,
+  "first": "Jackson",
+  "year": 2024,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Clinical outcomes, return to sport, and complications after isolated primary Latarjet versus Latarjet as a revision procedure: A systematic review and meta-analysis.",
+  "design": "meta-analysis (7 studies)",
+  "n": 1179,
+  "followupYears": 3.9,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Primary vs revision Latarjet",
+  "outcome": "Recurrent subluxation",
+  "values": {
+   "revision": 0.12,
+   "primary": 0.033
+  },
+  "ci": null,
+  "quote": "Recurrent shoulder subluxation was significantly greater in patients undergoing revision (12.0%; n=31/259 shoulders; range, 0%-20.7%) compared to primary procedures (3.3%; n=27/511 shoulders; range, 0%-9%) (p<0.001).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "jegatheesan2023_revision_latarjet",
+  "pmid": "37541335",
+  "doi": "10.1016/j.jse.2023.07.002",
+  "pmcid": null,
+  "first": "Jegatheesan",
+  "year": 2023,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Outcomes of primary Latarjet vs. revision Latarjet after prior surgery for anterior shoulder instability: a systematic review and meta-analysis.",
+  "design": "meta-analysis (11 studies)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Primary vs revision Latarjet",
+  "outcome": "Recurrence",
+  "values": {},
+  "ci": null,
+  "quote": "There were no significant differences in complication rates, reoperation, recurrence, and range of motion between primary Latarjet and revision Latarjet groups.",
+  "quoteSource": "abstract",
+  "notes": "Conflicts with Bulleit 2025/Jackson 2024 -> revision multiplier for Latarjet uncertain (1-4x)."
+ },
+ {
+  "id": "davey2024_latarjet15y",
+  "pmid": "38435043",
+  "doi": "10.1177/17585732221141062",
+  "pmcid": "PMC10902406",
+  "first": "Davey",
+  "year": 2024,
+  "journal": "Shoulder Elbow",
+  "title": "Long-term outcomes of anterior shoulder instability treated with open latarjet procedure - a systematic review of outcomes at a minimum 15-year follow-up.",
+  "design": "systematic review (9 studies, >=15 y)",
+  "n": 326,
+  "followupYears": 22.7,
+  "procedures": [
+   "Latarjet (open)"
+  ],
+  "population": "Open Latarjet",
+  "outcome": "Recurrent instability; redislocation; revision",
+  "values": {
+   "recurrentInstability": 0.077,
+   "redislocation": 0.034,
+   "subluxation": 0.058,
+   "revisionForInstability": 0.035
+  },
+  "ci": null,
+  "quote": "All nine of the included studies reported an overall rate of recurrent instability was 7.7%, with re-dislocations and subluxation at 3.4% and 5.8%, respectively.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "mizuno2014_latarjet20y",
+  "pmid": "24835298",
+  "doi": "10.1016/j.jse.2014.02.015",
+  "pmcid": null,
+  "first": "Mizuno",
+  "year": 2014,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Long-term results of the Latarjet procedure for anterior instability of the shoulder.",
+  "design": "retrospective",
+  "n": 68,
+  "followupYears": 20,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Mean age 29.4",
+  "outcome": "Recurrence",
+  "values": {
+   "recurrence": 0.059
+  },
+  "ci": null,
+  "quote": "The postoperative rate of recurrence was 5.9%.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "billaud2026_latarjet_gbl",
+  "pmid": "42762867",
+  "doi": "10.1016/j.otsr.2026.104898",
+  "pmcid": null,
+  "first": "Billaud",
+  "year": 2026,
+  "journal": "Orthop Traumatol Surg Res",
+  "title": "Results and return to sports at 5 years after Latarjet for anterior instability with or without pre-operative glenoid bone loss.",
+  "design": "multicentre retrospective (>=5 y)",
+  "n": null,
+  "followupYears": 5,
+  "procedures": [
+   "Latarjet (open)"
+  ],
+  "population": "Primary open Latarjet, GBL groups <5%, 5-15%, >15%",
+  "outcome": "Recurrence",
+  "values": {
+   "recurrence": 0.06
+  },
+  "ci": null,
+  "quote": "The recurrence rate was 6%, and subjective apprehension persisted in 17% of patients. … Preoperative GBL did not significantly influence clinical outcomes or return to sport.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "ernstbrunner2025_latarjet_subcrit",
+  "pmid": "40786916",
+  "doi": "10.1177/23259671251356265",
+  "pmcid": "PMC12332360",
+  "first": "Ernstbrunner",
+  "year": 2025,
+  "journal": "Orthop J Sports Med",
+  "title": "The Latarjet Procedure in Patients With Subcritical Glenoid Bone Loss: Long-Term Results and Its Association With Graft Resorption.",
+  "design": "case series (8.5 y)",
+  "n": 50,
+  "followupYears": 8.5,
+  "procedures": [
+   "Latarjet (open)"
+  ],
+  "population": "Subcritical GBL <15%",
+  "outcome": "Dislocation; subluxation",
+  "values": {
+   "dislocation": 0.02,
+   "subluxation": 0.1
+  },
+  "ci": null,
+  "quote": "One shoulder (2%) sustained a recurrent traumatic shoulder dislocation after 6.75 years but did not require revision surgery. Five shoulders (10%) experienced a subluxation",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "sahu2025_latarjet_laxity",
+  "pmid": "40331672",
+  "doi": "10.1097/CORR.0000000000003485",
+  "pmcid": "PMC12453324",
+  "first": "Sahu",
+  "year": 2025,
+  "journal": "Clin Orthop Relat Res",
+  "title": "No Difference in Outcome Scores or Persistent Instability After Latarjet Procedure for Anterior Instability in Patients With Shoulder Hyperlaxity Versus Those Without Hyperlaxity.",
+  "design": "comparative (level III)",
+  "n": 115,
+  "followupYears": null,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Hyperlaxity vs not",
+  "outcome": "Overt instability or apprehension",
+  "values": {
+   "hyperlax": 0.12,
+   "notHyperlax": 0.11,
+   "OR": 1.1
+  },
+  "ci": "0.32-3.45",
+  "quote": "The hyperlaxity group did not differ from the no hyperlaxity group in the proportion of patients who experienced postoperative instability (12% [5 of 43] versus 11% [8 of 72], OR 1.1 [95% CI 0.32 to 3.45]; p = 0.93).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "calvo2021_latarjet_offtrack",
+  "pmid": "34101519",
+  "doi": "10.1177/03635465211019979",
+  "pmcid": null,
+  "first": "Calvo",
+  "year": 2021,
+  "journal": "Am J Sports Med",
+  "title": "Clinical Relevance of Persistent Off-Track Hill-Sachs Lesion After Arthroscopic Latarjet Procedure.",
+  "design": "case series (arthroscopic Latarjet, off-track)",
+  "n": 51,
+  "followupYears": 2,
+  "procedures": [
+   "Latarjet (arthroscopic)"
+  ],
+  "population": "Pre-op off-track HSL",
+  "outcome": "Subluxation by post-op track status",
+  "values": {
+   "persistentOffTrackShare": 0.118,
+   "subluxPersistentOffTrack": 0.33,
+   "subluxConvertedOnTrack": 0.022,
+   "deltaHSIminusGTthresholdMm": 7.45
+  },
+  "ci": null,
+  "quote": "The subluxation rate was significantly higher in the postoperative persistent OFF-HS group (2 [33%] vs 1 [2.2%]; P = .033). … A preoperative ΔHSI-GT value ≥7.45 mm predicted a persistent OFF-HS after Latarjet surgery (sensitivity, 100%; specificity, 87%; positive predictive value, 50%; and negative predictive value, 100%).",
+  "quoteSource": "abstract",
+  "notes": "Statistically fragile (3 events)."
+ },
+ {
+  "id": "privitera2018_latarjet_contact",
+  "pmid": "29557861",
+  "doi": "10.2106/JBJS.17.00566",
+  "pmcid": null,
+  "first": "Privitera",
+  "year": 2018,
+  "journal": "J Bone Joint Surg Am",
+  "title": "Clinical Outcomes Following the Latarjet Procedure in Contact and Collision Athletes.",
+  "design": "case series (level IV)",
+  "n": 73,
+  "followupYears": 4.3,
+  "procedures": [
+   "Latarjet (open)"
+  ],
+  "population": "Contact/collision athletes",
+  "outcome": "Dislocation; perceived instability",
+  "values": {
+   "dislocation": 0.08,
+   "perceivedInstability": 0.14
+  },
+  "ci": null,
+  "quote": "Six (8%) of the 73 patients experienced ≥1 postoperative dislocations. Ten additional patients (14%) experienced a perception of instability without a dislocation.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "berge2026_AL5y",
+  "pmid": "42613937",
+  "doi": "10.1177/03635465261475810",
+  "pmcid": "PMC13620246",
+  "first": "Berge",
+  "year": 2026,
+  "journal": "Am J Sports Med",
+  "title": "Minimum 5-Year Follow-up After Arthroscopic Latarjet: Outcomes and Complications.",
+  "design": "prospective cohort (Oslo)",
+  "n": 85,
+  "followupYears": 5.2,
+  "procedures": [
+   "Latarjet (arthroscopic)"
+  ],
+  "population": "66% >10 dislocations, 42% revision",
+  "outcome": "Dislocation; subluxation",
+  "values": {
+   "dislocation": "2/85",
+   "subluxation": "8/85"
+  },
+  "ci": null,
+  "quote": "At the 5-year follow-up, 2 of 85 patients experienced recurrent dislocations, and 8 of 85 reported subluxations.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "burkhart2025_trinetx",
+  "pmid": "41369792",
+  "doi": "10.1007/s00402-025-06142-x",
+  "pmcid": null,
+  "first": "J Burkhart",
+  "year": 2025,
+  "journal": "Arch Orthop Trauma Surg",
+  "title": "Two-year outcomes of the primary latarjet procedure: a nationwide analysis of 2258 patients.",
+  "design": "federated EHR database (TriNetX)",
+  "n": 2258,
+  "followupYears": 2,
+  "procedures": [
+   "Latarjet"
+  ],
+  "population": "Primary Latarjet",
+  "outcome": "Revision surgery",
+  "values": {
+   "revision2y": 0.036
+  },
+  "ci": null,
+  "quote": "By two years, the rate of emergency department (ED) visits nearly doubled to 14%, yet serious adverse events and revision surgeries (3.6%) remained rare.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "moroder2019_rct",
+  "pmid": "31129017",
+  "doi": "10.1016/j.jse.2019.03.035",
+  "pmcid": null,
+  "first": "Moroder",
+  "year": 2019,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Neer Award 2019: Latarjet procedure vs. iliac crest bone graft transfer for treatment of anterior shoulder instability with glenoid bone loss: a prospective randomized trial.",
+  "design": "bicentric RCT (Latarjet vs iliac crest J-bone)",
+  "n": 60,
+  "followupYears": 2,
+  "procedures": [
+   "Latarjet (open)",
+   "free bone block"
+  ],
+  "population": "Anterior instability with glenoid bone loss",
+  "outcome": "Instability events",
+  "values": {
+   "LatarjetSubluxation": "1/30",
+   "ICBGTsubluxation": "2/30"
+  },
+  "ci": null,
+  "quote": "A single postoperative traumatic subluxation event occurred in 2 ICBGT patients and 1 Latarjet patient.",
+  "quoteSource": "abstract",
+  "notes": "The 'Moroder RCT' in the brief: comparator is free bone block, not Bankart/remplissage. Useful as a Latarjet baseline with GBL."
+ },
+ {
+  "id": "schulz2025_rct5y",
+  "pmid": "39971093",
+  "doi": "10.1016/j.jse.2025.01.017",
+  "pmcid": null,
+  "first": "Schulz",
+  "year": 2025,
+  "journal": "J Shoulder Elbow Surg",
+  "title": "Hawkins Award 2024: free bone graft transfer vs. Latarjet procedure for treatment of anterior shoulder instability with glenoid bone loss: five-year follow-up of a prospective randomized trial.",
+  "design": "RCT 5-y follow-up (same trial)",
+  "n": 60,
+  "followupYears": 5,
+  "procedures": [
+   "Latarjet (open)",
+   "free bone block"
+  ],
+  "population": "GBL >15%",
+  "outcome": "Recurrence of instability",
+  "values": {
+   "LatarjetRecurrence": "1 patient",
+   "FBGTrecurrence": "3 patients",
+   "followUpRate": "~65%"
+  },
+  "ci": null,
+  "quote": "A single recurrence of instability was observed in 3 patients of the FBGT group and 1 patient of the Latarjet group (P = .342).",
+  "quoteSource": "abstract",
+  "notes": "5-y follow-up only 63-67%."
+ },
+ {
+  "id": "baur2024_revisionABR",
+  "pmid": "38892778",
+  "doi": "10.3390/jcm13113067",
+  "pmcid": "PMC11172870",
+  "first": "Baur",
+  "year": 2024,
+  "journal": "J Clin Med",
+  "title": "Is Revision Arthroscopic Bankart Repair a Viable Option? A Systematic Review of Recurrent Instability following Bankart Repair.",
+  "design": "systematic review (25 studies)",
+  "n": 1032,
+  "followupYears": null,
+  "procedures": [
+   "ABR (revision)",
+   "ABR+R (revision)",
+   "Latarjet (revision)"
+  ],
+  "population": "Failed Bankart repair",
+  "outcome": "Recurrence after revision",
+  "values": {
+   "revisionABR": 0.1714,
+   "revisionOpenCoracoid": 0.0967,
+   "revisionABRR": 0.2375
+  },
+  "ci": null,
+  "quote": "A comparative analysis revealed a significantly lower recurrence for open coracoid transfer compared to arthroscopic revision Bankart repair (9.67% vs. 17.14%; p < 0.001), while no significant difference was observed between remplissage plus Bankart repair and Bankart repair alone (23.75% vs. 17.14%; p = 0.24).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "lho2023_revision",
+  "pmid": "37038019",
+  "doi": "10.1007/s00167-023-07410-2",
+  "pmcid": null,
+  "first": "Lho",
+  "year": 2023,
+  "journal": "Knee Surg Sports Traumatol Arthrosc",
+  "title": "Latarjet procedure for failed Bankart repair provides better stability and return to sports, but worse postoperative pain and external rotation limitations with more complications, compared to revision Bankart repair: a systematic review and meta-analysis.",
+  "design": "systematic review/MA (24 studies)",
+  "n": null,
+  "followupYears": null,
+  "procedures": [
+   "ABR (revision)",
+   "Latarjet (revision)"
+  ],
+  "population": "Failed Bankart",
+  "outcome": "Recurrent instability",
+  "values": {
+   "revisionLatarjet": 0.035,
+   "revisionBankart": 0.144
+  },
+  "ci": null,
+  "quote": "recurrent instability rate, 3.5% vs. 14.4%",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "elamo2020_revision",
+  "pmid": "32490416",
+  "doi": "10.1016/j.jseint.2020.01.004",
+  "pmcid": "PMC7256887",
+  "first": "Elamo",
+  "year": 2020,
+  "journal": "JSES Int",
+  "title": "Bankart versus Latarjet operation as a revision procedure after a failed arthroscopic Bankart repair.",
+  "design": "retrospective (Turku)",
+  "n": 48,
+  "followupYears": null,
+  "procedures": [
+   "ABR (revision)",
+   "Latarjet (revision)"
+  ],
+  "population": "Failed primary ABR",
+  "outcome": "Recurrent instability symptoms",
+  "values": {
+   "revisionABR": 0.43,
+   "revisionLatarjet": 0.0
+  },
+  "ci": null,
+  "quote": "Recurrent instability symptoms occurred in 13 patients (43%) after the revision Bankart procedure and none after the revision Latarjet procedure.",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "friedman2014_revision",
+  "pmid": "24581262",
+  "doi": "10.1016/j.arthro.2013.11.019",
+  "pmcid": null,
+  "first": "Friedman",
+  "year": 2014,
+  "journal": "Arthroscopy",
+  "title": "Recurrent instability after revision anterior shoulder stabilization surgery.",
+  "design": "systematic review (17 studies)",
+  "n": 388,
+  "followupYears": 3.7,
+  "procedures": [
+   "ABR",
+   "open Bankart",
+   "Latarjet"
+  ],
+  "population": "Revision stabilisation",
+  "outcome": "Recurrent instability incl. positive apprehension",
+  "values": {
+   "ABR": 0.147,
+   "Latarjet": 0.143,
+   "openBankart": 0.055,
+   "otherOpen": 0.427
+  },
+  "ci": null,
+  "quote": "The surgical procedures classified as \"other open procedures\" had the highest rate of recurrent instability (42.7%), followed by arthroscopic Bankart repair (14.7%), the Bristow-Latarjet procedure (14.3%), and open Bankart repair (5.5%).",
+  "quoteSource": "abstract",
+  "notes": ""
+ },
+ {
+  "id": "blomquist2012_norway",
+  "pmid": "22112155",
+  "doi": "10.3109/17453674.2011.641102",
+  "pmcid": "PMC3339531",
+  "first": "Blomquist",
+  "year": 2012,
+  "journal": "Acta Orthop",
+  "title": "Shoulder instability surgery in Norway: the first report from a multicenter register, with 1-year follow-up.",
+  "design": "national register (Norway), 1-y",
+  "n": 213,
+  "followupYears": 1,
+  "procedures": [
+   "ABR",
+   "Latarjet"
+  ],
+  "population": "Norwegian Register for Shoulder Instability Surgery 2009",
+  "outcome": "Patient-reported recurrent instability at 1 y",
+  "values": {
+   "ABRanteriorRecurrence1y": 0.1,
+   "arthroscopicShare": 0.88,
+   "coracoidShare": 0.1
+  },
+  "ci": null,
+  "quote": "10% of the patients treated with arthroscopic anterior labral repair and 16% treated with arthroscopic posterior labral repair reported recurrent instability.",
+  "quoteSource": "abstract",
+  "notes": "Only 54% completeness vs national patient registry. No later Norwegian recurrence report found in this search."
+ },
+ {
+  "id": "joukainen2020_finland",
+  "pmid": "33028564",
+  "doi": "10.1136/bmjopen-2020-040510",
+  "pmcid": "PMC7539571",
+  "first": "Joukainen",
+  "year": 2020,
+  "journal": "BMJ Open",
+  "title": "Trends of shoulder instability surgery in Finland: a nationwide register study.",
+  "design": "national discharge register (Finland)",
+  "n": 22550,
+  "followupYears": null,
+  "procedures": [
+   "all SIS"
+  ],
+  "population": "Adults 1997-2014",
+  "outcome": "Incidence of surgery (no recurrence outcome)",
+  "values": {},
+  "ci": null,
+  "quote": "The overall nationwide rate of SIS in adults increased 177% between 1997 and 2014 in Finland.",
+  "quoteSource": "abstract",
+  "notes": "Utilisation only - no recurrence data."
+ }
+]

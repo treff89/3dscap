@@ -22,7 +22,7 @@ function rejectReason(rec) {
   if (!rec.hasPixels || !rec.rows || !rec.cols) return { reason: 'no image data', burned: false };
   if (rec.spp !== 1 || /RGB|YBR|PALETTE/.test(rec.photometric)) return { reason: 'colour image (screenshot) — may contain burned-in text', burned: true };
   if (rec.burnedIn) return { reason: 'image flagged as containing burned-in annotation', burned: true };
-  if (rec.modality !== 'CT') return { reason: `not a CT image (modality ${rec.modality || 'unknown'})`, burned: false };
+  if (rec.modality !== 'CT' && rec.modality !== 'MR') return { reason: `not a CT or MRI image (modality ${rec.modality || 'unknown'})`, burned: false };
   if (rec.imageType.includes('LOCALIZER') || rec.imageType.includes('SCOUT') || rec.imageType.includes('TOPOGRAM')) {
     return { reason: 'localizer / scout image', burned: false };
   }
@@ -252,6 +252,9 @@ export class StudyLoader {
         sliceThickness,
         kernel: r0.kernel,
         bodyPart: r0.bodyPart,
+        modality: r0.modality,
+        age: mostCommon(g.recs.map((r) => (r.age === null || r.age === undefined ? '' : String(r.age)))) || null,
+        sex: mostCommon(g.recs.map((r) => r.sex || '')) || null,
         orientation: plan.orientation,
         transferSyntax: ts.name,
         compressed: ts.compressed,
@@ -261,7 +264,7 @@ export class StudyLoader {
         warnings,
       };
       if (multiStudy) info.study = g.study;
-      info.score = scoreSeries(info, r0.imageType);
+      info.score = scoreSeries(info, r0.imageType) + (r0.modality === 'CT' ? 300 : 0);
       info._labelBase = labelBase;
       usable.push({ info, plan, kvp: r0.kvp });
     }
@@ -303,9 +306,9 @@ export class StudyLoader {
     if (!usable.length) {
       let msg;
       if (!stats.dicomFiles) msg = `No DICOM images were found in the ${stats.filesScanned} file${stats.filesScanned === 1 ? '' : 's'} provided.`;
-      else if (rejected.length) msg = 'No CT series suitable for 3D reconstruction was found ' +
+      else if (rejected.length) msg = 'No CT or MRI series suitable for 3D analysis was found ' +
         `(${rejected.length} series skipped: ${[...new Set(rejected.map((r) => r.reason))].slice(0, 3).join('; ')}).`;
-      else msg = 'No CT series suitable for 3D reconstruction was found.';
+      else msg = 'No CT or MRI series suitable for 3D analysis was found.';
       const err = new Error(msg);
       err.code = 'NO_CT_SERIES';
       err.result = result;        // the (anonymised) scan result, so the UI can still show what was seen
@@ -409,6 +412,7 @@ export class StudyLoader {
         description: s.info.description,
         kernel: s.info.kernel,
         bodyPart: s.info.bodyPart,
+        modality: s.info.modality,
         kvp: Number.isFinite(s.kvp) ? s.kvp : null,
         sliceThickness: s.info.sliceThickness,
         numSlices: nz,

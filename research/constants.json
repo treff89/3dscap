@@ -1,0 +1,838 @@
+{
+ "_meta": {
+  "generated": "2026-11-30",
+  "units": "mm, degrees, fractions (0-1) unless noted",
+  "source_ids": "refer to 'id' in methods.json (each has PMID/DOI and a verbatim-verified quote)",
+  "status_legend": {
+   "verified": "number appears verbatim in the quoted primary abstract/full text",
+   "secondary": "verbatim in a review/secondary source, primary full text not accessible",
+   "derived": "computed from verified sources (formula shown)"
+  }
+ },
+ "en_face": {
+  "plane": {
+   "value": "view perpendicular to the glenoid articular surface (fit plane to segmented fossa rim/surface, e.g. PCA normal)",
+   "sources": [
+    "itoi2017_enface_benchmark",
+    "rossi2021_consensus",
+    "brown2025_pca_groundtruth",
+    "mazzocca2025_mri_enface"
+   ],
+   "status": "verified (PCA orientation used by Brown 2025 ground truth)"
+  },
+  "clock_12_oclock": {
+   "value": "supraglenoid tubercle",
+   "sources": [
+    "do2025_clock12"
+   ],
+   "status": "verified"
+  },
+  "long_axis": {
+   "value": "supraglenoid tubercle -> most inferior point of glenoid (not infraglenoid tubercle)",
+   "sources": [
+    "do2025_clockface"
+   ],
+   "status": "verified"
+  },
+  "clock_3_oclock": {
+   "value": "anterior (right shoulder convention; mirror left)",
+   "sources": [
+    "saito2005_location",
+    "do2025_orientation"
+   ],
+   "status": "verified"
+  },
+  "expected_defect_orientation": {
+   "value": "3:01 (90.5 +/- 10.4 deg from 12 o'clock)",
+   "sources": [
+    "saito2005_location"
+   ],
+   "status": "verified"
+  }
+ },
+ "best_fit_circle": {
+  "fit_region_options": {
+   "inferior_two_thirds": {
+    "sources": [
+     "oishi2024_inferior_two_thirds"
+    ],
+    "status": "verified (attributed to Sugaya 2003)"
+   },
+   "inferior_half": {
+    "sources": [
+     "brown2025_pca_groundtruth"
+    ],
+    "status": "verified"
+   },
+   "posterior_and_inferior_rim": {
+    "sources": [
+     "itoi2017_bestfit",
+     "mazzocca2025_mri_enface"
+    ],
+    "status": "verified"
+   },
+   "below_midglenoid_notch": {
+    "sources": [
+     "burkhart2002_bare_spot"
+    ],
+    "status": "verified"
+   }
+  },
+  "recommended_for_injured_side": "least-squares circle to intact inferior rim (exclude defect arc), spanning posterior through inferior to anteroinferior intact rim; do NOT use posteroinferior quadrant alone",
+  "known_biases": {
+   "posterior_based_circle_radius_ratio": {
+    "value": 1.05,
+    "area_ratio": 1.11,
+    "effect": "overestimates anterior GBL",
+    "sources": [
+     "lansdown2018_posterior_bias"
+    ]
+   },
+   "posteroinferior_quadrant": {
+    "value": "true 25% -> 34% estimated; R 33.76 vs 29.30 mm (inferior half)",
+    "sources": [
+     "hailong2025_pi_quadrant"
+    ]
+   },
+   "affected_side_circle": {
+    "value": "55.2% off by >5%; 28/32 of these overestimated",
+    "sources": [
+     "do2023_affected_circle"
+    ]
+   },
+   "contralateral_cobf": {
+    "value": "area -16%, diameter -5 to -7%",
+    "sources": [
+     "tennent2023_accuracy"
+    ]
+   },
+   "method_bias_vs_truth": {
+    "missing_area": 0.01,
+    "ratio": 0.024,
+    "diameter": 0.063,
+    "rmse": {
+     "missing_area": 0.036,
+     "ratio": 0.05,
+     "diameter": 0.079
+    },
+    "sources": [
+     "brown2025_accuracy"
+    ]
+   },
+   "linear_vs_area": {
+    "value": "linear overestimates up to ~7%",
+    "sources": [
+     "herman2024_linear_bias"
+    ]
+   }
+  },
+  "inner_to_outer_diameter_ratio": {
+   "value": 0.74,
+   "outer_mm": [
+    35.7,
+    4.2
+   ],
+   "inner_mm": [
+    26.8,
+    3.2
+   ],
+   "sources": [
+    "arenas2023_ratio",
+    "arenas2023_ratio2"
+   ],
+   "status": "verified"
+  },
+  "two_thirds_height_rule": {
+   "value": 0.678,
+   "note": "BFC diameter line at 67.8% of height (MRI); 2/3-height circle underestimates GBL by 9.4 points on CT models",
+   "sources": [
+    "makovicka2024_two_thirds",
+    "lancaster2025_two_thirds"
+   ]
+  }
+ },
+ "glenoid_bone_loss_formulas": {
+  "linear_width": {
+   "formula": "GBL = d / D",
+   "D": "best-fit or contralateral diameter perpendicular to long axis",
+   "d": "defect width along same line",
+   "sources": [
+    "itoi2017_linear",
+    "thiru2026_zte"
+   ]
+  },
+  "bare_spot_distance": {
+   "formula": "GBL = (B - A) / (2B)",
+   "A": "centre->anterior rim",
+   "B": "centre->posterior rim",
+   "sources": [
+    "herman2024_bare_spot_formula"
+   ],
+   "status": "secondary (Burkhart 2002 original)"
+  },
+  "barchilon_area_from_depth": {
+   "formula": "theta = 2*acos(h/R); GBL_area = (theta - sin(theta)) / (2*pi)",
+   "h": "perpendicular distance centre -> eroded edge",
+   "R": "inferior circle radius",
+   "check": {
+    "h_over_R_0.8": 0.052,
+    "h_over_R_0.5": 0.196
+   },
+   "sources": [
+    "barchilon2008_method",
+    "barchilon2008_points"
+   ],
+   "status": "derived (circular-segment geometry; reproduces Barchilon's published 5% and 20% points)"
+  },
+  "area_missing": {
+   "formula": "GBL = area(circle minus glenoid fossa outline) / area(circle)",
+   "variants": {
+    "PICO": "circle from contralateral, mirrored onto injured",
+    "Sugaya_area": "circle from ipsilateral intact rim"
+   },
+   "sources": [
+    "tennent2023_defs",
+    "baudi2005_pico",
+    "brown2025_accuracy"
+   ]
+  },
+  "griffith_width_ratio": {
+   "formula": "GBL = 1 - W_injured / W_contralateral (maximum width)",
+   "sources": [
+    "griffith2003_width",
+    "griffith2008_range"
+   ]
+  },
+  "chuang_glenoid_index": {
+   "formula": "GI = Dinf_injured / Dinf_contralateral",
+   "threshold_bony_procedure": 0.75,
+   "rule": "GI <= 0.75 -> Latarjet",
+   "sources": [
+    "chuang2008_index",
+    "chuang2008_threshold"
+   ]
+  },
+  "expected_width_from_height_mm": {
+   "owens2013_MRI": {
+    "male": "H/3 + 15",
+    "female": "H/3 + 13",
+    "sources": [
+     "owens2013_mri_formula"
+    ],
+    "note": "this is the 1/3H+15/13 formula (MRI), NOT Giles"
+   },
+   "giles2015_CT": {
+    "male": "2/3*H + 5",
+    "female": "2/3*H + 3",
+    "rmse_mm": 1.2,
+    "sources": [
+     "giles2015_ct_formula",
+     "giles2015_rmse"
+    ]
+   },
+   "verweij2024_CT_japanese": {
+    "all": "0.75*H - 0.61",
+    "abs_error_pct": [
+     5,
+     4
+    ],
+    "giles_error_pct": [
+     10,
+     7
+    ],
+    "sources": [
+     "verweij2024_ssm"
+    ]
+   },
+   "bizdikian2024_CT_lebanese": {
+    "male": "6.1 + 0.51*H + 0.03*age",
+    "female": "4.55 + 0.51*H + 0.03*age",
+    "sources": [
+     "bizdikian2024_formula"
+    ]
+   },
+   "recommendation": "use contralateral width when available; height formulas only as fallback with explicit +/-~10% uncertainty",
+   "sources_rec": [
+    "verweij2024_pref",
+    "itoi2026_contra_reliable",
+    "itoi2017_contralateral"
+   ]
+  }
+ },
+ "glenoid_thresholds": {
+  "subcritical_pct": {
+   "value": 13.5,
+   "sources": [
+    "shaha2015_subcritical"
+   ]
+  },
+  "critical_pct": {
+   "value": [
+    20,
+    25
+   ],
+   "sources": [
+    "itoi2017_critical25",
+    "lo2004_inverted_pear",
+    "rossi2021_consensus"
+   ],
+   "notes": "21% of glenoid LENGTH in Itoi 2000 anteroinferior model (itoi2000_critical); inverted pear >= 25-27% width"
+  },
+  "sugaya_fragment_classes_pct_area": {
+   "small": "<5",
+   "medium": "5-20",
+   "large": ">20",
+   "sources": [
+    "sugaya2003_fragment_classes"
+   ]
+  }
+ },
+ "glenoid_track": {
+  "factor_clinical": {
+   "value": 0.83,
+   "definition": "in vivo, 90 deg arm (thoracohumeral) abduction, max ER + horizontal extension",
+   "sources": [
+    "omori2014_invivo",
+    "itoi2017_track_def"
+   ],
+   "status": "verified"
+  },
+  "factor_cadaver": {
+   "value": 0.84,
+   "sd": 0.14,
+   "abs_mm": [
+    18.4,
+    2.5
+   ],
+   "definition": "cadaver, 60 deg glenohumeral abduction (~90 deg relative to trunk), max ER + horizontal extension",
+   "sources": [
+    "yamamoto2007_track",
+    "yamamoto2007_positions",
+    "itoi2026_gh_vs_trunk"
+   ]
+  },
+  "factor_vs_abduction_invivo_static": {
+   "60": 0.89,
+   "90": 0.83,
+   "120": 0.82,
+   "150": 0.81,
+   "sources": [
+    "omori2014_invivo"
+   ]
+  },
+  "factor_vs_abduction_dual_fluoro": {
+   "static": {
+    "30": 1.01,
+    "60": 0.92,
+    "90": 0.84,
+    "120": 0.78,
+    "150": 0.77
+   },
+   "dynamic": {
+    "30": 0.88,
+    "60": 0.81,
+    "90": 0.72,
+    "120": 0.69,
+    "150": 0.68
+   },
+   "sources": [
+    "wu2022_dynamic"
+   ]
+  },
+  "individualised_factor": {
+   "formula": "GT% = -0.49 * HE_deg + 90",
+   "HE": "active horizontal extension of uninvolved shoulder, sitting, in abduction + ER (negative = horizontal flexion)",
+   "sources": [
+    "kawakami2019_def_and_formula",
+    "itoi2026_workflow"
+   ],
+   "table_pct": {
+    "-15": 97,
+    "-10": 95,
+    "-5": 93,
+    "0": 90,
+    "5": 87,
+    "10": 85,
+    "15": 83,
+    "20": 80,
+    "25": 78,
+    "30": 75
+   },
+   "table_source": [
+    "yamamoto2024_table"
+   ],
+   "status": "verified (table values read from Yamamoto 2024 Table 1)"
+  },
+  "formula": {
+   "GT_mm": "factor * D - d",
+   "D": "intact glenoid width (contralateral preferred; else best-fit circle diameter)",
+   "d": "anterior defect width",
+   "sources": [
+    "itoi2017_gt_formula",
+    "herman2024_gt_def",
+    "itoi2026_workflow"
+   ]
+  },
+  "HSI": {
+   "definition": "HSL width + intact bone bridge = distance from most medial point of HSL rim to medial margin of rotator cuff footprint",
+   "measure_on": "slice/plane of greatest medial extent (axial; Kurokawa: plane perpendicular to cuff attachment; Itoi: projected on posterior view of head)",
+   "sources": [
+    "herman2024_hsi_def",
+    "mazzocca2025_hsi_direction",
+    "mazzocca2025_bridge",
+    "kurokawa2013_plane",
+    "itoi2026_workflow"
+   ],
+   "note": "Di Giacomo 2014 full text not open access; definition taken from reviews citing it. When HSL overrides footprint, use an imaginary line between 2 landmarks (itoi2024_imaginary_line; landmarks not specified in abstract)."
+  },
+  "classification": {
+   "on_track": "HSI < GT",
+   "off_track": "HSI > GT",
+   "sources": [
+    "mazzocca2025_rule",
+    "yamamoto2024_dtd_formula"
+   ]
+  },
+  "DTD": {
+   "formula": "DTD = GT - HSI (mm)",
+   "off_track_if": "DTD <= 0",
+   "near_track_mm": 8,
+   "near_track_source": [
+    "li2021_threshold",
+    "li2021_dtd"
+   ],
+   "exponential_risk_below_mm": 10,
+   "collision_athlete_risk_persists_to_mm": 24,
+   "sources": [
+    "yamamoto2024_dtd_formula",
+    "barrow2022_dtd10"
+   ],
+   "caveat": [
+    "verweij2023_dtd_null"
+   ],
+   "naming": "Li 2021 introduced DTD/'near-track' (not 'DTO' or 'peri-track')"
+  },
+  "hill_sachs_occupancy": {
+   "formula": "HSO = HSI / GT",
+   "zones": {
+    "1": "<0.25",
+    "2": "0.25-<0.50",
+    "3": "0.50-<0.75",
+    "4_peripheral_track": ">=0.75"
+   },
+   "sources": [
+    "yamamoto2020_hso"
+   ]
+  },
+  "HG_ratio_threshold": {
+   "value": 0.7,
+   "sources": [
+    "yang2018_hg"
+   ]
+  },
+  "reverse_track_posterior": {
+   "value": [
+    0.8,
+    0.92
+   ],
+   "reference": "subscapularis footprint",
+   "sources": [
+    "itoi2026_reverse_track"
+   ]
+  },
+  "outcome_validation": {
+   "shaha2016": {
+    "on_fail": 0.08,
+    "off_fail": 0.75
+   },
+   "locher2016": {
+    "on_revision": 0.06,
+    "off_revision": 0.33
+   },
+   "sources": [
+    "shaha2016_validation",
+    "locher2016_validation"
+   ]
+  }
+ },
+ "hill_sachs": {
+  "width_depth_cho": {
+   "method": "axial slice of largest lesion; virtual circle on head articular surface; width = chord between defect ends on circle; depth = max distance lesion floor to arc; both / head diameter",
+   "sources": [
+    "maio2019_cho_defs"
+   ],
+   "engaging_axial_width_pct": 52,
+   "engaging_axial_depth_pct": 14,
+   "src2": [
+    "cho2011_size"
+   ]
+  },
+  "hill_sachs_angle": {
+   "definition": "angle between best-fit line along deepest groove of HSL and humeral shaft long axis, true posterior 3D view",
+   "engaging_deg": [
+    25.6,
+    7.4
+   ],
+   "nonengaging_deg": [
+    13.8,
+    6.2
+   ],
+   "sources": [
+    "maio2019_hsa_def",
+    "cho2011_values",
+    "cronin2024_offtrack_3d"
+   ]
+  },
+  "hardy_index": {
+   "formula": "depth / head radius",
+   "cutoff": 0.2,
+   "sources": [
+    "hardy_index"
+   ]
+  },
+  "kralinger_quotient_cm2": {
+   "formula": "width x depth x length (radiographs)",
+   "grades": {
+    "I": "<1.5",
+    "II": "1.5-2.5",
+    "III": ">2.5"
+   },
+   "sources": [
+    "kralinger_quotient"
+   ],
+   "status": "secondary"
+  },
+  "calandra_grades": {
+   "I": "cartilage only",
+   "II": "into subchondral bone",
+   "III": "large subchondral defect",
+   "sources": [
+    "calandra_grades"
+   ],
+   "status": "secondary; poor reliability (sgroi2021_reliability)"
+  },
+  "rowe": {
+   "mild": "2 cm x 0.3 cm",
+   "moderate": "2-4 cm x 0.3-1 cm",
+   "severe": ">4 cm x >1 cm",
+   "sources": [
+    "rowe_classes"
+   ],
+   "status": "secondary"
+  },
+  "critical_size_summary": {
+   "articular_surface_pct": 20,
+   "depth_pct_diameter": 16,
+   "volume_mm3": [
+    250,
+    1000
+   ],
+   "radius_fraction": 0.625,
+   "sources": [
+    "critical_hsl_sizes",
+    "kaar2010_58"
+   ],
+   "status": "secondary review summary + Kaar cadaver"
+  },
+  "craniocaudal_location_mm_from_head_top": [
+   0,
+   24
+  ],
+  "bare_area_from_mm": 19,
+  "loc_sources": [
+   "saito2009_location"
+  ],
+  "inferior_extension_risk": {
+   "rule": "lower-edge angle > 90 deg (below equator) on sagittal",
+   "OR": 3.29,
+   "sources": [
+    "cong2024_lea"
+   ]
+  },
+  "typical_3d": {
+   "depth_mm": 3.3,
+   "width_mm": 16.0,
+   "volume_mm3": 449.2,
+   "sources": [
+    "golijanin2021_3d"
+   ]
+  }
+ },
+ "normative": {
+  "glenoid_mm": {
+   "owens2013_MRI_young_US": {
+    "male": {
+     "H": 42.7,
+     "W": 27.1
+    },
+    "female": {
+     "H": 37.9,
+     "W": 23.1
+    },
+    "sources": [
+     "owens2013_dims"
+    ]
+   },
+   "matsuki2019_3DCT_japanese_gt50y": {
+    "male": {
+     "H": 38.6,
+     "W": 29.4
+    },
+    "female": {
+     "H": 33.1,
+     "W": 24.4
+    },
+    "sources": [
+     "matsuki2019_japanese"
+    ]
+   },
+   "bizdikian2024_3DCT_lebanese": {
+    "male": {
+     "H": [
+      35.9,
+      3.0
+     ],
+     "W": [
+      25.6,
+      2.4
+     ]
+    },
+    "female": {
+     "H": [
+      31.4,
+      2.1
+     ],
+     "W": [
+      21.8,
+      1.6
+     ]
+    },
+    "sources": [
+     "bizdikian2024_dims"
+    ]
+   },
+   "iannotti1992_mixed": {
+    "H": [
+     39,
+     3.5
+    ],
+    "W_lower_half": [
+     29,
+     3.2
+    ],
+    "upper_to_lower_width": 0.8,
+    "sources": [
+     "iannotti1992_glenoid"
+    ]
+   },
+   "inferior_best_fit_circle_diameter": {
+    "value": [
+     26.8,
+     3.2
+    ],
+    "population": "95 dry scapulae, sex not split",
+    "sources": [
+     "arenas2023_ratio"
+    ],
+    "note": "no sex-specific BFC diameter found in accessible abstracts; approximate as W"
+   },
+   "ethnicity": {
+    "asian_AP_smaller_mm": 4.1,
+    "sources": [
+     "piponov2016"
+    ]
+   }
+  },
+  "humeral_head_radius_mm": {
+   "iannotti1992": {
+    "coronal": [
+     24,
+     2.1
+    ],
+    "range": [
+     19,
+     28
+    ],
+    "sources": [
+     "iannotti1992"
+    ]
+   },
+   "hertel2002_p10_p90": [
+    21,
+    26.5
+   ],
+   "hertel_src": [
+    "hertel2002"
+   ],
+   "zhang2023_3DCT_chinese": {
+    "male": {
+     "coronal": [
+      24.93,
+      1.31
+     ],
+     "transverse": [
+      23.28,
+      1.16
+     ]
+    },
+    "female": {
+     "coronal": [
+      21.62,
+      1.23
+     ],
+     "transverse": [
+      20.19,
+      1.0
+     ]
+    },
+    "sources": [
+     "zhang2023_head_sex"
+    ]
+   },
+   "axial_vs_coronal": "axial (peripheral) radius ~2 mm less (ellipticity 0.92)",
+   "ell_src": [
+    "iannotti1992_ellipse"
+   ]
+  },
+  "glenoid_to_head": {
+   "glenoid_coronal_R_minus_head_R_mm": 2.3,
+   "glenoid_BFSR_over_head_BFSR": 1.5,
+   "conformity_index": {
+    "coronal": 0.72,
+    "sagittal": 0.63
+   },
+   "sources": [
+    "iannotti1992_conformity",
+    "gauci2020_3d",
+    "mcpherson1997_conformity"
+   ]
+  },
+  "version_deg": {
+   "gauci2020_3D": [
+    -6,
+    4
+   ],
+   "churchill2001": -1.23,
+   "friedman1992_2D": 2,
+   "matsuki2019": -3,
+   "sign": "negative = retroversion",
+   "sources": [
+    "gauci2020_3d",
+    "churchill2001_version",
+    "friedman1992",
+    "matsuki2019_japanese"
+   ]
+  },
+  "inclination_deg": {
+   "gauci2020_3D": [
+    7,
+    5
+   ],
+   "matsuki2019": 3,
+   "sources": [
+    "gauci2020_3d",
+    "matsuki2019_japanese"
+   ]
+  },
+  "side_to_side": {
+   "glenoid_width_diff_mm": [
+    0.46,
+    0.81
+   ],
+   "relative": "<1% of length and width",
+   "sources": [
+    "griffith2008_symmetry",
+    "itoi2017_contralateral",
+    "shi2013_symmetry",
+    "sugaya2003_symmetry",
+    "zhang2023_symmetry"
+   ]
+  }
+ },
+ "kinematics": {
+  "provocative_position": {
+   "thoracohumeral_abduction_deg": 90,
+   "glenohumeral_abduction_deg": 60,
+   "external_rotation_deg": 90,
+   "horizontal_extension": "maximum (subject-specific; drives track width)",
+   "sources": [
+    "kawakami2019_position",
+    "itoi2026_gh_vs_trunk",
+    "yamamoto2007_positions"
+   ]
+  },
+  "scapulohumeral_rhythm_GH_to_ST": {
+   "inman_2D": 2.0,
+   "poppen_after_30deg": 1.25,
+   "mcclure_3D": 1.7,
+   "sources": [
+    "inman_2to1",
+    "poppen1976",
+    "mcclure2001"
+   ],
+   "animation_rule": "after ~30 deg: GH = HT * r/(1+r), r~1.7 -> 90 deg HT ~ 57 deg GH (consistent with 60 GH ~ 90 trunk)",
+   "status": "derived"
+  },
+  "scapula_during_elevation_deg": {
+   "upward_rotation": 50,
+   "posterior_tilt": 30,
+   "external_rotation": 24,
+   "sources": [
+    "mcclure2001"
+   ]
+  },
+  "centre_of_rotation": {
+   "value": "within 6 mm of humeral head sphere centre",
+   "sources": [
+    "poppen1976"
+   ]
+  },
+  "translations_mm": {
+   "superior_to_105deg": 2.1,
+   "inferior_after_105": 0.9,
+   "AP_range_incl_abd_ER": 6.0,
+   "anterior_0_90_open_mri": 2.4,
+   "posterior_90_150": 1.4,
+   "sources": [
+    "matsuki2012",
+    "massimini2012",
+    "sahara2007",
+    "graichen2000"
+   ]
+  },
+  "max_ER_at_90_abduction": {
+   "value": null,
+   "note": "no verified numeric norm obtained (Barnes 2001 abstract qualitative only); use 90 deg as defined test position, expose as user parameter"
+  }
+ },
+ "mri": {
+  "enface": "sagittal oblique plane parallel to glenoid face via axial reference line; circle on posterior-inferior rim",
+  "src": [
+   "mazzocca2025_mri_enface"
+  ],
+  "ontrack_accuracy": {
+   "accuracy": 0.842,
+   "sensitivity": 0.722,
+   "specificity": 0.879,
+   "sources": [
+    "gyftopoulos2015_ontrack",
+    "vopat2021_sr"
+   ]
+  },
+  "hsi_axial_bias": "axial-only MRI exaggerates HSI; use plane perpendicular to HSL long axis",
+  "hsi_src": [
+   "itoi2026_mri_axial_bias",
+   "sgroi2021_hsi"
+  ],
+  "validated_3d_bone_sequences": [
+   "gyftopoulos2013_dixon",
+   "lansdown2019_auto3dmri",
+   "vopat2018_3dmri",
+   "thiru2026_zte",
+   "carretero2025_dlzte",
+   "cui2024_fracture",
+   "feuerriegel2023_ctlike",
+   "cantarelli2020_dl"
+  ]
+ }
+}

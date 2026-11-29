@@ -1,0 +1,204 @@
+{
+  "schema": "3dscap-recurrence-model",
+  "version": "0.1.0",
+  "date": "2026-11-29",
+  "status": "draft for surgeon review - not validated; coefficients are literature-derived priors, not a fitted model",
+  "evidenceFile": "recurrence.json",
+  "outcome": {
+    "primary": "recurrent instability (dislocation OR subluxation) at mid-term follow-up (~2-5 years)",
+    "notes": "Most source studies mix dislocation-only, dislocation+subluxation and revision endpoints. Patient-reported subluxation endpoints run ~3-4x higher than dislocation-only (MOON: 8.7% dislocation vs 24.9% subluxation at 2 y, wolf2026_moon). The baseline below is anchored to clinician-recorded dislocation-or-subluxation series.",
+    "conversions": {
+      "ABR": {"dislocationShare": 0.55, "lo": 0.45, "hi": 0.75, "revisionShare": 0.55, "sources": ["murphy2019_10y", "boden2023_laxity_neartrack", "woodmass2024_rct", "boileau2006"]},
+      "ABR+R": {"dislocationShare": 0.7, "lo": 0.5, "hi": 0.8, "revisionShare": 0.45, "sources": ["woodmass2024_rct", "tansey2025_remp5y"]},
+      "Latarjet": {"dislocationShare": 0.45, "lo": 0.35, "hi": 0.6, "revisionShare": 0.45, "sources": ["davey2024_latarjet15y", "privitera2018_latarjet_contact"]}
+    }
+  },
+  "scale": "odds",
+  "combination": "odds = baselineOdds x product(factor ORs) x horizon OR; risk = odds/(1+odds). Clamp displayed risk to [0.01, 0.95].",
+  "referencePatient": {
+    "ageYears": "20-29",
+    "sex": "male",
+    "surgery": "primary",
+    "preopEpisodes": "2-5",
+    "monthsFromFirstDislocation": "<=6",
+    "glenoidBoneLossPct": 0,
+    "track": "on-track, DTD >= 10 mm (central track)",
+    "hillSachs": "small or absent",
+    "hyperlaxity": false,
+    "sportType": "none or non-contact",
+    "sportLevel": "recreational/none"
+  },
+  "tiers": {
+    "A": "RCT or consistent meta-analysis with CI excluding 1",
+    "B": "meta-analysis of observational studies or several concordant cohorts; magnitude moderately uncertain",
+    "C": "single/small cohorts or inconsistent evidence",
+    "D": "extrapolated or assumed by the model author (flag in UI)"
+  },
+  "procedures": {
+    "ABR": {
+      "label": "Arthroscopic Bankart repair",
+      "baseline": {"risk": 0.07, "lo": 0.04, "hi": 0.11, "tier": "B",
+        "sources": ["dekker2020_gbl", "shaha2016_track", "porcellini2009", "rosenberg2021_isis", "phadnis2015_isis", "wolf2026_moon"],
+        "rationale": "No-GBL group 6.3% (Dekker, 5 y); on-track 8% (Shaha 2016); age >22 6.3% redislocation (Porcellini); ISIS <4 4-6.3%. Population-average ABR recurrence ~13-17% (Sanchez Cruz 13.3%, Zhang 15.3%, van Spanning 15.4%, Kennedy 17.4%) is reproduced when typical case-mix multipliers are applied."},
+      "factors": [
+        {"id": "age", "input": "ageYears", "type": "bands", "bands": [
+          {"lt": 16, "or": 4.0, "lo": 2.0, "hi": 8.0, "tier": "C", "sources": ["torrance2018_adolescent", "warner2025_peds", "waltenspul2022_adolescent"], "note": "Torrance RR 2.2 for <16 vs >=16 within adolescent contact athletes, stacked on the <20 effect."},
+          {"gte": 16, "lt": 20, "or": 1.8, "lo": 1.2, "hi": 3.0, "tier": "B", "sources": ["sanchezcruz2026_ma", "verweij2021_ma", "bulleit2024_sr", "wasserstein2013_ontario", "zhang2022_ma"], "note": "Pooled <20 vs >=20 ORs 2.0-2.4 (Zhang 4.24 outlier) compare with a mixed >=20 group; partitioned so that <20 vs >=20 is about 2.1."},
+          {"gte": 20, "lt": 30, "or": 1.0, "tier": "ref"},
+          {"gte": 30, "lt": 40, "or": 0.6, "lo": 0.4, "hi": 0.9, "tier": "B", "sources": ["verweij2021_ma", "porcellini2009", "kennedy2019_definitions", "nattfogel2024_knotless"], "note": "Verweij RR 2.62 for <=30 vs >30; Kennedy meta-regression negative association with mean age."},
+          {"gte": 40, "or": 0.5, "lo": 0.3, "hi": 0.9, "tier": "D", "sources": ["ruiziban2019_isis"], "note": "Extrapolated; few >40 in ABR cohorts."}
+        ]},
+        {"id": "sex", "input": "sex", "type": "categorical", "levels": {
+          "male": {"or": 1.0, "tier": "ref"},
+          "female": {"or": 0.8, "lo": 0.65, "hi": 1.05, "tier": "C", "sources": ["goodrich2022_sex", "zhang2022_ma", "nguyen2025_sex", "verweij2021_ma"], "note": "Male RR 1.25 (Goodrich), OR 1.6 (Zhang); null in Nguyen and Verweij. Partly mediated by bone loss/laxity (Magnuson 2019)."}
+        }},
+        {"id": "glenoidBoneLoss", "input": "glenoidBoneLossPct", "type": "perUnit", "unit": "% glenoid width (en-face circle, CT/MRI)",
+          "orPerUnit": 1.08, "lo": 1.05, "hi": 1.12, "orPerUnitIfTrackUnknown": 1.10, "cap": 30, "tier": "B",
+          "sources": ["dekker2020_gbl", "shaha2015_subcritical", "yian2020_model", "dadoo2026_ontrack10y", "masud2023_nma", "dickens2017_football"],
+          "note": "Back-calculated slopes: Dekker any-GBL OR 4.21 over mean 15% -> 1.10/%; Shaha 2015 Q4 vs Q1-3 -> ~1.11/%; Dadoo revision 1.19/%. Reduced to 1.08 when track status is also entered because glenoid track already contains GBL (collinearity)."},
+        {"id": "track", "input": "dtdMm", "type": "trackFunction",
+          "definition": "DTD = glenoid track (0.83 x inferior glenoid diameter - glenoid defect width) - Hill-Sachs interval. DTD < 0 = off-track.",
+          "offTrack": {"or": 4.5, "lo": 2.2, "hi": 8.7, "tier": "B", "sources": ["sanchezcruz2026_ma", "zhang2022_ma", "verweij2021_ma", "locher2016_offtrack", "shaha2016_track", "yian2020_model", "bulleit2024_sr"]},
+          "nearTrack": {"dtdBelowMm": 10, "orAtZero": 3.0, "lo": 1.0, "hi": 5.0, "shape": "log-linear from OR 1 at DTD 10 mm to orAtZero at DTD 0 mm", "tier": "C",
+            "sources": ["barrow2022_dtd", "li2021_neartrack", "lin2023_ontrack_remp", "charles2025_pit", "boden2023_laxity_neartrack"],
+            "contrary": ["verweij2023_dtd_military", "dadoo2026_ontrack10y"],
+            "note": "Barrow: risk rises 'exponentially' below 10 mm; Li: 8 mm cut-off. Not reproduced in a Dutch military cohort (AUC 0.49). Mostly one institution (Pittsburgh)."},
+          "ifUnknown": {"useFactor": "hillSachsRadiograph"}
+        },
+        {"id": "hillSachsRadiograph", "input": "hillSachsOnAPinER", "type": "boolean", "onlyIfTrackUnknown": true,
+          "or": 2.6, "lo": 1.7, "hi": 4.2, "tier": "B", "sources": ["sanchezcruz2026_ma", "zhang2022_ma", "verweij2021_ma"]},
+        {"id": "hillSachsLarge", "input": "hillSachsWidthMm|hillSachsPctHeadDiameter", "type": "boolean", "rule": "width >= 20 mm OR >= 15% of humeral head diameter",
+          "or": 1.3, "lo": 1.0, "hi": 2.0, "tier": "D", "sources": ["macdonald2021_rct", "kim2024_peripheral", "honoki2026_rct_lea", "brejuin2022_remp"],
+          "note": "Applied in addition to track status: small extra term only, to avoid double counting. HSI and DTD carry most of the size information."},
+        {"id": "preopEpisodes", "input": "preopEpisodes", "type": "bands", "bands": [
+          {"eq": 1, "or": 0.5, "lo": 0.3, "hi": 0.8, "tier": "B", "sources": ["abdelkhalik2024_firsttime", "do2025_10y", "verweij2021_ma", "lin2026_episodes"], "note": "First-time dislocators: cumulative instability OR 0.32 vs recurrent; Do 13.8% vs 24.2% (OR 0.50). Lin 2026 (OR 9.7 for >=2) treated as outlier."},
+          {"gte": 2, "lte": 5, "or": 1.0, "tier": "ref"},
+          {"gt": 5, "or": 1.3, "lo": 1.0, "hi": 2.1, "tier": "C", "sources": ["wasserstein2013_ontario", "zhang2022_ma", "verweij2021_ma"], "note": ">5 not significant in Zhang/Verweij; Ontario >=3 HR 2.1 for revision."}
+        ]},
+        {"id": "timeFromFirstDislocation", "input": "monthsFromFirstDislocation", "type": "threshold", "gt": 6,
+          "or": 1.5, "lo": 1.0, "hi": 2.9, "tier": "C", "notApplicableIf": "preopEpisodes == 1",
+          "sources": ["verweij2021_ma", "dekker2020_gbl", "porcellini2009"],
+          "note": "Verweij RR 2.86 for delay >6 months; shrunk because delay and episode count are collinear."},
+        {"id": "sportType", "input": "sportType", "type": "categorical", "levels": {
+          "none": {"or": 1.0, "tier": "ref"},
+          "nonContact": {"or": 1.0, "tier": "ref"},
+          "overhead": {"or": 1.2, "lo": 1.0, "hi": 1.8, "tier": "D", "sources": ["balg2007_isis", "verweij2021_ma", "trinh2019_moon_overhead", "nakagawa2017_sport"], "note": "Forced-overhead scores in ISIS; meta-analysis could not confirm."},
+          "contact": {"or": 1.6, "lo": 1.1, "hi": 2.8, "tier": "B", "sources": ["sanchezcruz2026_ma", "zhang2022_ma", "saleet2025_contact"]},
+          "collision": {"or": 2.2, "lo": 1.3, "hi": 3.5, "tier": "C", "sources": ["saleet2025_contact", "pasqualini2024_collision", "nakagawa2017_sport", "barrow2022_dtd", "dadoo2026_ontrack10y"], "note": "Rugby 33% (Nakagawa); collision athletes >12.3% failure regardless of DTD (Barrow)."}
+        }},
+        {"id": "sportLevel", "input": "sportLevel", "type": "categorical", "levels": {
+          "recreational": {"or": 1.0, "tier": "ref"},
+          "competitive": {"or": 1.8, "lo": 1.1, "hi": 2.7, "tier": "B", "sources": ["sanchezcruz2026_ma", "verweij2021_ma", "bessiere2014", "bessiere2013"], "note": "Pooled OR 2.73 / RR 2.40, shrunk because competitive and contact status overlap."}
+        }},
+        {"id": "hyperlaxity", "input": "hyperlaxity", "type": "boolean", "definition": "ER at side > 85 deg and/or Gagey/sulcus positive",
+          "or": 1.8, "lo": 1.0, "hi": 4.5, "tier": "C", "sources": ["sanchezcruz2026_ma", "zhang2022_ma", "boden2023_laxity_neartrack", "boileau2006", "bessiere2014", "verweij2021_ma"],
+          "note": "Inconsistent: OR 4.55 (Zhang) vs NS 1.76 (Sanchez Cruz) vs not confirmed (Verweij). Boden suggests effect is larger in near-track shoulders (not modelled)."},
+        {"id": "revision", "input": "isRevision", "type": "boolean",
+          "or": 2.5, "lo": 1.5, "hi": 5.0, "tier": "D", "sources": ["baur2024_revisionABR", "lho2023_revision", "elamo2020_revision", "friedman2014_revision"],
+          "note": "Revision ABR recurrence 14-17% pooled (43% Turku); no adjusted primary-vs-revision OR exists for ABR."}
+      ]
+    },
+    "ABR+R": {
+      "label": "Arthroscopic Bankart repair + remplissage",
+      "derivedFrom": "ABR",
+      "requires": "Hill-Sachs lesion present",
+      "treatmentEffect": {
+        "type": "byTrack",
+        "offTrack": {"or": 0.20, "lo": 0.10, "hi": 0.35, "tier": "A", "sources": ["macdonald2021_rct", "woodmass2024_rct", "pawlus2025_ma", "villarreal2024_ma", "hurley2020_remp_ma", "camus2018_ma"], "note": "RCT crude ORs 0.19 (2 y dislocation) and 0.26-0.31 (4 y); engaging-HSL meta-analysis OR 0.11. RCT population was 'engaging' HSL, GBL <15%."},
+        "nearTrack": {"or": 0.25, "lo": 0.10, "hi": 0.5, "tier": "C", "sources": ["lin2023_ontrack_remp", "charles2025_pit", "villarreal2025_ontrack_sr"]},
+        "centralTrack": {"or": 0.40, "lo": 0.25, "hi": 1.0, "tier": "C", "sources": ["guthrie2027_ontrack_ma", "kahlon2026_ontrack_sr", "honoki2026_rct_lea"], "note": "On-track MA RR 0.28-0.30 (very low certainty, retrospective); RCT subgroup with LEA <90 deg showed no benefit (OR 1.21 NO-REMP vs REMP)."}
+      },
+      "additionalFactors": [
+        {"id": "glenoidBoneLossAbove10", "input": "glenoidBoneLossPct", "type": "perUnitAbove", "threshold": 10,
+          "orPerUnit": 1.05, "lo": 1.0, "hi": 1.12, "tier": "C",
+          "sources": ["cavalier2021_remp_gbl", "yang2018_remp_vs_latarjet", "gouveia2021_sr"],
+          "note": "Extra slope on top of the ABR GBL term: remplissage does not restore the glenoid arc. Cavalier: GBL >10% OR 35 (CI 8-149); Yang 2018: GBL >15% 28.6% vs Latarjet 6.1%."}
+      ],
+      "notes": "All ABR factors (age, sport, laxity, episodes, GBL, revision) carry over. Yang 2018 suggests revision and collision status hurt ABR+R relative to Latarjet (ORs 3.56 and 2.37) - consistent with carrying over ABR multipliers."
+    },
+    "Latarjet": {
+      "label": "Latarjet (open or arthroscopic)",
+      "baseline": {"risk": 0.04, "lo": 0.02, "hi": 0.07, "tier": "B",
+        "sources": ["hurley2019_open_vs_arthro", "rollick2017_sr", "manea2025_ma", "bulleit2025_latarjet_rf", "billaud2026_latarjet_gbl", "kukkonen2022_rct", "gowd2019_bipolar"],
+        "rationale": "Primary Latarjet recurrence 5.1% (Bulleit 2025); total recurrent instability 2.0-2.4% (Hurley 2019); redislocation 2.7% (Rollick); 4.2% (Manea); 6% (Billaud); 2% redislocation in the RCT. 4% chosen for dislocation+subluxation at mid-term."},
+      "factors": [
+        {"id": "revision", "input": "isRevision", "type": "boolean", "or": 3.0, "lo": 1.0, "hi": 4.0, "tier": "B",
+          "sources": ["bulleit2025_latarjet_rf", "jackson2024_revision_latarjet", "jegatheesan2023_revision_latarjet"],
+          "note": "Crude ORs ~3.9-4.0 (17.5% vs 5.1%; subluxation 12.0% vs 3.3%); Jegatheesan found no significant difference."},
+        {"id": "age", "input": "ageYears", "type": "bands", "bands": [
+          {"lt": 20, "or": 1.4, "lo": 1.0, "hi": 2.5, "tier": "C", "sources": ["bessiere2014", "waltenspul2022_adolescent", "hurley2024_young_collision_latarjet"], "note": "Bessiere: <20 higher risk in both groups; but adolescents 6% failure at 12 y (Waltenspul) and 4.8% redislocation in 17-20 y collision athletes (Hurley)."},
+          {"gte": 20, "or": 1.0, "tier": "ref"}
+        ]},
+        {"id": "sportType", "input": "sportType", "type": "categorical", "levels": {
+          "contact": {"or": 1.2, "lo": 1.0, "hi": 1.8, "tier": "D", "sources": ["privitera2018_latarjet_contact", "hurley2021_recurrent_athletes"]},
+          "collision": {"or": 1.3, "lo": 1.0, "hi": 2.0, "tier": "D", "sources": ["privitera2018_latarjet_contact", "hurley2021_recurrent_athletes", "hurley2024_young_collision_latarjet", "yang2018_remp_vs_latarjet"]}
+        }},
+        {"id": "hyperlaxity", "input": "hyperlaxity", "type": "boolean", "or": 1.0, "lo": 0.5, "hi": 2.0, "tier": "C", "sources": ["sahu2025_latarjet_laxity"], "note": "12% vs 11%, OR 1.1 (0.32-3.45)."},
+        {"id": "glenoidBoneLossAbove25", "input": "glenoidBoneLossPct", "type": "perUnitAbove", "threshold": 25, "orPerUnit": 1.05, "lo": 1.0, "hi": 1.10, "tier": "D",
+          "sources": ["billaud2026_latarjet_gbl", "ernstbrunner2025_latarjet_subcrit", "bulleit2025_latarjet_rf"], "note": "GBL did not influence Latarjet outcomes across <5/5-15/>15% (Billaud). Slope beyond 25% is an assumption."},
+        {"id": "persistentOffTrack", "input": "dtdMm", "type": "threshold", "rule": "DTD <= -7.45 mm (i.e. HSI - GT >= 7.45 mm)", "or": 4.0, "lo": 1.5, "hi": 10.0, "tier": "C",
+          "sources": ["calvo2021_latarjet_offtrack", "bulleit2025_latarjet_rf"], "note": "Calvo: dHSI-GT >= 7.45 mm predicted persistent off-track after arthroscopic Latarjet (subluxation 33% vs 2.2%; 3 events). Bulleit: one study 4-fold with engaging HSL."},
+        {"id": "approach", "input": "latarjetApproach", "type": "categorical", "levels": {
+          "open": {"or": 1.0, "tier": "ref"},
+          "arthroscopic": {"or": 1.1, "lo": 0.8, "hi": 1.5, "tier": "B", "sources": ["hurley2019_open_vs_arthro", "deng2023_open_vs_arthro", "delgado2025_ALvsABR", "berge2026_AL5y"], "note": "Recurrence 2.0% vs 2.4% (P=.75); AL higher all-cause revision (Deng). Learning curve."}
+        }}
+      ],
+      "notModelled": ["epilepsy (16.7% vs 2.5%, bulleit2025_latarjet_rf)", "sex (no data)", "number of episodes (no data)", "graft position/union"]
+    }
+  },
+  "horizon": {
+    "midTerm": {"label": "~2-5 years", "or": 1.0},
+    "longTerm": {"label": ">=10 years", "byProcedure": {
+      "ABR": {"or": 2.0, "lo": 1.5, "hi": 2.7, "tier": "B", "sources": ["murphy2019_10y", "zimmermann2016", "imam2021_ma", "kennedy2019_definitions", "do2025_10y"]},
+      "ABR+R": {"or": 1.6, "lo": 1.2, "hi": 2.5, "tier": "D", "sources": ["tansey2025_remp5y", "brejuin2022_remp", "benari2026_remp10y"]},
+      "Latarjet": {"or": 1.4, "lo": 1.0, "hi": 2.0, "tier": "C", "sources": ["davey2024_latarjet15y", "mizuno2014_latarjet20y", "zimmermann2016"]}
+    }}
+  },
+  "scores": {
+    "ISIS": {
+      "source": "balg2007_isis / isis_points_table",
+      "points": {"ageLE20": 2, "competitive": 2, "contactOrForcedOverhead": 1, "hyperlaxity": 1, "hillSachsVisibleAPinER": 2, "glenoidLossOfContourAP": 2},
+      "empirical": [
+        {"band": "0-3", "abrRecurrence": "4-6.3% (12.8% in older low-risk cohort)", "sources": ["phadnis2015_isis", "rosenberg2021_isis", "ruiziban2019_isis"]},
+        {"band": ">=4", "abrRecurrence": "26% pooled (70% Phadnis)", "sources": ["rosenberg2021_isis", "phadnis2015_isis"]},
+        {"band": ">6", "abrRecurrence": "70% (derivation cohort); RR 4.88 vs <=6", "sources": ["balg2007_isis", "verweij2021_ma"]}
+      ],
+      "usage": "Display only - do NOT multiply into the model (its items are already model factors)."
+    },
+    "GTIMS": {
+      "aka": "GLIS in the brief; published as Glenoid Track Instability Management Score",
+      "source": "digiacomo2020_gtims",
+      "points": {"ageLE20": 2, "competitive": 2, "contactOrForcedOverhead": 1, "hyperlaxity": 1, "offTrackOn3DCT": 4},
+      "cutoff": {"latarjetIfGTE": 4},
+      "empirical": "No recurrence-by-band data in abstract; Stefaniak 2024 found GTIMS missed on-track failures.",
+      "usage": "Display only."
+    },
+    "DiGiacomo2014Paradigm": {
+      "source": "digiacomo2014_track",
+      "rules": [
+        {"gbl": "<25%", "track": "on", "suggest": "ABR"},
+        {"gbl": "<25%", "track": "off", "suggest": "ABR+R"},
+        {"gbl": ">=25%", "track": "on", "suggest": "Latarjet"},
+        {"gbl": ">=25%", "track": "off", "suggest": "Latarjet +/- humeral-side procedure (depending on track after graft)"}
+      ],
+      "verification": "25% threshold verbatim in abstract; the 4-cell table is from the full text (not verbatim-verified)."
+    }
+  },
+  "flags": [
+    {"procedure": "ABR", "when": "glenoidBoneLossPct > 20", "text": "Outside most ABR cohorts (usually excluded); estimate extrapolated."},
+    {"procedure": "ABR", "when": "glenoidBoneLossPct >= 13.5", "text": "Subcritical bone loss: worse WOSI even without recurrence (Shaha 2015); failures in football (Dickens 2017)."},
+    {"procedure": "ABR", "when": "dtdMm < 0", "text": "Off-track: isolated ABR generally not recommended (Di Giacomo 2014)."},
+    {"procedure": "ABR+R", "when": "glenoidBoneLossPct > 15", "text": "Little ABR+R data above 15% GBL; Yang 2018 recurrence 28.6% vs Latarjet 6.1%."},
+    {"procedure": "ABR+R", "when": "!hillSachsPresent", "text": "Remplissage requires a Hill-Sachs lesion."},
+    {"procedure": "Latarjet", "when": "dtdMm <= -7.45", "text": "May remain off-track after Latarjet (Calvo 2021)."},
+    {"procedure": "all", "when": "ageYears < 16", "text": "Sparse paediatric data; Latarjet in skeletally immature patients is a separate consideration."}
+  ],
+  "uncertainty": {
+    "method": "Monte Carlo, 4000 draws",
+    "baseline": "logit(risk) ~ Normal(logit(point), sd = (logit(hi) - logit(lo)) / 3.29)",
+    "factorOR": "ln(OR) ~ Normal(ln(point), sd = (ln(hi) - ln(lo)) / 3.29) (treat lo-hi as a ~90% range)",
+    "independence": "draws independent across factors (likely overstates width slightly for correlated factors)",
+    "report": "median and 10th-90th percentile (80% interval); also show the point estimate",
+    "tierPenalty": "optional: widen sd x1.5 for tier D factors"
+  }
+}

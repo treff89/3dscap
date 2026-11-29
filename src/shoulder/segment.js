@@ -1,0 +1,270 @@
+// Shoulder segmentation on a working grid: humeral head(s) in the whole volume, then per shoulder the humerus and the
+// scapula as separate labelled bones, solid (marrow filled) for surface meshes.
+import { castEdges, fitSphere, fibDirs, getSampler, densityCandidates, mulberry32 } from './ctlib.js';
+import { gaussianBlurInt16, solidify, fillEnclosed } from '../core/morph.js';
+import { labelComponents } from '../core/components.js';
+import { marchingCubes } from '../core/mcubes.js';
+import { taubinSmooth } from '../core/meshops.js';
+import { Grid, workGrid } from './grid.js';
+import { sub, add, mul, dot, len, unit, dist } from './vec.js';
+
+const DIRS = fibDirs(2500);
+export const HUMERUS = 1, SCAPULA = 2;
+
+function refineHead(S, c0, cfg) {
+  let c = c0, r = null, fit = null, E = null;
+  const rng = mulberry32(99173);
+  for (let pass = 0; pass < 3; pass++) {
+    const first = pass === 0;
+    E = castEdges(S, c, DIRS, { tMax: first ? cfg.maxR + 22 : r + 8, step: 0.3, lo: cfg.lo, win: 2.5, minContrast: cfg.minContrast });
+    if (E.n < 80) return null;
+    fit = fitSphere(E.pts, E.n, {
+      minR: first ? cfg.minR : Math.max(cfg.minR, r - 4), maxR: first ? cfg.maxR : Math.min(cfg.maxR, r + 4),
+      tol: first ? 1.2 : 0.7, iters: 1500, rng,
+    });
+    if (!fit) return null;
+    c = fit.c; r = fit.r;
+  }
+  // angular coverage of inliers (a head is a large spherical cap; vertebral bodies and blobs are not)
+  const NB = 8, NF = 16, cnt = new Int32Array(NB * NF);
+  for (let s = 0; s < fit.sel.length; s++) {
+    const p = fit.sel[s] * 3;
+    const d = unit([E.pts[p] - c[0], E.pts[p + 1] - c[1], E.pts[p + 2] - c[2]]);
+    const b = Math.min(NB - 1, Math.floor(((d[2] + 1) / 2) * NB));
+    const f = Math.min(NF - 1, Math.floor(((Math.atan2(d[1], d[0]) + Math.PI) / (2 * Math.PI)) * NF));
+    cnt[b * NF + f]++;
+  }
+  let occ = 0;
+  for (let i = 0; i < cnt.length; i++) if (cnt[i] >= 2) occ++;
+  return { center: c, radius: r, rms: fit.rms, nIn: fit.nIn, inlierFraction: fit.nIn / E.nRays, coverage: occ / cnt.length };
+}
+
+/**
+ * Humeral heads in a CT volume: up to `max` sphere-like thick bones of humeral-head size.
+ * Returns [{center, radius, rms, coverage, score}] best first, at least 90 mm apart.
+ */
+export function findHeads(volume, { max = 2, minR = 17, maxR = 31 } = {}) {
+  const S = getSampler(volume);
+  const cands = densityCandidates(volume, 130, null, { cellMm: 2.4, minDt: 0.6 * minR, sepMm: 18, maxCand: 10, near: null, searchRadius: 0 });
+  const found = [];
+  for (const cd of cands) {
+    const r = refineHead(S, cd.center, { minR, maxR, lo: 180, minContrast: 200 });
+    if (!r) continue;
+    if (!(r.rms <= 1.2 && r.inlierFraction >= 0.12 && r.coverage >= 0.22)) continue;
+    r.score = r.nIn * (0.4 + r.coverage);
+    found.push(r);
+  }
+  found.sort((a, b) => b.score - a.score);
+  const out = [];
+  for (const f of found) {
+    if (out.some((o) => dist(o.center, f.center) < 90)) continue;
+    if (out.length && f.score < 0.25 * out[0].score) continue;
+    out.push(f);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** World box around a humeral head that contains the glenoid, coracoid, acromion, proximal shaft and part of the blade. */
+export function shoulderBox(head, medialSign) {
+  // medialSign: +1 if the patient's midline lies at +x (right shoulder), -1 for a left shoulder, 0 unknown
+  const c = head.center;
+  const ms = medialSign || 0;
+  const xLo = ms > 0 ? c[0] - 55 : ms < 0 ? c[0] - 95 : c[0] - 85;
+  const xHi = ms > 0 ? c[0] + 95 : ms < 0 ? c[0] + 55 : c[0] + 85;
+  return { min: [xLo, c[1] - 75, c[2] - 105], max: [xHi, c[1] + 80, c[2] + 60] };
+}
+
+/** Breadth-first geodesic labelling helpers on a mask. */
+function competitiveGrow(mask, dims, seeds, S) {
+  // Priority flood: voxels are claimed brightest-first from the seed fronts (fronts meet at dark joint lines).
+  const [nx, ny, nz] = dims, plane = nx * ny, N = mask.length;
+  const lab = new Uint8Array(N);
+  const BUCKETS = 64, lo = -200, hi = 1800, bw = (hi - lo) / BUCKETS;
+  const qs = Array.from({ length: BUCKETS }, () => []);
+  const bucketOf = (v) => Math.max(0, Math.min(BUCKETS - 1, Math.floor((hi - v) / bw)));
+  for (const [idx, l] of seeds) { if (mask[idx] && !lab[idx]) { lab[idx] = l; qs[bucketOf(S[idx])].push(idx); } }
+  for (let b = 0; b < BUCKETS; b++) {
+    const q = qs[b];
+    while (q.length) {
+      const i = q.pop();
+      const l = lab[i];
+      const x = i % nx, t = (i / nx) | 0, y = t % ny, z = (t / ny) | 0;
+      const nb = [];
+      if (x > 0) nb.push(i - 1); if (x < nx - 1) nb.push(i + 1);
+      if (y > 0) nb.push(i - nx); if (y < ny - 1) nb.push(i + nx);
+      if (z > 0) nb.push(i - plane); if (z < nz - 1) nb.push(i + plane);
+      for (const j of nb) {
+        if (!mask[j] || lab[j]) continue;
+        lab[j] = l;
+        const bj = Math.max(b, bucketOf(S[j]));
+        qs[bj].push(j);
+      }
+    }
+  }
+  return lab;
+}
+
+/**
+ * Segment one shoulder. Returns { grid, head, thr, labels(Uint8: 1 humerus, 2 scapula), solid(Uint8), fragments, glenoidDir, fused }
+ */
+export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, maxVoxels = 14e6, thr = null, onProgress = () => {} } = {}) {
+  const box = shoulderBox(head, medialSign);
+  const work = workGrid(volume, box, { voxel, maxVoxels });
+  onProgress(0.15, 'Smoothing');
+  const S = gaussianBlurInt16(work.hu, work.dims, 0.6);
+  const g = new Grid(work, S);
+  const [nx, ny, nz] = g.dims, N = nx * ny * nz;
+  const vx = g.voxel;
+  // threshold: 200 HU by default; lowered for osteopenic bone if the head shell is faint
+  const T = thr ?? 200;
+  const mask = new Uint8Array(N);
+  for (let i = 0; i < N; i++) mask[i] = S[i] >= T ? 1 : 0;
+  onProgress(0.25, 'Finding bones');
+  const cc = labelComponents(mask, g.dims, S, T + 100);
+  const C = head.center, R = head.radius;
+  // per component: voxels in the head shell, and voxels just outside the head (glenoid zone)
+  const shell = new Int32Array(cc.count + 1), near = new Int32Array(cc.count + 1);
+  const ci = g.toIdx(C), rv = (R + 16) / vx;
+  const i0 = Math.max(0, Math.floor(ci[0] - rv)), i1 = Math.min(nx - 1, Math.ceil(ci[0] + rv));
+  const j0 = Math.max(0, Math.floor(ci[1] - rv)), j1 = Math.min(ny - 1, Math.ceil(ci[1] + rv));
+  const k0 = Math.max(0, Math.floor(ci[2] - rv)), k1 = Math.min(nz - 1, Math.ceil(ci[2] + rv));
+  const dirSum = [0, 0, 0];
+  for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const q = i + nx * (j + ny * k);
+    const l = cc.labels[q];
+    if (!l) continue;
+    const p = g.toWorld(i, j, k);
+    const d = dist(p, C);
+    if (Math.abs(d - R) < 2) shell[l]++;
+  }
+  let hl = 0;
+  for (let l = 1; l <= cc.count; l++) if (shell[l] > (shell[hl] || 0)) hl = l;
+  if (!hl) throw new Error('The humeral head could not be separated from the background.');
+  // glenoid zone: bone 2.5..14 mm outside the head sphere that is NOT the humerus component
+  for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const q = i + nx * (j + ny * k);
+    const l = cc.labels[q];
+    if (!l || l === hl) continue;
+    const p = g.toWorld(i, j, k);
+    const d = dist(p, C);
+    if (d > R + 1.5 && d < R + 14) { near[l]++; }
+  }
+  let sl = 0;
+  for (let l = 1; l <= cc.count; l++) if (l !== hl && near[l] > (near[sl] || 0)) sl = l;
+  const labels = new Uint8Array(N);
+  let fused = false;
+  const minScap = 1500 / (vx * vx * vx); // a glenoid has well over 1.5 cm3 of bone near the head
+  if (!sl || near[sl] < minScap * 0.15) {
+    // humerus and scapula touch at this threshold: separate them by competitive growth from two seed sets
+    fused = true;
+    // glenoid direction: mass of the humerus component 3..13 mm outside the sphere, excluding the lateral half
+    const acc = [0, 0, 0];
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const q = i + nx * (j + ny * k);
+      if (cc.labels[q] !== hl) continue;
+      const p = g.toWorld(i, j, k);
+      const d = dist(p, C);
+      if (d > R + 3 && d < R + 13) { const u = unit(sub(p, C)); if (!medialSign || u[0] * medialSign > -0.2) { acc[0] += u[0]; acc[1] += u[1]; acc[2] += u[2]; } }
+    }
+    const gdir = unit(acc);
+    const seeds = [];
+    for (let q = 0; q < N; q++) {
+      if (cc.labels[q] !== hl) continue;
+      const i = q % nx, t = (q / nx) | 0, j = t % ny, k = (t / ny) | 0;
+      const p = g.toWorld(i, j, k);
+      const dv = sub(p, C), d = len(dv);
+      if (d < R - 1.5) seeds.push([q, HUMERUS]);
+      else if (d > R + 6 && dot(dv, gdir) / d > Math.cos(55 * Math.PI / 180) && d < R + 40) seeds.push([q, SCAPULA]);
+      else if (d > R + 40 && dot(dv, gdir) / d < 0) seeds.push([q, HUMERUS]); // shaft
+    }
+    const m2 = new Uint8Array(N);
+    for (let q = 0; q < N; q++) m2[q] = cc.labels[q] === hl ? 1 : 0;
+    const lab = competitiveGrow(m2, g.dims, seeds, S);
+    for (let q = 0; q < N; q++) labels[q] = lab[q];
+  } else {
+    for (let q = 0; q < N; q++) { const l = cc.labels[q]; labels[q] = l === hl ? HUMERUS : l === sl ? SCAPULA : 0; }
+  }
+  // fragments: small components near (but not part of) the scapula / humerus, e.g. a bony Bankart fragment
+  const fragments = [];
+  const voxMm3 = vx * vx * vx;
+  for (let l = 1; l <= cc.count; l++) {
+    if (l === hl || l === sl) continue;
+    const vol = cc.size[l] * voxMm3;
+    if (vol < 15 || vol > 4000) continue;
+    const b = cc.bbox;
+    const cx = (b[6 * l] + b[6 * l + 3]) / 2, cy = (b[6 * l + 1] + b[6 * l + 4]) / 2, cz = (b[6 * l + 2] + b[6 * l + 5]) / 2;
+    const p = g.toWorld(cx, cy, cz);
+    const d = dist(p, C);
+    if (d < R + 25) fragments.push({ center: p, volumeMm3: Math.round(vol), label: l, distFromHead: d - R });
+  }
+  g.labels = labels;
+  g.ccLabels = cc.labels; // kept for fragment meshes (released after meshing)
+  return { grid: g, thr: T, labels, fused, fragments, scapulaFound: !!sl || fused };
+}
+
+/** Solid (marrow-filled) copies of the bone labels, never fusing the two bones. */
+export function solidLabels(seg) {
+  const g = seg.grid;
+  const lab = new Int32Array(seg.labels.length);
+  for (let i = 0; i < lab.length; i++) lab[i] = seg.labels[i];
+  solidify(lab, g.dims, Math.max(1, Math.round(1.2 / g.voxel)), { fillCavities: true, separateJoints: true, nParts: 2 });
+  fillEnclosed(lab, g.dims);
+  const out = new Uint8Array(lab.length);
+  for (let i = 0; i < lab.length; i++) out[i] = lab[i];
+  return out;
+}
+
+/**
+ * Surface mesh of one label of a Uint8 label volume, in WORLD mm. Smoothed. Optionally decimated by voxel stride.
+ * Returns { positions: Float32Array, indices: Uint32Array }.
+ */
+export function labelMesh(g, labels, value, { smoothIters = 8, stride = 1 } = {}) {
+  const [nx, ny, nz] = g.dims;
+  // bounding box of the label
+  let lo = [nx, ny, nz], hi = [-1, -1, -1];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+    const b = nx * (j + ny * k);
+    for (let i = 0; i < nx; i++) if (labels[b + i] === value) {
+      if (i < lo[0]) lo[0] = i; if (j < lo[1]) lo[1] = j; if (k < lo[2]) lo[2] = k;
+      if (i > hi[0]) hi[0] = i; if (j > hi[1]) hi[1] = j; if (k > hi[2]) hi[2] = k;
+    }
+  }
+  if (hi[0] < 0) return { positions: new Float32Array(0), indices: new Uint32Array(0) };
+  const st = Math.max(1, stride | 0);
+  const md = [0, 1, 2].map((a) => Math.floor((hi[a] - lo[a]) / st) + 1);
+  const [mx, my, mz] = md;
+  // binary field -> smoothed Int16 field (positive inside)
+  const F0 = new Int16Array(mx * my * mz);
+  for (let k = 0; k < mz; k++) for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) {
+    let inside = 0;
+    if (st === 1) inside = labels[(lo[0] + i) + nx * ((lo[1] + j) + ny * (lo[2] + k))] === value ? 1 : 0;
+    else {
+      let c = 0, t = 0;
+      for (let dk = 0; dk < st; dk++) for (let dj = 0; dj < st; dj++) for (let di = 0; di < st; di++) {
+        const x = lo[0] + i * st + di, y = lo[1] + j * st + dj, z = lo[2] + k * st + dk;
+        if (x >= nx || y >= ny || z >= nz) continue;
+        t++; if (labels[x + nx * (y + ny * z)] === value) c++;
+      }
+      inside = c * 2 >= t ? 1 : 0;
+    }
+    F0[i + mx * (j + my * k)] = inside ? 1000 : -1000;
+  }
+  const F = gaussianBlurInt16(F0, md, 0.7);
+  for (let i = 0; i < F.length; i++) if (F[i] === 0) F[i] = -1;
+  const mc = marchingCubes(F, md, null);
+  const pos = mc.positions, idx = mc.indices;
+  // index coords (unpadded) -> world
+  const out = new Float32Array(pos.length);
+  for (let v = 0; v < pos.length; v += 3) {
+    const i = lo[0] + pos[v] * st, j = lo[1] + pos[v + 1] * st, k = lo[2] + pos[v + 2] * st;
+    const w = g.toWorld(i, j, k);
+    out[v] = w[0]; out[v + 1] = w[1]; out[v + 2] = w[2];
+  }
+  if (smoothIters) taubinSmooth(out, idx, smoothIters);
+  // winding: marching cubes winds CCW in index space; flip if the grid axes are left-handed in world space
+  const sx = g.stepX, sy = g.stepY, sz = g.stepZ;
+  const det = sx[0] * (sy[1] * sz[2] - sy[2] * sz[1]) - sx[1] * (sy[0] * sz[2] - sy[2] * sz[0]) + sx[2] * (sy[0] * sz[1] - sy[1] * sz[0]);
+  if (det < 0) for (let t = 0; t < idx.length; t += 3) { const a = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = a; }
+  return { positions: out, indices: idx };
+}

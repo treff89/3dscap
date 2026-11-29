@@ -207,4 +207,5 @@ export const KEPT_ATTRIBUTES = [
   'Gantry tilt', 'Rescale slope/intercept', 'Pixel padding value', 'kVp', 'Reconstruction kernel (screened)',
   'Body part examined (screened)', 'Series / instance / acquisition numbers', 'Patient position (e.g. HFS)',
   'Series description (screened)', 'Pixel data location',
+  'Patient age in whole years (derived; no dates kept) and sex — used only for the outcome estimates',
 ];

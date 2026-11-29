@@ -117,7 +117,8 @@ const TAG = {
   inStackPos: 'x00209057',
   // identifying values read transiently for descriptor screening (never stored)
   patientName: 'x00100010', patientId: 'x00100020', accession: 'x00080050', otherIds: 'x00101000',
-  birthDate: 'x00100030', studyUID: 'x0020000d', seriesUID: 'x0020000e',
+  birthDate: 'x00100030', patientAge: 'x00101010', patientSex: 'x00100040', studyDate: 'x00080020',
+  seriesDate: 'x00080021', acquisitionDate: 'x00080022', contentDate: 'x00080023', studyUID: 'x0020000d', seriesUID: 'x0020000e',
 };
 
 const KEPT_TAGS = new Set([
@@ -212,6 +213,12 @@ export function extractHeader(ds) {
       patientName: str(ds, TAG.patientName), patientId: str(ds, TAG.patientId), accession: str(ds, TAG.accession),
       otherIds: strAll(ds, TAG.otherIds), birthDate: str(ds, TAG.birthDate),
     });
+    // Age (whole years) and sex are needed for the outcome estimates. Age comes from Patient's Age, or is derived
+    // from the birth date and the scan date; neither date is kept.
+    rec.age = deriveAge(str(ds, TAG.patientAge), str(ds, TAG.birthDate),
+      str(ds, TAG.studyDate) || str(ds, TAG.seriesDate) || str(ds, TAG.acquisitionDate) || str(ds, TAG.contentDate));
+    const sx = safeCode(str(ds, TAG.patientSex), 1);
+    rec.sex = sx === 'M' || sx === 'F' ? sx : '';
     const d = screenDescriptor(str(ds, TAG.seriesDescription), tokens, 48);
     rec.description = d.value;
     descFlagged = d.flagged;
@@ -270,6 +277,23 @@ export function extractHeader(ds) {
     groupUID: (str(ds, TAG.studyUID) || '') + '|' + (str(ds, TAG.seriesUID) || ''),
   };
   return { rec, transient, anon, descFlagged };
+}
+
+function deriveAge(ageStr, birth, scan) {
+  const a = (ageStr || '').trim().toUpperCase();
+  const m = /^(\d{1,3})([DWMY])$/.exec(a);
+  if (m) {
+    const v = Number(m[1]);
+    const y = m[2] === 'Y' ? v : m[2] === 'M' ? v / 12 : m[2] === 'W' ? v / 52 : v / 365;
+    if (y > 0 && y < 120) return Math.floor(y);
+  }
+  const b = (birth || '').trim(), s = (scan || '').trim();
+  if (/^\d{8}$/.test(b) && /^\d{8}$/.test(s)) {
+    let y = Number(s.slice(0, 4)) - Number(b.slice(0, 4));
+    if (Number(s.slice(4, 8)) < Number(b.slice(4, 8))) y--;
+    if (y >= 0 && y < 120) return y;
+  }
+  return null;
 }
 
 /** Checks the pixel payload is completely present (uncompressed) in a header-only parse. */

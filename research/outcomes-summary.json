@@ -1,0 +1,1239 @@
+{
+ "_meta": {
+  "generated": "2026-11-29",
+  "certaintyKey": {
+   "high": "RCT(s) or several concordant meta-analyses",
+   "moderate": "large meta-analysis/pooled observational data, reasonably consistent",
+   "low": "ranges, small or heterogeneous series, single source, or indirect"
+  },
+  "mcid": {
+   "Rowe": {
+    "estimate": 9.7,
+    "unit": "points (0-100)",
+    "range": null,
+    "sourceIds": [
+     "r241"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "Anchor-based, after arthroscopic stabilisation (Park 2018)."
+   },
+   "WOSI_points": {
+    "estimate": 254.9,
+    "unit": "points (0-2100, lower better)",
+    "range": null,
+    "sourceIds": [
+     "r242"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "After open Latarjet (Menendez 2022); PASS 571."
+   },
+   "WOSI_percent": {
+    "estimate": 12.8,
+    "unit": "% (higher better)",
+    "range": null,
+    "sourceIds": [
+     "r244"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Distribution-based, arthroscopic stabilisation (Saad Berreta 2026); PASS 40.2."
+   },
+   "ASES": {
+    "estimate": 9.6,
+    "unit": "points",
+    "range": "9.6-15.5",
+    "sourceIds": [
+     "r242"
+    ],
+    "rangeSourceIds": [
+     "r245"
+    ],
+    "certainty": "moderate",
+    "note": "Latarjet-specific 9.6; generic shoulder average 15.5."
+   },
+   "SANE": {
+    "estimate": 12.4,
+    "unit": "points",
+    "range": "12.4-14.4",
+    "sourceIds": [
+     "r242"
+    ],
+    "rangeSourceIds": [
+     "r244"
+    ],
+    "certainty": "moderate",
+    "note": null
+   },
+   "VAS_pain": {
+    "estimate": 1.7,
+    "unit": "points (0-10)",
+    "range": null,
+    "sourceIds": [
+     "r242"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": null
+   }
+  },
+  "caveat": "Estimates are not head-to-head unless stated; procedures are applied to different bone-loss/risk populations (confounding by indication). See outcomes-notes.md."
+ },
+ "ABR": {
+  "label": "Arthroscopic Bankart repair (isolated)",
+  "rtsAny": {
+   "estimate": 81,
+   "unit": "%",
+   "range": "71-97.5",
+   "sourceIds": [
+    "r001"
+   ],
+   "rangeSourceIds": [
+    "r042",
+    "r005",
+    "r050",
+    "r063"
+   ],
+   "certainty": "moderate",
+   "note": "Memon 2018 pooled 95% CI 74-87."
+  },
+  "rtsSameLevel": {
+   "estimate": 66,
+   "unit": "%",
+   "range": "45-80.8",
+   "sourceIds": [
+    "r002"
+   ],
+   "rangeSourceIds": [
+    "r015",
+    "r052",
+    "r048",
+    "r062",
+    "r074"
+   ],
+   "certainty": "moderate",
+   "note": "Memon 95% CI 57-74. RCT (young males): 1/11 back to top competitive level vs 5/9 after Latarjet (r057/r058)."
+  },
+  "timeToRtsMonths": {
+   "estimate": 5.9,
+   "unit": "months",
+   "range": "5.0-7.3",
+   "sourceIds": [
+    "r011"
+   ],
+   "rangeSourceIds": [
+    "r047",
+    "r037",
+    "r032",
+    "r063"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "rtsContactCollision": {
+   "estimate": 79,
+   "unit": "% any level",
+   "range": "79-89.8 any; 71-80.8 same level",
+   "sourceIds": [
+    "r049"
+   ],
+   "rangeSourceIds": [
+    "r033",
+    "r046",
+    "r051",
+    "r035",
+    "r048"
+   ],
+   "certainty": "moderate",
+   "note": "Saleet 2025 95% CI 63-89; same level 71% (56-82)."
+  },
+  "rtsOverhead": {
+   "estimate": 86.2,
+   "unit": "% any level (70.6 same level)",
+   "range": "63-86.2 any; 45-70.6 same level",
+   "sourceIds": [
+    "r063"
+   ],
+   "rangeSourceIds": [
+    "r062"
+   ],
+   "certainty": "low",
+   "note": "Prospective MOON overhead cohort much lower (63%/45%)."
+  },
+  "rtsNonContact": {
+   "estimate": 91,
+   "unit": "% any level",
+   "range": null,
+   "sourceIds": [
+    "r050"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "moderate",
+   "note": "Pre-injury level 79% (r052)."
+  },
+  "rtsAdolescent": {
+   "estimate": 81.5,
+   "unit": "% to pre-injury level",
+   "range": "56-100 same level",
+   "sourceIds": [
+    "r069"
+   ],
+   "rangeSourceIds": [
+    "r070"
+   ],
+   "certainty": "low",
+   "note": null
+  },
+  "recurrence": {
+   "estimate": 8,
+   "unit": "% recurrent instability, non-contact (2-5 y)",
+   "range": "5.9-35 (contact 17; 13-14 y 20.9-35)",
+   "sourceIds": [
+    "r116"
+   ],
+   "rangeSourceIds": [
+    "r134",
+    "r115",
+    "r157",
+    "r180",
+    "r176",
+    "r125"
+   ],
+   "certainty": "moderate",
+   "note": "Recurrence rises with time, youth, contact sport and bone loss. RCT young males 21% redislocation at 2 y."
+  },
+  "overallComplications": {
+   "estimate": 1.6,
+   "unit": "% (excluding recurrence)",
+   "range": "0.67-2",
+   "sourceIds": [
+    "r102"
+   ],
+   "rangeSourceIds": [
+    "r130",
+    "r112"
+   ],
+   "certainty": "moderate",
+   "note": "Very low; probably under-reported in retrospective series."
+  },
+  "reoperation": {
+   "estimate": 5,
+   "unit": "% (revision, 2-5 y)",
+   "range": "4-7 short/mid term; 16-20 at long term or in rugby/adolescents",
+   "sourceIds": [
+    "r117",
+    "r135"
+   ],
+   "rangeSourceIds": [
+    "r114",
+    "r179",
+    "r275"
+   ],
+   "certainty": "moderate",
+   "note": "Midpoint of pooled 4-6% (Saleet) and MOON 4.8% at 2 y."
+  },
+  "nerveInjury": {
+   "estimate": 0.07,
+   "unit": "%",
+   "range": null,
+   "sourceIds": [
+    "r132"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "moderate",
+   "note": null
+  },
+  "keyComplications": {
+   "stiffness_frozenShoulder": {
+    "estimate": 0.32,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r131"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": null
+   },
+   "hardware_anchor": {
+    "estimate": 0.05,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r132"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": null
+   },
+   "chondrolysis": {
+    "estimate": null,
+    "unit": "qualitative",
+    "range": null,
+    "sourceIds": [
+     "r133"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Linked to intra-articular local-anaesthetic pain pumps (abandoned); no modern incidence figure found."
+   },
+   "wound": {
+    "estimate": 0.03,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r132"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": null
+   }
+  },
+  "erLoss": {
+   "estimate": 6.8,
+   "unit": "degrees at side (vs pre-op/contralateral)",
+   "range": "6.8-20.9",
+   "sourceIds": [
+    "r196"
+   ],
+   "rangeSourceIds": [
+    "r206"
+   ],
+   "certainty": "low",
+   "note": "20.9 deg figure is from older mostly-OPEN Bankart cohorts (An 2016)."
+  },
+  "proms": {
+   "Rowe_postop": {
+    "estimate": 89.5,
+    "unit": "points",
+    "range": "83.8-89.7",
+    "sourceIds": [
+     "r213",
+     "r239"
+    ],
+    "rangeSourceIds": [
+     "r233"
+    ],
+    "certainty": "moderate",
+    "note": null
+   },
+   "WOSI_postop_percent": {
+    "estimate": 88.4,
+    "unit": "% (2-y RCT)",
+    "range": null,
+    "sourceIds": [
+     "r216"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "high",
+    "note": "Pre-op 57.8%: gain ~31 points, well above MCID."
+   },
+   "vsLatarjet": {
+    "estimate": "no MCID-exceeding difference",
+    "unit": "Rowe MD",
+    "range": null,
+    "sourceIds": [
+     "r221",
+     "r222",
+     "r216"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "Rowe MD 0.22 (Imam) to -7.94 (Lui), both below MCID 9.7; WOSI 88.4 vs 85.4 in RCT (NS)."
+   }
+  },
+  "arthropathy": {
+   "estimate": 47.2,
+   "unit": "% radiographic OA at mean ~11.6 y",
+   "range": "47-69 any; 28 moderate-severe",
+   "sourceIds": [
+    "r250"
+   ],
+   "rangeSourceIds": [
+    "r253",
+    "r254"
+   ],
+   "certainty": "moderate",
+   "note": "Colson 95% CI 32-63. Yeo 2025: 60% any, 28% moderate-severe at 10.7 y. Mostly asymptomatic."
+  }
+ },
+ "ABR+R": {
+  "label": "Arthroscopic Bankart repair + Hill-Sachs remplissage",
+  "rtsAny": {
+   "estimate": 86,
+   "unit": "%",
+   "range": "60-100",
+   "sourceIds": [
+    "r028"
+   ],
+   "rangeSourceIds": [
+    "r024",
+    "r008",
+    "r075"
+   ],
+   "certainty": "moderate",
+   "note": "Davis 2023: 395/457 athletes."
+  },
+  "rtsSameLevel": {
+   "estimate": 68,
+   "unit": "%",
+   "range": "63-100",
+   "sourceIds": [
+    "r059"
+   ],
+   "rangeSourceIds": [
+    "r025",
+    "r065"
+   ],
+   "certainty": "low",
+   "note": "No pooled point estimate found; Boileau series 68%."
+  },
+  "timeToRtsMonths": {
+   "estimate": 7,
+   "unit": "months",
+   "range": null,
+   "sourceIds": [
+    "r014"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": null
+  },
+  "rtsContactCollision": {
+   "estimate": "80-100",
+   "unit": "% (range)",
+   "range": null,
+   "sourceIds": [
+    "r026"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": null
+  },
+  "rtsOverhead": {
+   "estimate": 70.6,
+   "unit": "% any level (70 same level)",
+   "range": "46-79",
+   "sourceIds": [
+    "r065"
+   ],
+   "rangeSourceIds": [
+    "r027"
+   ],
+   "certainty": "low",
+   "note": "Weakest subgroup; elite on-track overhead athletes did better with ABR+R than ABR (r067)."
+  },
+  "vsABR_rts": {
+   "estimate": 2.85,
+   "unit": "OR RTS any level (favours ABR+R)",
+   "range": "OR 1.08 (NS) to 2.85",
+   "sourceIds": [
+    "r053"
+   ],
+   "rangeSourceIds": [
+    "r055",
+    "r054"
+   ],
+   "certainty": "low",
+   "note": "Conflicting MAs; observational."
+  },
+  "recurrence": {
+   "estimate": 7.3,
+   "unit": "% (all patients)",
+   "range": "4-10",
+   "sourceIds": [
+    "r118"
+   ],
+   "rangeSourceIds": [
+    "r122",
+    "r120",
+    "r121",
+    "r276"
+   ],
+   "certainty": "moderate",
+   "note": "RCT: 4% dislocation at 2 y; 8% redislocation/10% recurrent instability at ~4 y vs 22%/30% without remplissage."
+  },
+  "overallComplications": {
+   "estimate": 1.6,
+   "unit": "% (non-recurrence)",
+   "range": "0.5-2.3",
+   "sourceIds": [
+    "r109"
+   ],
+   "rangeSourceIds": [
+    "r103",
+    "r129"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "reoperation": {
+   "estimate": 4.1,
+   "unit": "%",
+   "range": "0-4",
+   "sourceIds": [
+    "r119"
+   ],
+   "rangeSourceIds": [
+    "r123",
+    "r276"
+   ],
+   "certainty": "moderate",
+   "note": "RCT: 0/54 revisions vs 6/54 in ABR alone."
+  },
+  "nerveInjury": {
+   "estimate": null,
+   "unit": "%",
+   "range": null,
+   "sourceIds": [],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "No nerve-injury rate reported in retrieved sources; treat as ABR-like (~0.1%)."
+  },
+  "keyComplications": {
+   "posterosuperiorPain": {
+    "estimate": 33,
+    "unit": "% (pain with forceful use/fatigue)",
+    "range": null,
+    "sourceIds": [
+     "r128"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Single prospective cohort (Nourissat 2011); SRs list posterosuperior pain and stiffness as the only described complications (r127)."
+   },
+   "stiffness": {
+    "estimate": 4.5,
+    "unit": "% (1/22)",
+    "range": null,
+    "sourceIds": [
+     "r191"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Rarely quantified."
+   }
+  },
+  "erLoss": {
+   "estimate": 9.3,
+   "unit": "degrees at side",
+   "range": "1-9.3 at side; 9-11.3 in abduction",
+   "sourceIds": [
+    "r197"
+   ],
+   "rangeSourceIds": [
+    "r200",
+    "r194",
+    "r193"
+   ],
+   "certainty": "moderate",
+   "note": "Excess vs ABR alone ~1-6 deg (MD 5.9 NS, r199; 1 deg, r200); ER in 90 deg abduction 86 deg at >=5 y (r204)."
+  },
+  "proms": {
+   "Rowe_postop": {
+    "estimate": 92.2,
+    "unit": "points",
+    "range": "88-97",
+    "sourceIds": [
+     "r212"
+    ],
+    "rangeSourceIds": [
+     "r235",
+     "r232",
+     "r234"
+    ],
+    "certainty": "moderate",
+    "note": null
+   },
+   "vsABR": {
+    "estimate": 6.5,
+    "unit": "Rowe points gain over ABR",
+    "range": null,
+    "sourceIds": [
+     "r214"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "Below MCID (9.7); RCT showed no WOSI difference (r215)."
+   },
+   "vsLatarjet": {
+    "estimate": -0.9,
+    "unit": "Rowe MD vs Latarjet",
+    "range": null,
+    "sourceIds": [
+     "r219"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "SANE 92.5 vs 89.1 (r218): below SANE MCID ~12."
+   }
+  },
+  "arthropathy": {
+   "estimate": 17,
+   "unit": "% OA at ~7 y (14% grade 1)",
+   "range": null,
+   "sourceIds": [
+    "r268"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "Single series; no long-term pooled data."
+  }
+ },
+ "LAT": {
+  "label": "Latarjet (open and arthroscopic pooled unless stated)",
+  "rtsAny": {
+   "estimate": 88.8,
+   "unit": "%",
+   "range": "73-94",
+   "sourceIds": [
+    "r017"
+   ],
+   "rangeSourceIds": [
+    "r076",
+    "r006",
+    "r007",
+    "r041",
+    "r034",
+    "r073"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "rtsSameLevel": {
+   "estimate": 72.6,
+   "unit": "%",
+   "range": "56.4-80.6",
+   "sourceIds": [
+    "r018"
+   ],
+   "rangeSourceIds": [
+    "r073",
+    "r016",
+    "r036",
+    "r060",
+    "r022"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "timeToRtsMonths": {
+   "estimate": 5.8,
+   "unit": "months",
+   "range": "3.2-8 (open 5.07, arthroscopic 5.86)",
+   "sourceIds": [
+    "r023"
+   ],
+   "rangeSourceIds": [
+    "r012",
+    "r013",
+    "r038"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "rtsContactCollision": {
+   "estimate": 88.2,
+   "unit": "% any level (69.5 same level)",
+   "range": "86-88.2 any; 69.5-76 same level",
+   "sourceIds": [
+    "r019",
+    "r020"
+   ],
+   "rangeSourceIds": [
+    "r034",
+    "r036"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "rtsOverhead": {
+   "estimate": 90.3,
+   "unit": "% any level (80.6 same level)",
+   "range": "80.9-90.3 any",
+   "sourceIds": [
+    "r021",
+    "r022"
+   ],
+   "rangeSourceIds": [
+    "r064"
+   ],
+   "certainty": "low",
+   "note": null
+  },
+  "rtsProfessional_arthroscopic": {
+   "estimate": 95.7,
+   "unit": "% (87 pre-injury level)",
+   "range": null,
+   "sourceIds": [
+    "r066"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": null
+  },
+  "recurrence": {
+   "estimate": 2.9,
+   "unit": "% recurrent dislocation",
+   "range": "1.5-7 dislocation/instability; 8.5 any instability at >=10 y",
+   "sourceIds": [
+    "r278"
+   ],
+   "rangeSourceIds": [
+    "r277",
+    "r125",
+    "r113",
+    "r174"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "overallComplications": {
+   "estimate": 6.5,
+   "unit": "% surgical complications excluding recurrence (open 6.1, arthroscopic 6.8)",
+   "range": "5-30 depending on definition/era",
+   "sourceIds": [
+    "r085",
+    "r090"
+   ],
+   "rangeSourceIds": [
+    "r142",
+    "r079",
+    "r096",
+    "r149"
+   ],
+   "certainty": "moderate",
+   "note": "Cho 16.1% includes instability events; Griesser 30% older Bristow-era; prospective capture 26.9%."
+  },
+  "reoperation": {
+   "estimate": 2.6,
+   "unit": "% unplanned reoperation",
+   "range": "2.6-8.7",
+   "sourceIds": [
+    "r083"
+   ],
+   "rangeSourceIds": [
+    "r097",
+    "r136",
+    "r100"
+   ],
+   "certainty": "moderate",
+   "note": "Claims-database 2-y any-cause reoperation 8.7%."
+  },
+  "nerveInjury": {
+   "estimate": 0.9,
+   "unit": "% clinically reported (open 0.9, arthroscopic 0.7)",
+   "range": "0.7-3.1 reported; 10-20.6 when actively sought; permanent ~0.5-2",
+   "sourceIds": [
+    "r086",
+    "r091"
+   ],
+   "rangeSourceIds": [
+    "r080",
+    "r138",
+    "r140",
+    "r144",
+    "r146",
+    "r147"
+   ],
+   "certainty": "moderate",
+   "note": "Mostly axillary and musculocutaneous, mostly transient (Gartsman 11/13 resolved; Delaney all 7 axillary resolved by 165 d)."
+  },
+  "keyComplications": {
+   "graftNonunion": {
+    "estimate": 1.3,
+    "unit": "%",
+    "range": "0-16.7; fibrous union 13 in Bristow series",
+    "sourceIds": [
+     "r082"
+    ],
+    "rangeSourceIds": [
+     "r106",
+     "r168"
+    ],
+    "certainty": "moderate",
+    "note": "Arthroscopic lower nonunion than open (OR 9.92, r166)."
+   },
+   "graftOsteolysis": {
+    "estimate": "7.5-100",
+    "unit": "% (definition-dependent)",
+    "range": "screw 25.2-47.6 vs suture-button 10.1-18.5",
+    "sourceIds": [
+     "r107"
+    ],
+    "rangeSourceIds": [
+     "r170",
+     "r169"
+    ],
+    "certainty": "low",
+    "note": "Mostly proximal graft; little PROM impact."
+   },
+   "hardware": {
+    "estimate": 1.1,
+    "unit": "% early hardware complication (open; arthroscopic 1.9)",
+    "range": null,
+    "sourceIds": [
+     "r088",
+     "r093"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": null
+   },
+   "screwRemoval": {
+    "estimate": 7.7,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r171"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Single-surgeon series of 530."
+   },
+   "infection": {
+    "estimate": 1.4,
+    "unit": "%",
+    "range": "0-2.6",
+    "sourceIds": [
+     "r141"
+    ],
+    "rangeSourceIds": [
+     "r106"
+    ],
+    "certainty": "moderate",
+    "note": "RR infection ABR vs LAT 0.16 (r153)."
+   },
+   "haematoma": {
+    "estimate": "0-4.4",
+    "unit": "% (range)",
+    "range": null,
+    "sourceIds": [
+     "r106"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "RR ABR vs LAT 0.20 (NS, r155)."
+   },
+   "intraopFracture": {
+    "estimate": 1.0,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r081"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": null
+   },
+   "persistentApprehension": {
+    "estimate": "10.2 open vs 35.7 arthroscopic",
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r101"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": null
+   }
+  },
+  "erLoss": {
+   "estimate": 0.8,
+   "unit": "degrees at side",
+   "range": "0.8-11.5",
+   "sourceIds": [
+    "r198"
+   ],
+   "rangeSourceIds": [
+    "r206"
+   ],
+   "certainty": "low",
+   "note": "SD 20.4 deg; older comparative data 11.5 deg; Griesser 'mild loss common' (r098)."
+  },
+  "proms": {
+   "Rowe_postop": {
+    "estimate": 88.5,
+    "unit": "points (>=10 y)",
+    "range": "87.4-90.2",
+    "sourceIds": [
+     "r223"
+    ],
+    "rangeSourceIds": [
+     "r213",
+     "r211",
+     "r225"
+    ],
+    "certainty": "moderate",
+    "note": null
+   },
+   "WOSI_postop_percent": {
+    "estimate": 85.4,
+    "unit": "% (2-y RCT, open)",
+    "range": "79 median at 5 y arthroscopic",
+    "sourceIds": [
+     "r216"
+    ],
+    "rangeSourceIds": [
+     "r236"
+    ],
+    "certainty": "high",
+    "note": null
+   },
+   "satisfaction": {
+    "estimate": 93.5,
+    "unit": "% satisfied at >=15 y",
+    "range": "87-96",
+    "sourceIds": [
+     "r224"
+    ],
+    "rangeSourceIds": [
+     "r273",
+     "r246"
+    ],
+    "certainty": "moderate",
+    "note": null
+   }
+  },
+  "arthropathy": {
+   "estimate": 30.3,
+   "unit": "% radiographic OA at mean ~11.6 y",
+   "range": "23.5-41 at 10-35 y; moderate-severe ~15-34",
+   "sourceIds": [
+    "r251"
+   ],
+   "rangeSourceIds": [
+    "r271",
+    "r255",
+    "r256",
+    "r257",
+    "r259"
+   ],
+   "certainty": "moderate",
+   "note": "Colson 95% CI 20-43; mostly grade 1; lateral graft overhang is the key surgical risk factor (71.4 vs 16.7%, r261)."
+  },
+  "openVsArthroscopic": {
+   "complications": {
+    "estimate": "13.8 open vs 11.9 arthroscopic",
+    "unit": "%",
+    "range": "intraoperative 2.9 vs 5.0",
+    "sourceIds": [
+     "r099"
+    ],
+    "rangeSourceIds": [
+     "r084"
+    ],
+    "certainty": "moderate",
+    "note": null
+   },
+   "revision": {
+    "estimate": "2.4 open vs 5.4 arthroscopic",
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r100"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "Deng 2023: higher revision with arthroscopic (r167)."
+   },
+   "nonunion": {
+    "estimate": "lower with arthroscopic",
+    "unit": "OR 9.92 (open:arthro)",
+    "range": null,
+    "sourceIds": [
+     "r166"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": null
+   },
+   "WOSI": {
+    "estimate": 97.27,
+    "unit": "points worse arthroscopic (MD)",
+    "range": null,
+    "sourceIds": [
+     "r238"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": "Below Latarjet WOSI MCID (254.9)."
+   },
+   "rts": {
+    "estimate": "83.6 open vs 94.0 arthroscopic",
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r006",
+     "r007"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "low",
+    "note": null
+   }
+  }
+ },
+ "FBB": {
+  "label": "Free bone block (iliac crest autograft / distal tibial allograft; open or arthroscopic e.g. Eden-Hybinette)",
+  "rtsAny": {
+   "estimate": 88,
+   "unit": "%",
+   "range": ">90 (arthroscopic FBB)",
+   "sourceIds": [
+    "r076"
+   ],
+   "rangeSourceIds": [
+    "r077"
+   ],
+   "certainty": "low",
+   "note": null
+  },
+  "rtsSameLevel": {
+   "estimate": null,
+   "unit": "%",
+   "range": null,
+   "sourceIds": [],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "Not reported in retrieved pooled abstracts."
+  },
+  "timeToRtsMonths": {
+   "estimate": null,
+   "unit": "months",
+   "range": null,
+   "sourceIds": [],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "Not reported in retrieved abstracts."
+  },
+  "recurrence": {
+   "estimate": 3,
+   "unit": "%",
+   "range": "1.2-6.6",
+   "sourceIds": [
+    "r181"
+   ],
+   "rangeSourceIds": [
+    "r185",
+    "r182"
+   ],
+   "certainty": "moderate",
+   "note": "RCT 5 y: 3/30 FBB vs 1/30 LAT single recurrence (NS)."
+  },
+  "overallComplications": {
+   "estimate": 5,
+   "unit": "% (non-recurrence)",
+   "range": "5-8.4",
+   "sourceIds": [
+    "r181"
+   ],
+   "rangeSourceIds": [
+    "r183",
+    "r188"
+   ],
+   "certainty": "low",
+   "note": null
+  },
+  "reoperation": {
+   "estimate": 13.4,
+   "unit": "% any-cause at 2 y (claims)",
+   "range": null,
+   "sourceIds": [
+    "r137"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "vs 8.7% after Latarjet in same database; FBB patients older/sicker."
+  },
+  "nerveInjury": {
+   "estimate": 2.0,
+   "unit": "% (claims ICD-10)",
+   "range": null,
+   "sourceIds": [
+    "r139"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": null
+  },
+  "keyComplications": {
+   "donorSiteSensory_iliac": {
+    "estimate": 27,
+    "unit": "%",
+    "range": null,
+    "sourceIds": [
+     "r189"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "moderate",
+    "note": "RCT (Moroder 2019); 3.3% at 5 y (Schulz 2025)."
+   },
+   "graftResorption_DTA": {
+    "estimate": 36.5,
+    "unit": "% partial",
+    "range": "8.1-16 significant (>50%)",
+    "sourceIds": [
+     "r184"
+    ],
+    "rangeSourceIds": [
+     "r280"
+    ],
+    "certainty": "low",
+    "note": null
+   },
+   "nonunion": {
+    "estimate": 3.0,
+    "unit": "% arthroscopic FBB",
+    "range": "1.2 iliac autograft vs 22.5 iliac allograft",
+    "sourceIds": [
+     "r187"
+    ],
+    "rangeSourceIds": [
+     "r279"
+    ],
+    "certainty": "low",
+    "note": null
+   },
+   "hardware": {
+    "estimate": 2,
+    "unit": "%",
+    "range": "2-3.8",
+    "sourceIds": [
+     "r186"
+    ],
+    "rangeSourceIds": [
+     "r183"
+    ],
+    "certainty": "low",
+    "note": null
+   }
+  },
+  "erLoss": {
+   "estimate": null,
+   "unit": "degrees",
+   "range": null,
+   "sourceIds": [
+    "r207"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "RCT: Latarjet has worse internal rotation than iliac crest graft; ER similar."
+  },
+  "proms": {
+   "vsLatarjet": {
+    "estimate": "no difference",
+    "unit": "WOSI 221 vs 201 points at 5 y (RCT)",
+    "range": null,
+    "sourceIds": [
+     "r227"
+    ],
+    "rangeSourceIds": [],
+    "certainty": "high",
+    "note": "Rowe WMD 3.1 favouring iliac crest, below MCID (r229)."
+   }
+  },
+  "arthropathy": {
+   "estimate": 4,
+   "unit": "% OA progression",
+   "range": null,
+   "sourceIds": [
+    "r266"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "low",
+   "note": "vs 12% Latarjet (NS); RCT: comparable progression of instability arthropathy at 5 y (r267)."
+  }
+ },
+ "headToHead": {
+  "ABR_vs_LAT_recurrence": {
+   "estimate": 2.74,
+   "unit": "RR redislocation (ABR vs LAT)",
+   "range": "RR 2.74-3.74; RCT 21% vs 2%",
+   "sourceIds": [
+    "r152"
+   ],
+   "rangeSourceIds": [
+    "r156",
+    "r125"
+   ],
+   "certainty": "high",
+   "note": null
+  },
+  "ABR_vs_LAT_complications": {
+   "estimate": "2 vs 8",
+   "unit": "% (contact athletes)",
+   "range": null,
+   "sourceIds": [
+    "r112"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "moderate",
+   "note": null
+  },
+  "ABR_vs_LAT_revision": {
+   "estimate": 0.34,
+   "unit": "RR (NS)",
+   "range": "similar short term (7 vs 6%); long term 20 vs 5%",
+   "sourceIds": [
+    "r154"
+   ],
+   "rangeSourceIds": [
+    "r114",
+    "r275"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "ABRR_vs_LAT_complications": {
+   "estimate": 7.37,
+   "unit": "RR other complications (LAT vs ABR+R)",
+   "range": "OR 6.25; 7.7 vs 1.6%",
+   "sourceIds": [
+    "r110"
+   ],
+   "rangeSourceIds": [
+    "r162",
+    "r109"
+   ],
+   "certainty": "moderate",
+   "note": null
+  },
+  "ABRR_vs_LAT_recurrence": {
+   "estimate": 0.72,
+   "unit": "RR (NS)",
+   "range": null,
+   "sourceIds": [
+    "r111"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "moderate",
+   "note": "In subcritical glenoid bone loss only."
+  },
+  "ABRR_vs_ABR_recurrence": {
+   "estimate": "8 vs 22 (redislocation, ~4 y RCT)",
+   "unit": "%",
+   "range": "OR 4.22 for dislocation with ABR alone",
+   "sourceIds": [
+    "r120"
+   ],
+   "rangeSourceIds": [
+    "r165",
+    "r122"
+   ],
+   "certainty": "high",
+   "note": null
+  },
+  "LAT_vs_FBB_recurrence": {
+   "estimate": 1.05,
+   "unit": "RR (NS)",
+   "range": null,
+   "sourceIds": [
+    "r182"
+   ],
+   "rangeSourceIds": [],
+   "certainty": "moderate",
+   "note": null
+  }
+ }
+}
