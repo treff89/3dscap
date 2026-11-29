@@ -306,7 +306,8 @@ function measureHS(comp, ctx) {
     const hsi = (r.wMax - fpOmega) * mmPerDeg;
     const row = { beta, medial: r.wMax, lateral: r.wMin, footprint: fpOmega, articularMargin: amOmega, hsi, width: (r.wMax - r.wMin) * mmPerDeg, bridge: Math.max(0, (r.wMin - fpOmega) * mmPerDeg) };
     rowList.push(row);
-    if (!best || hsi > best.hsi) best = row;
+    // measured where the lesion reaches furthest medially (Mazzocca 2025; Di Giacomo 2014)
+    if (!best || r.wMax > best.medial + 1e-6 || (Math.abs(r.wMax - best.medial) < 1e-6 && row.width > best.width)) best = row;
   }
   rowList.sort((a, b) => a.beta - b.beta);
   // polyline points (3D) along the measured row for display
@@ -316,6 +317,6 @@ function measureHS(comp, ctx) {
     lengthMm: length, widthMm: width, orientationDeg: orientDeg,
     centre, normal: nrm, beta: comp.beta, omega: comp.omega,
     hsiMm: best ? best.hsi : null, bridgeMm: best ? best.bridge : null, hsiRow: best, rows: rowList, hsiLine: line,
-    widthOmegaMm: best ? best.width : null,
+    widthOmegaMm: rowList.length ? Math.max(...rowList.map((r) => r.width)) : null,
   };
 }

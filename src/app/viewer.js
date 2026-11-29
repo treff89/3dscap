@@ -235,6 +235,10 @@ export class ShoulderViewer {
     const rimPts = (gl.antRim || []).map((u) => add(C, mul(u, R + 2.2)));
     this.rimLine = rimPts.length > 1 ? ribbon(rimPts, 0xffe14d, 0.9, n, { depthTest: false }) : null;
     if (this.rimLine) { this.rimLine.visible = false; root.add(this.rimLine); }
+    // whole rim, projected onto a sphere just outside the head (glenoid's-eye view)
+    const rim3 = (gl.rim3 || []).map((p) => add(C, mul(unit(sub(p, C)), R + 1.6)));
+    this.fullRim = rim3.length > 2 ? ribbon(rim3.concat([rim3[0]]), 0x7fe0f5, 0.6, n, { depthTest: false }) : null;
+    if (this.fullRim) { this.fullRim.visible = false; root.add(this.fullRim); }
   }
 
   _label(parent, p, text, color = '#fff', big = false, local = false) {
@@ -280,14 +284,16 @@ export class ShoulderViewer {
     this.efGroup.visible = view === 'enface';
     this.hsGroup.visible = view === 'hs';
     if (this.rimLine) this.rimLine.visible = view === 'track';
+    const eye = view === 'track' && this.eye;
+    if (this.fullRim) this.fullRim.visible = eye;
     this.hum.visible = view !== 'enface';
-    this.scap.visible = view !== 'hs';
+    this.scap.visible = view !== 'hs' && !eye;
     if (this.frag) this.frag.visible = view !== 'hs';
     this.scapMat.opacity = view === 'track' ? 0.62 : 1;
     this.scapMat.clippingPlanes = view === 'enface' && this.enfaceClip ? [this.enfaceClip] : [];
     this.scapMat.needsUpdate = true;
     this.scapMat.depthWrite = view !== 'track';
-    this.controls.object = view === 'enface' || view === 'hs' ? this.ortho : this.persp;
+    this.controls.object = view === 'enface' || view === 'hs' || eye ? this.ortho : this.persp;
     this.camera = this.controls.object;
     if (view === 'enface') {
       const c = gl.circle ? add(add(gl.origin, mul(gl.ant, gl.circle.c[0])), mul(gl.sup, gl.circle.c[1] + 4)) : gl.origin;
@@ -302,6 +308,11 @@ export class ShoulderViewer {
       const target = hs ? hs.centre : add(C, mul(H.b2, s.head.radius));
       this._look(target, H.b2, H.up, 240);
       this.orthoHalf = 34;
+    } else if (view === 'track' && eye) {
+      // glenoid's-eye view: from medial, through the (hidden) glenoid, looking at the humeral head
+      this._look(C, mul(gl.n, -1), gl.sup, 240);
+      this.orthoHalf = 30;
+      this.setPose(this.pose.alpha, this.pose.gamma, this.pose.eta, true);
     } else if (view === 'track') {
       // from above (as an axial view in abduction-external rotation), a little posterior and lateral
       const dir = unit(add(add(mul(gl.n, 0.25), mul([0, 1, 0], 0.45)), [0, 0, 1]));
@@ -316,6 +327,8 @@ export class ShoulderViewer {
     this._legend();
     this.render();
   }
+
+  setEye(on) { this.eye = !!on; this._trackCam = false; this.setView(this.view, true); }
 
   _look(target, dir, up, dist) {
     const cam = this.camera;

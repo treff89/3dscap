@@ -281,7 +281,9 @@ function renderPanel() {
     ${hs ? m('HSI', `${f1(hs.hsiMm)} mm`) : ''}
     ${hs ? m('Distance to dislocation (GT − HSI)', `${f1(GT - hs.hsiMm)} mm`, status === 'off' ? 'bad' : status === 'peri' ? 'warn' : 'ok', `near-track below 8–10 mm (Li 2021; Barrow 2022); HSI/GT ${f1(hs.hsiMm / GT, 2)}${hs.hsiMm / GT >= K.peripheralTrackRatio ? ' — peripheral-track (≥ 0.75, Yamamoto 2020)' : ''}`) : ''}
     ${hs ? m('Engagement in the simulation', sim.onset !== null ? `from ${Math.round(sim.onset)}° ER at 90° elevation` : 'none up to 150° ER', sim.engagesWithinTrack ? 'bad' : 'ok', `end of the track at ${Math.round(sim.erMax)}° ER${sim.erCalibrated ? ' (calibrated to GT)' : ' (default)'}`) : ''}
-  </div><p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div>`;
+  </div>
+  ${hs && sim.engagesWithinTrack && status !== 'off' ? `<p class="warnings">The formula calls this lesion on-track, but in 3D part of the anterior rim reaches the lesion before the end of the track (the lesion is oblique to the track). Treat it as near-track.</p>` : ''}
+  ${hs && !sim.engagesWithinTrack && status === 'off' ? `<p class="note">Off-track by the formula; in the simulation the rim reaches the lesion only beyond the calibrated end of the track.</p>` : ''}<p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div>`;
   html += outcomesCard(im);
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
   if (warns.length) html += `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`;
@@ -440,6 +442,7 @@ function init() {
   $('sel-shoulder').onchange = (e) => display(Number(e.target.value));
   for (const id of ['s-elev', 's-er', 's-ext']) $(id).addEventListener('input', () => { stopPlay(); sliderPose(); });
   $('btn-play').onclick = () => (play ? stopPlay() : startPlay());
+  $('btn-eye').onclick = () => { const on = !viewer.eye; viewer.setEye(on); $('btn-eye').classList.toggle('primary', on); };
   // test hook (read-only): the headless test reads measurements from here
   window.__3dscap = { get result() { return result; }, get viewer() { return viewer; } };
 }
