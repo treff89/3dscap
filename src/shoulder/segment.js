@@ -11,12 +11,12 @@ import { sub, add, mul, dot, len, unit, dist } from './vec.js';
 const DIRS = fibDirs(2500);
 export const HUMERUS = 1, SCAPULA = 2;
 
-function refineHead(S, c0, cfg) {
+export function refineHead(S, c0, cfg) {
   let c = c0, r = null, fit = null, E = null;
   const rng = mulberry32(99173);
   for (let pass = 0; pass < 3; pass++) {
     const first = pass === 0;
-    E = castEdges(S, c, DIRS, { tMax: first ? cfg.maxR + 22 : r + 8, step: 0.3, lo: cfg.lo, win: 2.5, minContrast: cfg.minContrast });
+    E = castEdges(S, c, DIRS, { tMax: first ? cfg.maxR + 22 : r + 8, step: 0.3, lo: cfg.lo, win: 2.5, minContrast: cfg.minContrast, enterFirst: true });
     if (E.n < 80) return null;
     fit = fitSphere(E.pts, E.n, {
       minR: first ? cfg.minR : Math.max(cfg.minR, r - 4), maxR: first ? cfg.maxR : Math.min(cfg.maxR, r + 4),
@@ -43,17 +43,36 @@ function refineHead(S, c0, cfg) {
  * Humeral heads in a CT volume: up to `max` sphere-like thick bones of humeral-head size.
  * Returns [{center, radius, rms, coverage, score}] best first, at least 90 mm apart.
  */
-export function findHeads(volume, { max = 2, minR = 17, maxR = 31 } = {}) {
+export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null } = {}) {
   const S = getSampler(volume);
-  const cands = densityCandidates(volume, 130, null, { cellMm: 2.4, minDt: 0.6 * minR, sepMm: 18, maxCand: 10, near: null, searchRadius: 0 });
+  // thick cancellous bone at several density levels (osteopenic heads and cadavers have faint marrow)
+  const cands = [];
+  for (const thr of [130, 90, 55]) {
+    for (const c of densityCandidates(volume, thr, null, { cellMm: 2.4, minDt: 0.45 * minR, sepMm: 18, maxCand: 10, near: null, searchRadius: 0 })) {
+      if (!cands.some((o) => dist(o.center, c.center) < 12)) cands.push(c);
+    }
+    if (cands.length >= 14) break;
+  }
   const found = [];
   for (const cd of cands) {
     const r = refineHead(S, cd.center, { minR, maxR, lo: 180, minContrast: 200 });
-    if (!r) continue;
+    if (!r || r.radius < minR || r.radius > maxR) continue;
+    if (found.some((o) => dist(o.center, r.center) < 10)) continue;
     if (!(r.rms <= 1.2 && r.inlierFraction >= 0.12 && r.coverage >= 0.22)) continue;
     r.score = r.nIn * (0.4 + r.coverage);
     found.push(r);
   }
+  // anatomy: humeral heads lie well lateral of the body midline (vertebral bodies do not), and are the most superior
+  // good spheres in the scan (femoral heads in a whole-body CT lie ~40 cm lower)
+  let good = found;
+  if (Number.isFinite(midX)) good = good.filter((f) => Math.abs(f.center[0] - midX) > 55);
+  if (good.length) {
+    const best = Math.max(...good.map((f) => f.score));
+    const solid = good.filter((f) => f.score > 0.3 * best);
+    const top = Math.max(...solid.map((f) => f.center[2]));
+    good = good.filter((f) => f.center[2] > top - 160);
+  }
+  found.length = 0; found.push(...good);
   found.sort((a, b) => b.score - a.score);
   const out = [];
   for (const f of found) {
@@ -184,6 +203,20 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
     for (let q = 0; q < N; q++) labels[q] = lab[q];
   } else {
     for (let q = 0; q < N; q++) { const l = cc.labels[q]; labels[q] = l === hl ? HUMERUS : l === sl ? SCAPULA : 0; }
+  }
+  // pieces of the head's own shell (thin osteoporotic cortex, coarse voxels, a Hill-Sachs breaking the shell) that came
+  // out as separate components: re-attach any piece lying mostly inside the head sphere
+  {
+    const inside = new Int32Array(cc.count + 1);
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const q = i + nx * (j + ny * k);
+      const l = cc.labels[q];
+      if (!l || l === hl || l === sl) continue;
+      if (dist(g.toWorld(i, j, k), C) < R - 1) inside[l]++;
+    }
+    const join = new Uint8Array(cc.count + 1);
+    for (let l = 1; l <= cc.count; l++) if (inside[l] && inside[l] > 0.7 * cc.size[l]) join[l] = 1;
+    for (let q = 0; q < N; q++) { const l = cc.labels[q]; if (l && join[l] && !labels[q]) labels[q] = HUMERUS; }
   }
   // fragments: small components near (but not part of) the scapula / humerus, e.g. a bony Bankart fragment
   const fragments = [];

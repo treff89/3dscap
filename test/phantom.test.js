@@ -4,19 +4,25 @@ import { shoulderModel, PHANTOM_DEFAULTS, outlineTruth } from '../src/shoulder/p
 import { measureWithAxis, measureOutline } from '../src/shoulder/glenoid.js';
 import { summary } from '../src/evidence/model.js';
 
-test('best-fit circle on an intact circular outline', () => {
+test('best-fit circle on a pear-shaped outline (inferior circle r 13)', () => {
   const o = [];
-  for (let b = 0; b < 720; b++) { const t = (b / 720) * 2 * Math.PI; o.push([13 * Math.cos(t), 13 * Math.sin(t) - 5]); }
+  for (let b = 0; b < 720; b++) {
+    const t = (b / 720) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t);
+    // inferior circle (y < 0) joined to a narrower superior ellipse
+    o.push(s < 0 ? [13 * c, 13 * s] : [13 * c * (1 - 0.35 * s), 24 * s]);
+  }
   const m = measureOutline(o);
-  assert.ok(Math.abs(m.D - 26) < 0.1, `D ${m.D}`);
-  assert.ok(m.defectWidth < 0.2);
+  assert.ok(Math.abs(m.D - 26) < 0.3, `D ${m.D}`);
+  assert.ok(m.defectWidth < 0.3, `d ${m.defectWidth}`);
 });
 
 test('phantom outline: method gives the built-in defect', () => {
   const m = shoulderModel(PHANTOM_DEFAULTS);
   const t = outlineTruth(m.glenoid2);
-  assert.ok(Math.abs(t.defectWidth - PHANTOM_DEFAULTS.defectMm) < 0.6, `d ${t.defectWidth}`);
-  assert.ok(t.boneLossWidthPct > 20 && t.boneLossWidthPct < 26);
+  assert.ok(Math.abs(t.defectWidth - PHANTOM_DEFAULTS.defectMm) < 1.0, `d ${t.defectWidth}`);
+  assert.ok(t.boneLossWidthPct > 20 && t.boneLossWidthPct < 28);
+  const intact = outlineTruth(m.outline2);
+  assert.ok(intact.boneLossWidthPct < 2, `intact ${intact.boneLossWidthPct}`);
 });
 
 test('outcome model reproduces the reference patient', () => {

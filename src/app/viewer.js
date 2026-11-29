@@ -144,7 +144,7 @@ export class ShoulderViewer {
     const ef = new THREE.Group();
     const lift = (p) => add(p, mul(n, 3));
     const at = (x, y) => lift(add(add(add(gl.origin, mul(gl.ant, x)), mul(gl.sup, y)), mul(n, gl.zMean)));
-    ef.add(ribbon(gl.outline.concat([gl.outline[0]]).map(([x, y]) => at(x, y)), 0xffffff, 0.6, n));
+    ef.add(ribbon(gl.outline.concat([gl.outline[0]]).map(([x, y]) => at(x, y)), 0xff9f1c, 0.7, n));
     // en face, structures lateral of the glenoid face (acromion, coracoid tip) are clipped away, as on a standard
     // en-face 3D reconstruction; the plane sits 4 mm lateral of the rim
     const off = dot(n, gl.origin) + gl.zMean + 4;
@@ -223,10 +223,10 @@ export class ShoulderViewer {
       if (Number.isFinite(GT)) {
         const wT = row.footprint + (GT / (R * sb)) * DEG;
         hsG.add(tick(wT, 0x58c98a));
-        this._label(hsG, mul(dirOf(row.beta + 9, wT), R + 2), `track margin (GT ${GT.toFixed(1)} mm)`, '#7ee2a8', false, true);
+        this._label(hsG, mul(dirOf(row.beta + 14, wT + 4), R + 2), `track margin (GT ${GT.toFixed(1)} mm)`, '#7ee2a8', false, true);
       }
-      this._label(hsG, mul(dirOf(row.beta - 9, (row.medial + row.footprint) / 2), R + 2), `HSI ${hs.hsiMm.toFixed(1)} mm`, '#ffe082', true, true);
-      this._label(hsG, mul(dirOf(row.beta - 9, row.footprint - 6), R + 2), 'cuff footprint', '#7fe0f5', false, true);
+      this._label(hsG, mul(dirOf(row.beta - 12, (row.medial + row.footprint) / 2), R + 2), `HSI ${hs.hsiMm.toFixed(1)} mm`, '#ffe082', true, true);
+      this._label(hsG, mul(dirOf(row.beta + 14, row.footprint - 4), R + 2), 'cuff footprint', '#7fe0f5', false, true);
     }
     hsG.visible = false;
     this.humPivot.add(hsG);
@@ -387,7 +387,7 @@ export class ShoulderViewer {
   _legend() {
     const L = this.legendEl;
     const row = (c, t) => `<div><i data-c="${c}"></i>${t}</div>`;
-    if (this.view === 'enface') L.innerHTML = row('#ffffff', 'glenoid rim (en face, humerus removed)') + row('#46c7e8', 'best-fit circle (inferior glenoid)') + row('#ff4d4d', 'missing bone (anterior)') + (this.pair && this.pair.isInjured ? row('#7dffa8', 'other side, superimposed') : '');
+    if (this.view === 'enface') L.innerHTML = row('#ff9f1c', 'glenoid rim (en face, humerus removed)') + row('#46c7e8', 'best-fit circle (inferior glenoid)') + row('#ff4d4d', 'missing bone (anterior)') + (this.pair && this.pair.isInjured ? row('#7dffa8', 'other side, superimposed') : '');
     else if (this.view === 'hs') L.innerHTML = row('#d8473b', 'Hill-Sachs lesion (below the head sphere)') + row('#ffd54f', 'Hill-Sachs interval') + row('#46c7e8', 'medial margin of the cuff footprint') + row('#58c98a', 'medial margin of the glenoid track');
     else if (this.view === 'track') L.innerHTML = row('#9fd9b4', 'humeral head under the glenoid') + row('#d8473b', 'Hill-Sachs, uncovered') + row('#f2b84b', 'Hill-Sachs under the glenoid') + row('#ffe14d', 'anterior glenoid rim (red = engaging)');
     else L.innerHTML = row('#d8473b', 'Hill-Sachs lesion') + (this.frag ? row('#f0a23b', 'separate fragment near the anterior rim') : '');

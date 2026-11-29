@@ -205,13 +205,14 @@ function castEdges(S, seed, dirs, o) {
   for (let r = 0; r < nDir; r++) {
     const dx = dirs[3 * r], dy = dirs[3 * r + 1], dz = dirs[3 * r + 2];
     const v0 = S(seed[0], seed[1], seed[2]);
-    if (v0 < lo) break;
+    if (v0 < lo && !o.enterFirst) break;
     buf[0] = v0;
-    let n = 1, run = 0, e = -1;
+    let n = 1, run = 0, e = -1, entered = v0 >= lo;
     for (; n <= maxS; n++) {
       const t = n * step;
       const v = S(seed[0] + dx * t, seed[1] + dy * t, seed[2] + dz * t);
       buf[n] = v;
+      if (!entered) { if (v >= lo) entered = true; continue; } // 3dscap: seed may sit in fatty marrow
       if (v < lo) { run++; if (run >= wN) { e = n - run + 1; n++; break; } } else run = 0;
     }
     if (e < 0) continue;

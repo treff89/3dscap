@@ -13,6 +13,8 @@ export const HUMERUS_DEFAULTS = {
   betaStep: 1, omegaStep: 1, betaMax: 135,
   defectTolMm: 1.5, // minimum depth below the sphere for Hill-Sachs
   minHsAreaMm2: 25,
+  omegaMin: 30, omegaMax: 165, // azimuth window (0 = lateral, 90 = posterior)
+  minCapDepthMm: 3.5, // lesion must reach this far inside the anatomical-neck plane
   stepMm: 0.2,
 };
 
@@ -106,11 +108,25 @@ export function analyzeHumerus(seg, head, opts = {}) {
     rho[bi * nw + wi] = r;
     dev[bi * nw + wi] = r - R;
   }
+  // 3x3 median of the deviation map (noise at clinical voxel sizes); NaN-aware
+  const devS = new Float32Array(nb * nw).fill(NaN);
+  {
+    const buf = [];
+    for (let bi = 0; bi < nb; bi++) for (let wi = 0; wi < nw; wi++) {
+      buf.length = 0;
+      for (let db = -1; db <= 1; db++) for (let dw = -1; dw <= 1; dw++) {
+        const b2 = bi + db; if (b2 < 0 || b2 >= nb) continue;
+        const v = dev[b2 * nw + ((wi + dw + nw) % nw)];
+        if (Number.isFinite(v)) buf.push(v);
+      }
+      if (buf.length >= 5) { buf.sort((a, b) => a - b); devS[bi * nw + wi] = buf[buf.length >> 1]; }
+    }
+  }
   const W = (omega) => ((Math.round((omega + 180) / o.omegaStep) % nw) + nw) % nw;
   const devAt = (beta, omega) => {
     const bi = Math.round(beta / o.betaStep);
     if (bi < 0 || bi >= nb) return NaN;
-    return dev[bi * nw + W(omega)];
+    return devS[bi * nw + W(omega)];
   };
   const toBO = (u) => {
     const beta = Math.acos(Math.max(-1, Math.min(1, dot(u, up)))) * DEG;
@@ -141,7 +157,15 @@ export function analyzeHumerus(seg, head, opts = {}) {
     }
     if (m > 0) marg.push(add(C, mul(unit(add(mul(h, Math.cos(m * RAD)), mul(add(mul(hA, Math.cos(phi * RAD)), mul(hB, Math.sin(phi * RAD))), Math.sin(m * RAD)))), R)));
   }
-  const plane = robustPlane(marg, 1.2);
+  const hAx = h;
+  const plane = robustPlane(marg, 1.2, (n, a) => {
+    // anatomy: the anatomical neck plane is roughly perpendicular to the articular axis and the cap spans
+    // 58-88 degrees half-angle (a Hill-Sachs lesion inside the cap must not shrink it)
+    const nn = dot(n, hAx) < 0 ? mul(n, -1) : n;
+    if (dot(nn, hAx) < Math.cos(30 * RAD)) return false;
+    const dd = dot(sub(a, C), nn);
+    return dd > R * Math.cos(88 * RAD) && dd < R * Math.cos(58 * RAD);
+  });
   let hN = plane ? plane.n : h;
   if (dot(hN, h) < 0) hN = mul(hN, -1);
   const dPlane = plane ? dot(sub(plane.c, C), hN) : R * Math.cos(75 * RAD);
@@ -153,9 +177,9 @@ export function analyzeHumerus(seg, head, opts = {}) {
   const tau = Math.max(o.defectTolMm, 3 * rmsLocal);
   const cand = new Uint8Array(nb * nw);
   for (let bi = 1; bi < nb; bi++) for (let wi = 0; wi < nw; wi++) {
-    const v = dev[bi * nw + wi];
-    if (!(v < -tau)) continue;
+    const v = devS[bi * nw + wi];
     const u = dirOf(bi * o.betaStep, wi * o.omegaStep - 180);
+    if (!(v < -tau)) continue;
     if (articular(u)) cand[bi * nw + wi] = 1;
   }
   const compId = new Int32Array(nb * nw);
@@ -174,17 +198,25 @@ export function analyzeHumerus(seg, head, opts = {}) {
         if (cand[r] && !compId[r]) { compId[r] = id; stack.push(r); }
       }
     }
-    let area = 0, depth = 0, vol = 0, sumB = 0, sumW = [0, 0];
+    let area = 0, depth = 0, vol = 0, sumB = 0, sumW = [0, 0], capDepth = -Infinity;
     for (const c of cells) {
       const bi = (c / nw) | 0, wi = c % nw, beta = bi * o.betaStep;
       const a = R * R * Math.sin(beta * RAD) * (o.betaStep * RAD) * (o.omegaStep * RAD);
-      area += a; depth = Math.max(depth, -dev[c]); vol += -dev[c] * a; sumB += beta * a;
+      const dv = Number.isFinite(dev[c]) ? dev[c] : devS[c];
+      area += a; if (Number.isFinite(dv)) { depth = Math.max(depth, -dv); vol += -dv * a; } sumB += beta * a;
       const om = (wi * o.omegaStep - 180) * RAD; sumW[0] += Math.cos(om) * a; sumW[1] += Math.sin(om) * a;
+      // how far inside the articular cap (above the anatomical-neck plane) the lesion reaches, at real depth
+      if (-(Number.isFinite(dev[c]) ? dev[c] : devS[c]) > tau + 0.5) {
+        const u = dirOf(beta, wi * o.omegaStep - 180);
+        capDepth = Math.max(capDepth, dot(u, hN) * R - dPlane);
+      }
     }
-    comps.push({ id, cells, area, depth, vol, beta: sumB / area, omega: Math.atan2(sumW[1], sumW[0]) * DEG });
+    comps.push({ id, cells, area, depth, vol, capDepth, beta: sumB / area, omega: Math.atan2(sumW[1], sumW[0]) * DEG });
   }
   // the lesion: posterior / superior, big enough
-  const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= tau + 0.3 && c.omega > 10 && c.omega < 170 && c.beta < 100)
+  // A Hill-Sachs lesion is posterolateral and bites INTO the articular surface; the normal sulcus (bare area) along the
+  // anatomical neck is shallow relative to the cap plane and lies at its edge.
+  const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= tau + 0.3 && c.omega > o.omegaMin && c.omega < o.omegaMax && c.beta < 100 && c.capDepth >= o.minCapDepthMm)
     .sort((a, b) => b.vol - a.vol);
   const hsComp = hsCands[0] || null;
   const hsMask = new Uint8Array(nb * nw);
@@ -199,11 +231,11 @@ export function analyzeHumerus(seg, head, opts = {}) {
     grid: { nb, nw, betaStep: o.betaStep, omegaStep: o.omegaStep, dev, hsMask },
     hs, tau,
     otherDefects: hsCands.slice(1).map((c) => ({ areaMm2: c.area, depthMm: c.depth, beta: c.beta, omega: c.omega })),
-    dev, hsMaskFull: hsMask, comps: comps.map((c) => ({ area: c.area, depth: c.depth, beta: c.beta, omega: c.omega })),
+    dev, hsMaskFull: hsMask, comps: comps.filter((c) => c.area >= 10).map((c) => ({ area: c.area, depth: c.depth, beta: c.beta, omega: c.omega, capDepth: c.capDepth })),
   };
 }
 
-function robustPlane(pts, tol) {
+function robustPlane(pts, tol, accept = null) {
   if (pts.length < 8) return null;
   const rng = mulberry32(17);
   let best = null, bestN = 0;
@@ -212,6 +244,7 @@ function robustPlane(pts, tol) {
     const n = cross(sub(b, a), sub(c, a));
     if (len(n) < 1e-6) continue;
     const nu = unit(n);
+    if (accept && !accept(nu, a)) continue;
     let cnt = 0;
     for (const p of pts) if (Math.abs(dot(sub(p, a), nu)) < tol) cnt++;
     if (cnt > bestN) { bestN = cnt; best = { a, n: nu }; }

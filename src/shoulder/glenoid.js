@@ -5,16 +5,21 @@
 // set of such rays is a patch of directions (stored as a gnomonic grid), which is also what the tracking simulation
 // uses to decide which part of the humeral head the glenoid covers in any arm position.
 import { SCAPULA } from './segment.js';
+import { fitSphere, mulberry32 } from './ctlib.js';
 import { sub, add, mul, dot, cross, len, unit, perpTo, anyPerp, fitPlane, fitCircle2, polyArea, inPoly, polyCrossingsX, DEG, RAD } from './vec.js';
 
 export const GLENOID_DEFAULTS = {
   gnomonicHalf: 1.2, gnomonicStep: 0.01,
   maxGapMm: 16, // face must lie within this distance outside the head sphere
-  facingDeg: 62, // pass 1: surface normal within this angle of the direction back to the head centre
+  depthBandMm: 6, // ... and no deeper than this beyond the median depth of the central face
+  facingDeg: 72, // pass 1: surface normal within this angle of the direction back to the head centre
   facingViewDeg: 82, // pass 2: surface normal within this angle of the en-face direction (silhouette)
+  silhouette: false, // silhouette pass off: on real bone it picks up the neck just outside the articular rim
+  cup: true, cupTolMm: 1.5, cupCentralMm: 9,
   stepMm: 0.25,
   bins: 720,
-  circleArc: [115, 305], // polar range (deg; 0 = anterior, 90 = superior) of rim used for the best-fit circle
+  circleArc: [115, 305], // (legacy) polar range used by the contralateral registration
+  ransacIters: 1500, inlierMm: 0.6, outsideMm: 1.2, outsidePenalty: 3,
   inferiorFraction: 2 / 3,
 };
 
@@ -41,7 +46,21 @@ export function analyzeGlenoid(seg, head, opts = {}) {
   let face = castFace(g, C, R, T, gdir, o, null);
   if (!face.n) throw new Error('The glenoid surface could not be traced.');
   gdir = unit(face.meanDir);
-  {
+  // pass 2 (default): the articular cup. A sphere is fitted to the central face; every ray whose first bone surface
+  // lies within cupTolMm of that sphere is glenoid face. The rim is where the bone drops away from the cup — a
+  // geometric definition that needs no surface normals (noisy at clinical voxel sizes).
+  if (o.cup) {
+    const cen = face.points.reduce((a, p) => add(a, p), [0, 0, 0]).map((v) => v / face.points.length);
+    const central = face.points.filter((p) => len(perpTo(sub(p, cen), unit(face.meanDir))) < o.cupCentralMm);
+    const arr = new Float64Array(central.length * 3);
+    central.forEach((p, i) => { arr[3 * i] = p[0]; arr[3 * i + 1] = p[1]; arr[3 * i + 2] = p[2]; });
+    const sph = central.length > 60 ? fitSphere(arr, central.length, { minR: R * 0.9, maxR: 150, tol: 0.7, iters: 1200, rng: mulberry32(31) }) : null;
+    if (sph && sph.nIn > 0.5 * central.length) {
+      const f2 = castFace(g, C, R, T, gdir, o, null, { c: sph.c, r: sph.r });
+      if (f2.n > 0.6 * face.n) { face = f2; face.cup = { center: sph.c, radius: sph.r, rms: sph.rms }; }
+    }
+  }
+  if (o.silhouette) {
     const rp = face.rim.map((q) => face.points[q]);
     let n1 = fitPlane(rp.length >= 12 ? rp : face.points).n;
     if (dot(n1, sub(C, face.points[0])) < 0) n1 = mul(n1, -1);
@@ -120,7 +139,7 @@ export function analyzeGlenoid(seg, head, opts = {}) {
 }
 
 /** Ray casting of the glenoid face from the head centre over a gnomonic grid around gdir. */
-function castFace(g, C, R, T, gdir, o, viewN) {
+function castFace(g, C, R, T, gdir, o, viewN, cup = null) {
   const e1 = anyPerp(gdir), e2 = unit(cross(gdir, e1));
   const size = Math.round((2 * o.gnomonicHalf) / o.gnomonicStep) + 1;
   const mask = new Uint8Array(size * size), tgrid = new Float32Array(size * size).fill(NaN);
@@ -153,10 +172,30 @@ function castFace(g, C, R, T, gdir, o, viewN) {
     const gl = len(gr);
     if (gl < 1e-6) continue;
     const nOut = mul(gr, -1 / gl);
-    if (viewN ? dot(nOut, viewN) < cosV : dot(nOut, mul(d, -1)) < cosF) continue;
+    if (cup) {
+      // far intersection of the ray with the cup sphere (C lies inside it)
+      const oc = sub(C, cup.c), bq = dot(d, oc), cq = dot(oc, oc) - cup.r * cup.r, disc = bq * bq - cq;
+      if (disc < 0) continue;
+      const tExp = -bq + Math.sqrt(disc);
+      if (Math.abs(t - tExp) > o.cupTolMm) continue;
+    } else if (viewN ? dot(nOut, viewN) < cosV : dot(nOut, mul(d, -1)) < cosF) continue;
     const q = a + size * b;
     mask[q] = 1; tgrid[q] = t;
     if (t < minT && Math.hypot(ga, gb) < 0.8) { minT = t; minCell = q; }
+  }
+  // the articular face lies at a near-constant distance from the head centre: drop hits much deeper than the median
+  // of the central face (coracoid base, scapular neck)
+  {
+    const ts = [];
+    for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) {
+      const ga = -o.gnomonicHalf + a * o.gnomonicStep, gb = -o.gnomonicHalf + b * o.gnomonicStep;
+      if (Math.hypot(ga, gb) < 0.35 && mask[a + size * b]) ts.push(tgrid[a + size * b]);
+    }
+    if (ts.length > 20) {
+      ts.sort((x, y) => x - y);
+      const tMed = ts[ts.length >> 1];
+      for (let q = 0; q < size * size; q++) if (mask[q] && tgrid[q] > tMed + o.depthBandMm) mask[q] = 0;
+    }
   }
   // connected component containing the closest point; then fill enclosed holes
   const comp = new Uint8Array(size * size);
@@ -266,25 +305,8 @@ export function measureOutline(outline, o = GLENOID_DEFAULTS) {
   const height = yMax - yMin;
   const yCut = yMin + o.inferiorFraction * height;
   const inf = outline.filter(([, y]) => y <= yCut);
-  let fit = fitCircle2(inf);
+  const fit = consensusCircle(inf, height, o);
   if (!fit) return { height, circle: null };
-  const [a0, a1] = o.circleArc;
-  for (let it = 0; it < 12; it++) {
-    const sel = inf.filter(([x, y]) => {
-      let th = Math.atan2(y - fit.c[1], x - fit.c[0]) * DEG;
-      if (th < 0) th += 360;
-      const inArc = th >= a0 && th <= a1;
-      const e = Math.hypot(x - fit.c[0], y - fit.c[1]) - fit.r;
-      // anterior points join the fit only where they lie on the circle (intact rim)
-      return inArc ? e > -2.5 : Math.abs(e) < 0.6 && th > 300;
-    });
-    if (sel.length < 20) break;
-    const f2 = fitCircle2(sel);
-    if (!f2) break;
-    const moved = Math.hypot(f2.c[0] - fit.c[0], f2.c[1] - fit.c[1]) + Math.abs(f2.r - fit.r);
-    fit = f2;
-    if (moved < 1e-3) break;
-  }
   const [cx, cy] = fit.c, r = fit.r, D = 2 * r;
   const xs = polyCrossingsX(outline, cy);
   const xa = xs.length ? xs[xs.length - 1] : cx + r, xp = xs.length ? xs[0] : cx - r;
@@ -313,6 +335,53 @@ export function measureOutline(outline, o = GLENOID_DEFAULTS) {
     boneLossAreaPct: (100 * missing) / Math.max(1, inCircle),
     circleUncoveredPct: (100 * missingAll) / Math.max(1, inCircle),
   };
+}
+
+/**
+ * Best-fit circle of the inferior glenoid, robust to an anterior defect: RANSAC over the inferior rim points. A
+ * candidate scores by the rim points lying on it (within inlierMm), minus a penalty for rim points lying clearly
+ * OUTSIDE it (the inferior glenoid must fit inside its circle). Points of a defect lie inside the circle, so they
+ * neither support nor pull a candidate. The winner is refined by least squares on its inliers.
+ */
+export function consensusCircle(pts, height, o = GLENOID_DEFAULTS) {
+  if (pts.length < 20) return null;
+  const rMin = 0.27 * height, rMax = 0.44 * height, tolIn = o.inlierMm, tolOut = o.outsideMm;
+  let seed = 12345;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const score = (c, r) => {
+    let inl = 0, out = 0;
+    for (const [x, y] of pts) { const e = Math.hypot(x - c[0], y - c[1]) - r; if (Math.abs(e) < tolIn) inl++; else if (e > tolOut) out++; }
+    return inl - o.outsidePenalty * out;
+  };
+  let best = null, bestS = -Infinity;
+  const n = pts.length;
+  for (let it = 0; it < o.ransacIters; it++) {
+    const i = (rnd() * n) | 0, j = (rnd() * n) | 0, k = (rnd() * n) | 0;
+    if (i === j || j === k || i === k) continue;
+    const c3 = circle3(pts[i], pts[j], pts[k]);
+    if (!c3 || c3.r < rMin || c3.r > rMax) continue;
+    const sc = score(c3.c, c3.r);
+    if (sc > bestS) { bestS = sc; best = c3; }
+  }
+  if (!best) return fitCircle2(pts);
+  let fit = { c: best.c, r: best.r, rms: 0 };
+  for (let round = 0; round < 4; round++) {
+    const inl = pts.filter(([x, y]) => Math.abs(Math.hypot(x - fit.c[0], y - fit.c[1]) - fit.r) < Math.max(tolIn, 1.2 * (fit.rms || 0)));
+    if (inl.length < 12) break;
+    const f2 = fitCircle2(inl);
+    if (!f2 || f2.r < rMin || f2.r > rMax) break;
+    fit = f2;
+  }
+  return fit;
+}
+
+function circle3(a, b, c) {
+  const ax = a[0], ay = a[1], bx = b[0], by = b[1], cx = c[0], cy = c[1];
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (Math.abs(d) < 1e-9) return null;
+  const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
+  const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
+  return { c: [ux, uy], r: Math.hypot(ax - ux, ay - uy) };
 }
 
 /** Contralateral comparison: injured and contralateral outline measurements (both 2D, x anterior / y superior). */

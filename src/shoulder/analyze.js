@@ -28,9 +28,11 @@ export function analyzeVolume(volume, opts = {}) {
   const prog = opts.onProgress || (() => {});
   const warnings = [];
   prog(0.02, 'Looking for the humeral head');
-  const heads = findHeads(volume, { max: opts.maxShoulders ?? 2 });
-  if (!heads.length) throw new Error('No humeral head was found in this scan. Is it a shoulder CT that includes the glenohumeral joint?');
   const mid = bodyMidlineX(volume);
+  // the midline is only meaningful when the scan is wide enough to contain the trunk
+  const fovX = volume.dims[0] * Math.hypot(...volume.stepX);
+  const heads = findHeads(volume, { max: opts.maxShoulders ?? 2, midX: fovX > 300 ? mid : null });
+  if (!heads.length) throw new Error('No humeral head was found in this scan. Is it a shoulder CT that includes the glenohumeral joint?');
   const results = [];
   heads.forEach((h, idx) => {
     const span = 1 / heads.length, base = idx * span;
@@ -53,7 +55,7 @@ export function analyzeShoulder(volume, head, opts = {}) {
   if (Number.isFinite(opts.midX) && Math.abs(head.center[0] - opts.midX) > 40) medialSign = head.center[0] < opts.midX ? 1 : -1;
   prog(0.05, 'Segmenting humerus and scapula');
   const seg = segmentShoulder(volume, head, { medialSign, voxel: opts.voxel, maxVoxels: opts.maxVoxels, onProgress: (f, l) => prog(0.05 + 0.25 * f, l) });
-  if (seg.fused) warnings.push('Humerus and glenoid touch at the bone threshold (narrow joint space); they were separated along the joint line — check the en-face view.');
+  if (seg.fused) warnings.push('Humerus and scapula touch somewhere at the bone threshold; they were separated along the darkest line between them — check the en-face view.');
   prog(0.32, 'Tracing the glenoid surface');
   const gl = analyzeGlenoid(seg, head);
   // side from anatomy: the glenoid lies medial to the head
