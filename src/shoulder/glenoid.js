@@ -197,24 +197,31 @@ function castFace(g, C, R, T, gdir, o, viewN, cup = null) {
       for (let q = 0; q < size * size; q++) if (mask[q] && tgrid[q] > tMed + o.depthBandMm) mask[q] = 0;
     }
   }
-  // connected component containing the closest point; then fill enclosed holes
-  const comp = new Uint8Array(size * size);
-  if (minCell >= 0) {
-    const st2 = [minCell]; comp[minCell] = 1;
+  // smooth connected surfaces (no depth step between neighbours). The face is the one containing the closest central
+  // point, unless that one is tiny (a contact spot or a stray sliver) and a far larger surface exists.
+  const compId = new Int32Array(size * size);
+  const sizes = [0];
+  for (let s0 = 0; s0 < size * size; s0++) {
+    if (!mask[s0] || compId[s0]) continue;
+    const id = sizes.length; let cnt = 1;
+    const st2 = [s0]; compId[s0] = id;
     while (st2.length) {
       const q = st2.pop(), a = q % size, b = (q / size) | 0;
       for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const aa = a + da, bb = b + db;
         if (aa < 0 || bb < 0 || aa >= size || bb >= size) continue;
         const r = aa + size * bb;
-        if (mask[r] && !comp[r]) {
-          // continuity: no depth jump between neighbours (a step means another surface)
-          if (Math.abs(tgrid[r] - tgrid[q]) > 2.5) continue;
-          comp[r] = 1; st2.push(r);
-        }
+        // continuity: no depth jump between neighbours (a step means another surface)
+        if (mask[r] && !compId[r] && Math.abs(tgrid[r] - tgrid[q]) <= 2.5) { compId[r] = id; cnt++; st2.push(r); }
       }
     }
+    sizes.push(cnt);
   }
+  let pick = minCell >= 0 ? compId[minCell] : 0, largest = 0;
+  for (let id = 1; id < sizes.length; id++) if (sizes[id] > (sizes[largest] || 0)) largest = id;
+  if (!pick || sizes[pick] < 0.2 * sizes[largest]) pick = largest;
+  const comp = new Uint8Array(size * size);
+  if (pick) for (let q = 0; q < size * size; q++) if (compId[q] === pick) comp[q] = 1;
   // fill holes: background not connected to the grid border
   const outside = new Uint8Array(size * size);
   const st3 = [];

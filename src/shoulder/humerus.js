@@ -16,7 +16,8 @@ export const HUMERUS_DEFAULTS = {
   omegaMin: 30, omegaMax: 165, // azimuth window (0 = lateral, 90 = posterior)
   minCapDepthMm: -99, // (cap position is too uncertain on real heads to require depth inside it)
   minDepthMm: 2.5, betaMax: 78, // lesions are in the upper half of the head
-  maxDepthPerRootArea: 0.5,
+  maxDepthPerRootArea: 0.5, // near the top of the head (beta < deepBetaMin)
+  maxDepthPerRootAreaLow: 0.7, deepBetaMin: 35, // posterolateral head, where real (sometimes deep) impaction lesions lie
   definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
   stepMm: 0.2,
 };
@@ -259,7 +260,7 @@ export function analyzeHumerus(seg, head, opts = {}) {
   const hsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= Math.max(o.minDepthMm, tau + 0.3) && c.omega > o.omegaMin && c.omega < o.omegaMax
     && c.beta < o.betaMax && c.capDepth >= o.minCapDepthMm && c.noFloor < 0.3
     // impaction craters are wide for their depth; deep narrow clefts are sulci at the head-neck junction
-    && c.depth <= o.maxDepthPerRootArea * Math.sqrt(c.area))
+    && c.depth <= (c.beta >= o.deepBetaMin ? o.maxDepthPerRootAreaLow : o.maxDepthPerRootArea) * Math.sqrt(c.area))
     .sort((a, b) => b.vol - a.vol);
   const hsComp = hsCands[0] || null;
   const hsMask = new Uint8Array(nb * nw);

@@ -606,6 +606,24 @@ function densityCandidates(volume, thr, region, o) {
     }
   }
   if (!any) return [];
+  if (o.fillHoles2D) {
+    // per axial slice of the coarse grid: background not reachable from the slice border is enclosed by bone
+    // (fatty marrow inside a ring of cortex/cancellous bone) and counts as inside
+    const seen = new Uint8Array(cx * cy), stack = new Int32Array(cx * cy);
+    for (let ck = 0; ck < cz; ck++) {
+      const b0 = cx * cy * ck;
+      seen.fill(0);
+      let sp = 0;
+      const push = (q) => { if (!seen[q] && f[b0 + q] === 0) { seen[q] = 1; stack[sp++] = q; } };
+      for (let i = 0; i < cx; i++) { push(i); push(i + cx * (cy - 1)); }
+      for (let j = 0; j < cy; j++) { push(cx * j); push(cx - 1 + cx * j); }
+      while (sp) {
+        const q = stack[--sp], i = q % cx, j = (q - i) / cx;
+        if (i > 0) push(q - 1); if (i < cx - 1) push(q + 1); if (j > 0) push(q - cx); if (j < cy - 1) push(q + cx);
+      }
+      for (let q = 0; q < cx * cy; q++) if (!seen[q] && f[b0 + q] === 0) f[b0 + q] = 1e10;
+    }
+  }
   const n = Math.max(cx, cy, cz) + 2;
   const line = new Float64Array(n), out = new Float64Array(n), vv = new Int32Array(n), zz = new Float64Array(n + 2);
   for (let ck = 0; ck < cz; ck++) for (let cj = 0; cj < cy; cj++) {
@@ -627,21 +645,26 @@ function densityCandidates(volume, thr, region, o) {
   const cands = [];
   const minD2 = o.minDt * o.minDt;
   const sepCells = [0, 1, 2].map((a) => Math.ceil(o.sepMm / h[a]));
-  for (let c = 0; c < o.maxCand; c++) {
-    let bq = -1, bv = minD2;
-    for (let q = 0; q < f.length; q++) {
-      if (f[q] <= bv) continue;
-      if (o.near) {
-        // restrict to the search sphere (checked lazily for the running max)
-        const ci = q % cx, r = (q - ci) / cx, cj = r % cy, ck = (r - cj) / cy;
-        const w = indexToWorld(volume, lo[0] + ci * st[0], lo[1] + cj * st[1], lo[2] + ck * st[2]);
-        if (len(sub(w, o.near)) > o.searchRadius) { f[q] = 0; continue; }
-      }
-      bv = f[q]; bq = q;
+  // cells deep enough, deepest first (greedy maximum with suppression, in one sorted pass)
+  let order = [];
+  for (let q = 0; q < f.length; q++) {
+    if (f[q] <= minD2 || (o.maxDt && f[q] > o.maxDt * o.maxDt)) continue;
+    if (o.near) {
+      const ci = q % cx, r = (q - ci) / cx, cj = r % cy, ck = (r - cj) / cy;
+      const w = indexToWorld(volume, lo[0] + ci * st[0], lo[1] + cj * st[1], lo[2] + ck * st[2]);
+      if (len(sub(w, o.near)) > o.searchRadius) continue;
     }
-    if (bq < 0) break;
+    order.push(q);
+  }
+  order = Int32Array.from(order).sort((x, y) => f[y] - f[x] || x - y);
+  let rejected = 0;
+  for (let n = 0; n < order.length && cands.length < o.maxCand; n++) {
+    const bq = order[n], bv = f[bq];
+    if (bv <= minD2) continue; // suppressed
     const ci = bq % cx, r = (bq - ci) / cx, cj = r % cy, ck = (r - cj) / cy;
-    cands.push({ center: indexToWorld(volume, lo[0] + ci * st[0], lo[1] + cj * st[1], lo[2] + ck * st[2]), dt: Math.sqrt(bv) });
+    const cand = { center: indexToWorld(volume, lo[0] + ci * st[0], lo[1] + cj * st[1], lo[2] + ck * st[2]), dt: Math.sqrt(bv) };
+    // optional cheap test: rejected candidates still suppress their neighbourhood but do not use up a slot
+    if (!o.accept || o.accept(cand)) cands.push(cand); else if (++rejected > (o.maxRejected ?? 400)) break;
     for (let k = Math.max(0, ck - sepCells[2]); k <= Math.min(cz - 1, ck + sepCells[2]); k++) {
       for (let j = Math.max(0, cj - sepCells[1]); j <= Math.min(cy - 1, cj + sepCells[1]); j++) {
         for (let i = Math.max(0, ci - sepCells[0]); i <= Math.min(cx - 1, ci + sepCells[0]); i++) f[i + cx * (j + cy * k)] = 0;

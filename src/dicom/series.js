@@ -11,6 +11,12 @@ const median = (arr) => { const s = [...arr].sort((x, y) => x - y); const m = s.
 const r = (v, p) => Math.round(v / p) * p;
 export const vec = { sub, add, scale, dot, cross, norm, unit };
 
+/** Nearest anatomical plane, also for oblique stacks (shoulder MRI is sagittal- and coronal-oblique). */
+export function nearestPlane(normal) {
+  const a = normal.map(Math.abs);
+  return a[2] >= a[0] && a[2] >= a[1] ? 'axial' : a[1] >= a[0] ? 'coronal' : 'sagittal';
+}
+
 export function orientationOf(normal) {
   const a = normal.map(Math.abs);
   const m = Math.max(a[0], a[1], a[2]);
@@ -171,6 +177,7 @@ export function analyseSeries(slices, hdr) {
       slices: kept, nz, origin, stepX, stepY, stepZ, sliceSpacing, normal, resample, warnings, tiltDeg,
       spacing: [norm(stepX), norm(stepY), norm(stepZ)],
       orientation: orientationOf(normal),
+      plane: nearestPlane(normal),
     },
   };
 }

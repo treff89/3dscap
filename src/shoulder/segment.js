@@ -43,25 +43,78 @@ export function refineHead(S, c0, cfg) {
  * Humeral heads in a CT volume: up to `max` sphere-like thick bones of humeral-head size.
  * Returns [{center, radius, rms, coverage, score}] best first, at least 90 mm apart.
  */
-export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null } = {}) {
+export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null, debug = null } = {}) {
   const S = getSampler(volume);
   // thick cancellous bone at several density levels (osteopenic heads and cadavers have faint marrow)
   const cands = [];
-  for (const thr of [130, 90, 55]) {
-    for (const c of densityCandidates(volume, thr, null, { cellMm: 2.4, minDt: 7, sepMm: 18, maxCand: 12, near: null, searchRadius: 0 })) {
+  // a humeral head is a ball of marrow inside a bony shell: most rays from its centre reach cortex within ~40 mm.
+  // Contrast-filled heart, aorta, liver and kidneys are thick and dense too, but are surrounded by soft tissue.
+  const shellDirs = fibDirs(40), nShell = shellDirs.length / 3;
+  const bonyShell = (c) => {
+    let hit = 0;
+    for (let r = 0; r < nShell; r++) {
+      const dx = shellDirs[3 * r], dy = shellDirs[3 * r + 1], dz = shellDirs[3 * r + 2];
+      for (let t = Math.max(4, c.dt - 3); t <= 42; t += 1) {
+        if (S(c.center[0] + dx * t, c.center[1] + dy * t, c.center[2] + dz * t) > 250) { hit++; break; }
+      }
+    }
+    return hit >= 0.65 * nShell;
+  };
+  // in a scan wide enough to hold the trunk, humeral heads lie well lateral of the midline (spine, sternum, aorta,
+  // mediastinum do not); test that first, it is free
+  const accept = (c) => (!Number.isFinite(midX) || Math.abs(c.center[0] - midX) > 70) && bonyShell(c);
+  const passes = [
+    { thr: 130 }, { thr: 90 }, { thr: 55 },
+    // fatty marrow (older adults): the head is a ring of bone in each axial slice around fat
+    { thr: 150, fillHoles2D: true, minDt: 12, maxDt: maxR + 4 },
+  ];
+  for (const ps of passes) {
+    for (const c of densityCandidates(volume, ps.thr, null, { cellMm: 2.4, minDt: ps.minDt || 7, maxDt: ps.maxDt, fillHoles2D: ps.fillHoles2D, sepMm: 18, maxCand: 80, near: null, searchRadius: 0, accept, maxRejected: 4000 })) {
       if (!cands.some((o) => dist(o.center, c.center) < 12)) cands.push(c);
     }
-    if (cands.length >= 14) break;
   }
+  // cheap sphere test on every candidate: first bone-to-soft-tissue exit along 60 rays, robust sphere fit. Only the
+  // most sphere-like candidates get the full (expensive) refinement; a whole-body scan has hundreds of candidates.
+  const qDirs = fibDirs(60), nQ = qDirs.length / 3, qrng = mulberry32(4711);
+  const quick = (c) => {
+    const pts = new Float64Array(nQ * 3);
+    let n = 0;
+    for (let r = 0; r < nQ; r++) {
+      const dx = qDirs[3 * r], dy = qDirs[3 * r + 1], dz = qDirs[3 * r + 2];
+      let inBone = false, soft = 0, exitT = -1;
+      for (let t = 2; t <= 44; t += 1) {
+        const v = S(c.center[0] + dx * t, c.center[1] + dy * t, c.center[2] + dz * t);
+        if (v > 200) { inBone = true; soft = 0; } else if (inBone && v < 100) { if (++soft === 3) { exitT = t - 3; break; } } else soft = 0;
+      }
+      if (exitT > 0) { pts[3 * n] = c.center[0] + dx * exitT; pts[3 * n + 1] = c.center[1] + dy * exitT; pts[3 * n + 2] = c.center[2] + dz * exitT; n++; }
+    }
+    const f = n >= 24 ? fitSphere(pts, n, { minR: minR - 3, maxR: maxR + 3, tol: 2.5, iters: 300, rng: qrng }) : null;
+    return f ? f.nIn / nQ : 0;
+  };
+  for (const c of cands) c.q = quick(c);
+  cands.sort((a, b) => b.q - a.q);
+  if (cands.length > 24) cands.length = 24;
   const found = [];
   for (const cd of cands) {
-    const r = refineHead(S, cd.center, { minR, maxR, lo: 180, minContrast: 200 });
-    if (!r || r.radius < minR || r.radius > maxR) continue;
+    const okFit = (r) => r && r.radius >= minR && r.radius <= maxR && r.rms <= 1.2 && r.inlierFraction >= 0.12 && r.coverage >= 0.22;
+    let r = refineHead(S, cd.center, { minR, maxR, lo: 180, minContrast: 200 });
+    // osteoporotic heads: thin, faint cortex and fatty marrow — retry with a lower bone level
+    if (!okFit(r)) r = refineHead(S, cd.center, { minR, maxR, lo: 120, minContrast: 140 });
+    if (!okFit(r)) continue;
     if (found.some((o) => dist(o.center, r.center) < 10)) continue;
-    if (!(r.rms <= 1.2 && r.inlierFraction >= 0.12 && r.coverage >= 0.22)) continue;
     r.score = r.nIn * (0.4 + r.coverage);
+    // a fit pinned at the smallest allowed radius is usually the neck or a tuberosity just below the real head
+    if (r.radius < minR + 0.6) r.score *= 0.6;
     found.push(r);
   }
+  // overlapping spheres: the humeral head is the largest sphere in its neighbourhood (neck, tuberosities and the
+  // glenoid vault give smaller fits next to it)
+  for (const a of found) for (const b of found) {
+    if (a === b || a.dropped || b.dropped) continue;
+    if (dist(a.center, b.center) < 0.9 * Math.max(a.radius, b.radius) && a.radius > b.radius + 2 && a.score > 0.45 * b.score) b.dropped = true;
+  }
+  for (let i = found.length - 1; i >= 0; i--) if (found[i].dropped) found.splice(i, 1);
+  if (debug) { debug.cands = cands; debug.found = found.slice(); }
   // anatomy: humeral heads lie well lateral of the body midline (vertebral bodies do not), and are the most superior
   // good spheres in the scan (femoral heads in a whole-body CT lie ~40 cm lower)
   let good = found;
@@ -77,6 +130,8 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
   const out = [];
   for (const f of found) {
     if (out.some((o) => dist(o.center, f.center) < 90)) continue;
+    // the other shoulder lies across the body (heads ~30-40 cm apart side to side) at about the same height
+    if (out.length && !out.every((o) => Math.abs(o.center[0] - f.center[0]) > 230 && Math.abs(o.center[2] - f.center[2]) < 120)) continue;
     if (out.length && f.score < 0.25 * out[0].score) continue;
     out.push(f);
     if (out.length >= max) break;

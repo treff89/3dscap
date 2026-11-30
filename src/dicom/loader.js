@@ -256,6 +256,7 @@ export class StudyLoader {
         age: mostCommon(g.recs.map((r) => (r.age === null || r.age === undefined ? '' : String(r.age)))) || null,
         sex: mostCommon(g.recs.map((r) => r.sex || '')) || null,
         orientation: plan.orientation,
+        plane: plan.plane,
         transferSyntax: ts.name,
         compressed: ts.compressed,
         supported,

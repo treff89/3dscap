@@ -68,8 +68,8 @@ function renderSeries(res) {
     const lab = document.createElement('label');
     const checked = s.modality !== 'MR' && cts[0] === s;
     lab.innerHTML = `<input type="checkbox" value="${esc(s.id)}" ${checked ? 'checked' : ''} ${s.supported ? '' : 'disabled'}>
-      <span>${esc(s.label)} <span class="tag">${esc(s.modality || 'CT')}</span> ${s.orientation && s.orientation !== 'axial' ? `<span class="tag">${esc(s.orientation)}</span>` : ''}
-      ${s.warnings.length ? `<span class="muted small"> · ${esc(s.warnings.join('; '))}</span>` : ''}</span>`;
+      <span>${esc(s.label)} <span class="tag">${esc(s.modality || 'CT')}</span> ${s.orientation && s.orientation !== 'axial' ? `<span class="tag">${esc(s.orientation === 'oblique' && s.plane ? `${s.plane} oblique` : s.orientation)}</span>` : ''}
+      ${(s.modality === 'MR' ? s.warnings.filter((w) => !/stepped/.test(w)) : s.warnings).length ? `<span class="muted small"> · ${esc((s.modality === 'MR' ? s.warnings.filter((w) => !/stepped/.test(w)) : s.warnings).join('; '))}</span>` : ''}</span>`;
     list.appendChild(lab);
   });
   $('series-rejected').textContent = res.rejected.length ? `Skipped: ${res.rejected.slice(0, 4).map((r) => `${r.label} (${r.reason})`).join('; ')}${res.rejected.length > 4 ? '…' : ''}` : '';
@@ -236,6 +236,7 @@ function renderPanel() {
   html += `<div class="verdict ${status}"><div class="big">${words[status]}</div>
     <div>${hs ? `HSI ${f1(hs.hsiMm)} mm vs glenoid track ${f1(GT)} mm — distance to dislocation ${f1(GT - hs.hsiMm)} mm` : `Glenoid track ${f1(GT)} mm`}</div>
     <div>Glenoid bone loss <b>${f1(im.gbl)}%</b> ${cmp ? '(true loss, against the other side)' : '(best-fit circle, width)'}</div>
+    ${g.implausible ? '<div class="note bad">Unreliable: the traced glenoid does not look like a whole glenoid — see “Check” below and the en-face view.</div>' : ''}
     ${isOther ? '<div class="note">This is the other (uninjured) side, shown for comparison.</div>' : ''}
     ${result.meta && result.meta.source === 'synthetic' ? '<div class="note">Synthetic computer-generated shoulder — known geometry, for demonstration.</div>' : ''}</div>`;
   // glenoid
@@ -433,7 +434,11 @@ function init() {
   document.querySelectorAll('[data-sample]').forEach((b) => { b.onclick = () => { $('intro-error').hidden = true; newWorker(); setProgress(0, 'Building a synthetic shoulder…'); worker.postMessage({ type: 'sample', kind: b.dataset.sample }); }; });
   $('btn-analyze').onclick = analyzeSelected;
   $('btn-mr').onclick = () => {
-    const id = selectedIds().find((i) => (scanResult.series.find((s) => s.id === i) || {}).modality === 'MR') || (scanResult.series.find((s) => s.modality === 'MR') || {}).id;
+    // the en-face glenoid is read on a sagittal (oblique) slice; bone edges are clearest without fat suppression
+    const mrs = scanResult.series.filter((s) => s.modality === 'MR');
+    const rank = (s) => (s.plane === 'sagittal' ? 0 : 10) + (/(^|[_\s-])(fs|fat|stir|spair|tirm)/i.test(s.label || '') ? 1 : 0);
+    const picked = selectedIds().find((i) => mrs.some((s) => s.id === i));
+    const id = picked || (mrs.slice().sort((a, b) => rank(a) - rank(b))[0] || {}).id;
     if (!id) return;
     setProgress(0, 'Opening MRI…');
     worker.postMessage({ type: 'mrSeries', seriesId: id });
