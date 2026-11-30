@@ -13,7 +13,9 @@ export const HUMERUS_DEFAULTS = {
   betaStep: 1, omegaStep: 1, betaMax: 135,
   defectTolMm: 1.5, // minimum depth below the sphere for Hill-Sachs
   minHsAreaMm2: 25,
-  omegaMin: 30, omegaMax: 165, // azimuth window (0 = lateral, 90 = posterior)
+  // azimuth window (0 = lateral, 90 = posterior). Down to -15: a scan taken with the arm internally rotated turns a
+  // posterolateral lesion towards lateral (real Hill-Sachs at -4..29 deg in the Zenodo 19077748 patients)
+  omegaMin: -15, omegaMax: 165,
   minCapDepthMm: -99, // (cap position is too uncertain on real heads to require depth inside it)
   minDepthMm: 2.5, betaMax: 78, // lesions are in the upper half of the head
   maxDepthPerRootArea: 0.5, // near the top of the head (beta < deepBetaMin)
