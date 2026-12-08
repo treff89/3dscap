@@ -427,7 +427,9 @@ export class ShoulderViewer {
     if (this.postGroup) this.postGroup.visible = view === 'posterior';
     if (this.rimLine) this.rimLine.visible = view === 'track';
     if (this.fullRim) this.fullRim.visible = eye;
-    this.hum.visible = view !== 'enface' && view !== 'posterior';
+    this.hum.visible = view !== 'enface';
+    this.humMat.transparent = view === 'posterior'; this.humMat.opacity = view === 'posterior' ? 0.35 : 1;
+    this.humMat.depthWrite = view !== 'posterior'; this.humMat.needsUpdate = true;
     this.scap.visible = view !== 'hs' && !eye;
     if (this.frag) this.frag.visible = view !== 'hs';
     this.scapMat.opacity = view === 'track' ? 0.55 : 1;
@@ -481,8 +483,8 @@ export class ShoulderViewer {
       this._controlsFor(this.ortho, C, mul(gl.n, -1), gl.sup, 300);
       this.setPose(this.pose.alpha, this.pose.gamma, this.pose.eta, true);
     } else if (view === 'track') {
-      // from in front and above, onto the anterior glenoid rim where the Hill-Sachs engages in abduction-external rotation
-      const dir = unit(add(add(mul(gl.ant, 0.75), mul(gl.n, 0.3)), mul(Z, 0.8)));
+      // from behind, slightly lateral and above: the posterior head with its Hill-Sachs turning towards the rim
+      const dir = unit(add(add(mul(gl.ant, -0.85), mul(gl.n, 0.35)), mul(Z, 0.45)));
       if (reset || !this._trackCam) this._controlsFor(this.persp, C, dir, Z, 240);
       this._trackCam = true;
       this.setPose(this.pose.alpha, this.pose.gamma, this.pose.eta, true);
@@ -490,11 +492,11 @@ export class ShoulderViewer {
       this.setPose(null, 0, 0, true);
       const pm = s.posterior;
       const tgt = pm && pm.frame ? pm.frame.origin : gl.origin;
-      // humerus hidden; from above, behind and lateral, so the glenoid version (axial plane), the scapular axis and
-      // the acromion's posterior coverage are all in view
+      // scapular Y-view: from lateral along the scapular plane, humerus see-through, so the head's position on the
+      // glenoid (centring), the acromion over it and the posterior coverage read as on a Y radiograph
       const F = pm && pm.frame;
-      const dir = F ? unit(add(add(mul(F.y, 0.85), mul(F.x, 0.55)), mul(F.z, 0.45))) : gl.n;
-      this._controlsFor(this.persp, add(tgt, mul(Z, 8)), dir, F ? F.z : Z, 300);
+      const dir = F ? unit(add(F.z, mul(F.y, 0.08))) : gl.n;
+      this._controlsFor(this.persp, add(tgt, mul(F ? F.y : Z, 10)), dir, F ? F.y : Z, 300);
     } else {
       this.setPose(this.pose.alpha ?? 0, this.pose.gamma ?? 0, this.pose.eta ?? 0, true);
       const tgt = add(mul(add(C, gl.origin), 0.5), mul(Z, -10));

@@ -113,7 +113,7 @@ function onWorker(ev) {
   else if (m.type === 'scanned') renderSeries(m.result);
   else if (m.type === 'error') showError(m.message);
   else if (m.type === 'result') showResult(m.payload);
-  else if (m.type === 'mr') { $('progress').hidden = true; startMr(m.payload, { onDone: showMrResult }); $('intro').hidden = true; $('mr').hidden = false; $('btn-new').hidden = false; }
+  else if (m.type === 'mr') { $('progress').hidden = true; startMr(m.payload, { onDone: showMrResult }); $('intro').hidden = true; $('mr').hidden = false; document.body.classList.add('app'); }
 }
 
 // ───────────── results ─────────────
@@ -122,7 +122,7 @@ function showResult(payload) {
   $('progress').hidden = true;
   $('intro').hidden = true;
   $('results').hidden = false;
-  $('btn-new').hidden = false;
+  document.body.classList.add('app');
   const d = payload.demographics || {};
   if (Number.isFinite(d.age)) patient.age = d.age;
   if (d.sex) patient.sex = d.sex === 'F' ? 'female' : 'male';
@@ -201,6 +201,7 @@ function editCircle(circle) {
 
 function setView(v) {
   document.querySelectorAll('.vbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+  $('panel').dataset.tab = v;
   $('track-ui').hidden = v !== 'track' && v !== 'free';
   $('enface-ui').hidden = v !== 'enface';
   const s = result && result.shoulders[current];
@@ -291,8 +292,9 @@ function renderPanel() {
   const GT = im.GT;
   const status = !hs ? 'none' : hs.hsiMm > GT ? 'off' : GT - hs.hsiMm < K.periTrackMm ? 'peri' : 'on';
   const words = { off: 'Off-track', peri: 'On-track, near-track', on: 'On-track', none: 'No Hill-Sachs lesion found' };
-  let html = '';
+  let html = summaryCard(s, im, status, cmp);
   const blCls = (v) => (v >= K.latarjetPct ? 'bad' : v >= K.subcriticalPct ? 'warn' : 'ok');
+  const sec = (tabs, h) => `<section data-for="${tabs}">${h}</section>`;
   html += `<div class="verdict ${status}"><div class="big">${words[status]}</div>
     <div>${hs ? `HSI ${f1(hs.hsiMm)} mm vs glenoid track ${f1(GT)} mm — distance to dislocation ${f1(GT - hs.hsiMm)} mm` : `Glenoid track ${f1(GT)} mm`}</div>
     <div>Glenoid bone loss <b>${f1(im.gbl)}%</b> ${cmp ? '(true loss, against the other side)' : '(best-fit circle, width)'}</div>
@@ -301,7 +303,7 @@ function renderPanel() {
     ${posteriorHeadline(s)}
     ${result.meta && result.meta.source === 'synthetic' ? '<div class="note">Synthetic computer-generated shoulder — known geometry, for demonstration.</div>' : ''}</div>`;
   // glenoid
-  html += `<div class="card"><h3>Glenoid (en face, humerus removed)</h3><div class="m-list">
+  html += `<section data-for="enface free"><div class="card"><h3>Glenoid (en face, humerus removed)</h3><div class="m-list">
     ${m('Bone loss — width (d / D)', `${f1(g.boneLossWidthPct)}%`, blCls(g.boneLossWidthPct), 'Sugaya/Huysmans: defect width on the horizontal diameter of the best-fit circle')}
     ${m('Bone loss — area', `${f1(g.boneLossAreaPct)}%`, blCls(g.boneLossAreaPct), 'share of the best-fit circle not covered by bone (anterior half)')}
     ${m('3D surface loss', `${f1(g.surface3dLossPct)}%`, blCls(g.surface3dLossPct), 'missing share of the circle measured on the curved articular surface (3D), not its flat projection — the 2D circle methods read higher (9.4% vs 14.3% in the same shoulders, PMID 34159213)')}
@@ -313,19 +315,19 @@ function renderPanel() {
     ${expectedWidthRow(g)}
     ${m('Head–glenoid gap (closest)', `${f1(g.headToFaceMm)} mm`, '', 'joint space at the bone threshold')}
     ${s.fragments.length ? m('Separate bone fragment(s) at the anterior rim', s.fragments.map((f) => `${Math.round(f.volumeMm3)} mm³`).join(', '), 'warn', 'possible bony Bankart fragment — not counted as glenoid') : ''}
-  </div></div>`;
+  </div></div></section>`;
   if (cmp) {
-    html += `<div class="card"><h3>Against the other side</h3><div class="m-list">
+    html += `<section data-for="enface free"><div class="card"><h3>Against the other side</h3><div class="m-list">
       ${m('True bone loss — width', `${f1(cmp.trueWidthLossPct)}%`, blCls(cmp.trueWidthLossPct), 'other side\'s best-fit diameter vs remaining width at the circle centre')}
       ${m('True bone loss — area', `${f1(cmp.trueAreaLossPct)}%`, blCls(cmp.trueAreaLossPct), 'other side\'s glenoid, mirrored and registered on the posterior-inferior rim')}
       ${m('Other side best-fit diameter', `${f1(cmp.contralateralD)} mm`)}
       ${m('Glenoid track (with the other side\'s D)', `${f1(cmp.trueGT)} mm`)}
       ${m('Height difference', `${f1(cmp.heightDiff)} mm`)}
-    </div></div>`;
+    </div></div></section>`;
   }
   // Hill-Sachs
   if (hs) {
-    html += `<div class="card"><h3>Hill-Sachs lesion${hs.grade === 'possible' ? ' <span class="cert">possible</span>' : ''}</h3>
+    html += `<section data-for="hs track free"><div class="card"><h3>Hill-Sachs lesion${hs.grade === 'possible' ? ' <span class="cert">possible</span>' : ''}</h3>
       ${hs.grade === 'possible' ? `<p class="warnings">Shallow depression (${f1(hs.depthMm)} mm): a small Hill-Sachs lesion or the normal bare-area sulcus — check the Hill-Sachs view.</p>` : ''}<div class="m-list">
       ${m('Hill-Sachs interval (HSI)', `${f1(hs.hsiMm)} mm`, status === 'off' ? 'bad' : '', 'lesion width + bone bridge, from its medial margin to the cuff footprint, across the posterior head')}
       ${m('Width (across the head)', `${f1(hs.widthOmegaMm)} mm`)}
@@ -335,28 +337,47 @@ function renderPanel() {
       ${m('Volume', `${f1(hs.volumeMm3 / 1000, 2)} cm³`)}
       ${m('Long axis to humeral shaft', `${f1(hs.orientationDeg, 0)}°`)}
       ${m('Humeral head radius', `${f1(s.head.radius)} mm`, '', `sphere fit residual ${f1(s.head.rms, 2)} mm`)}
-    </div></div>`;
+    </div></div></section>`;
   } else {
-    html += `<div class="card"><h3>Hill-Sachs lesion</h3><p class="note">No depression of the humeral head deeper than ${f1(s.humerus.tau)} mm below its best-fit sphere was found on the articular surface.</p></div>`;
+    html += `<section data-for="hs track free"><div class="card"><h3>Hill-Sachs lesion</h3><p class="note">No depression of the humeral head deeper than ${f1(s.humerus.tau)} mm below its best-fit sphere was found on the articular surface.</p></div></section>`;
   }
   // track + simulation
   const sim = s.sim;
-  html += `<div class="card"><h3>Glenoid track</h3><div class="m-list">
+  html += `<section data-for="track free"><div class="card"><h3>Glenoid track</h3><div class="m-list">
     ${m('Glenoid track GT = 0.83 D − d', `${f1(GT)} mm`)}
     ${hs ? m('HSI', `${f1(hs.hsiMm)} mm`) : ''}
     ${hs ? m('Distance to dislocation (GT − HSI)', `${f1(GT - hs.hsiMm)} mm`, status === 'off' ? 'bad' : status === 'peri' ? 'warn' : 'ok', `near-track below 8–10 mm (Li 2021; Barrow 2022); HSI/GT ${f1(hs.hsiMm / GT, 2)}${hs.hsiMm / GT >= K.peripheralTrackRatio ? ' — peripheral-track (≥ 0.75, Yamamoto 2020)' : ''}`) : ''}
     ${hs ? m('Engagement in the simulation', sim.onset !== null ? `from ${Math.round(sim.onset)}° ER at 90° elevation` : 'none up to 150° ER', sim.engagesWithinTrack ? 'bad' : 'ok', `end of the track at ${Math.round(sim.erMax)}° ER${sim.erCalibrated ? ' (calibrated to GT)' : ' (default)'}`) : ''}
   </div>
   ${hs && sim.engagesWithinTrack && status !== 'off' ? `<p class="warnings">The formula calls this lesion on-track, but in 3D part of the anterior rim reaches the lesion before the end of the track (the lesion is oblique to the track). Treat it as near-track.</p>` : ''}
-  ${hs && !sim.engagesWithinTrack && status === 'off' ? `<p class="note">Off-track by the formula; in the simulation the rim reaches the lesion only beyond the calibrated end of the track.</p>` : ''}<p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div>`;
-  html += posteriorCard(s);
-  html += outcomesCard(im);
+  ${hs && !sim.engagesWithinTrack && status === 'off' ? `<p class="note">Off-track by the formula; in the simulation the rim reaches the lesion only beyond the calibrated end of the track.</p>` : ''}<p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div></section>`;
+  html += sec('posterior free', posteriorCard(s));
+  html += sec('track enface hs free', outcomesCard(im));
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
-  if (warns.length) html += `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`;
-  html += `<div class="card"><h3>Method</h3><p class="note">Bone threshold ${s.threshold} HU, working voxel ${f1(s.voxel, 2)} mm. ${s.humerus.shaft.reliable ? '' : 'Shaft axis estimated from a short segment. '}Glenoid en-face plane from the rim; superior axis from the best-fit circle centre to the supraglenoid apex; circle fitted to the posterior and inferior rim of the inferior two-thirds. ${cmp ? 'True loss uses the other side as the template.' : 'With a scan of both shoulders, true loss against the other side is reported.'}</p></div>`;
+  if (warns.length) html += sec('track enface hs free posterior', `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`);
+  html += `<section data-for="free enface"><div class="card"><h3>Method</h3><p class="note">Bone threshold ${s.threshold} HU, working voxel ${f1(s.voxel, 2)} mm. ${s.humerus.shaft.reliable ? '' : 'Shaft axis estimated from a short segment. '}Glenoid en-face plane from the rim; superior axis from the best-fit circle centre to the supraglenoid apex; circle fitted to the posterior and inferior rim of the inferior two-thirds. ${cmp ? 'True loss uses the other side as the template.' : 'With a scan of both shoulders, true loss against the other side is reported.'}</p></div></section>`;
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+}
+
+/** Overall summary at the top of the right column: the findings in a few lines and the published treatment pathway. */
+function summaryCard(s, im, status, cmp) {
+  const g = s.glenoid, hs = s.humerus.hs, pm = s.posterior, rh = s.humerus.reverseHs;
+  const li = (cls, t) => `<li class="${cls}">${t}</li>`;
+  const items = [];
+  if (g.implausible) items.push(li('bad', 'Glenoid trace unreliable — check the en-face view before using any number'));
+  const gbl = im.gbl;
+  const sev = gbl >= K.latarjetPct ? 'critical' : gbl >= K.subcriticalPct ? 'subcritical' : 'minor';
+  items.push(li(gbl >= K.latarjetPct ? 'bad' : gbl >= K.subcriticalPct ? 'warn' : 'ok', `Glenoid bone loss <b>${f1(gbl)}%</b>${cmp ? ' (true, against the other side)' : ''} — ${sev}${Number.isFinite(g.surface3dLossPct) ? `; 3D surface ${f1(g.surface3dLossPct)}%` : ''}`));
+  items.push(hs ? li(status === 'off' ? 'bad' : status === 'peri' ? 'warn' : 'ok', `Hill-Sachs ${f1(hs.widthOmegaMm)} mm wide, ${f1(hs.depthMm)} mm deep — <b>${status === 'off' ? 'off-track' : status === 'peri' ? 'on-track, near-track' : 'on-track'}</b> (${f1(im.GT - hs.hsiMm)} mm to spare)`) : li('ok', 'No Hill-Sachs lesion'));
+  if (Number.isFinite(g.bssrAP) && g.bssrAP < 29.3) items.push(li('warn', `Shallow glenoid concavity (stability ratio ${f1(g.bssrAP)}%)`));
+  const core = pm && pm.flags ? pm.flags.filter((k) => ['version', 'pah', 'pac', 'shsi', 'pgbl'].includes(k)) : [];
+  if (core.length >= 2 || rh) items.push(li('bad', `Posterior instability pattern${rh ? ' with a reverse Hill-Sachs' : ''}`));
+  else if (pm && pm.frame) items.push(li('ok', `Scapular morphology within normal limits for posterior instability${core.length ? ` (borderline: ${core.join(', ')})` : ''}`));
+  if (s.fragments && s.fragments.length) items.push(li('warn', 'Separate anterior rim fragment — possible bony Bankart'));
+  const plan = gbl >= 25 ? 'glenoid bone loss ≥ 25% → bony reconstruction (Latarjet)' : status === 'off' ? 'off-track with &lt; 25% loss → Bankart + remplissage' : hs ? 'on-track with &lt; 25% loss → arthroscopic Bankart repair' : '&lt; 25% loss, no Hill-Sachs → arthroscopic Bankart repair';
+  return `<div class="summary"><h3>Summary</h3><ul>${items.join('')}</ul><div class="plan">Published pathway (Di Giacomo 2014): ${plan}. Subcritical loss (≥ 13.5%) and near-track lesions fare worse after Bankart alone — see the outcome estimate.</div></div>`;
 }
 
 /** One line for the headline when the scapular morphology points to posterior instability. */
@@ -586,7 +607,7 @@ function init() {
     setProgress(0, 'Opening MRI…');
     worker.postMessage({ type: 'mrSeries', seriesId: id });
   };
-  $('btn-new').onclick = () => location.reload();
+  document.querySelectorAll('.btn-new').forEach((b) => { b.onclick = () => location.reload(); });
   document.querySelectorAll('.vbtn').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
   $('sel-shoulder').onchange = (e) => display(Number(e.target.value));
   for (const id of ['s-elev', 's-er', 's-ext']) $(id).addEventListener('input', () => { stopPlay(); sliderPose(); });
