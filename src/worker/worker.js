@@ -97,11 +97,8 @@ function finish(results, demographics, meta) {
   post({ type: 'result', payload: { shoulders, pair, warnings, demographics, meta } }, transfer);
 }
 
-/** MRI: send the chosen series as 8-bit slices for the semi-automatic (click the rim) mode. */
-async function mrSeries(id) {
-  const vol = await loader.buildVolume(id, (p) => progress(p.total ? p.done / p.total : 0, 'Decoding MRI'));
-  const [nx, ny, nz] = vol.dims;
-  // robust window: 1st..99.5th percentile
+/** 8-bit copy of an MRI volume with a robust window (1st..99.5th percentile). */
+function mrU8(vol) {
   const hist = new Uint32Array(4096);
   let mx = 1;
   for (let i = 0; i < vol.data.length; i += 7) mx = Math.max(mx, vol.data[i]);
@@ -110,8 +107,26 @@ async function mrSeries(id) {
   for (const h of hist) tot += h;
   for (let b = 0; b < 4096; b++) { acc += hist[b]; if (acc < 0.01 * tot) lo = b; if (acc < 0.995 * tot) hi = b; }
   const L = (lo / 4095) * mx, H = Math.max(L + 1, (hi / 4095) * mx);
-  const u8 = new Uint8Array(nx * ny * nz);
+  const u8 = new Uint8Array(vol.data.length);
   for (let i = 0; i < u8.length; i++) u8[i] = Math.max(0, Math.min(255, Math.round(((vol.data[i] - L) / (H - L)) * 255)));
+  return u8;
+}
+
+/** MRI: send the chosen series as 8-bit slices for the semi-automatic (click the rim) mode, plus the study's other
+ *  MRI series (axial, coronal...) for the radial labrum reformats. */
+async function mrSeries(id) {
+  const vol = await loader.buildVolume(id, (p) => progress(p.total ? 0.4 * (p.done / p.total) : 0, 'Decoding MRI'));
+  const u8 = mrU8(vol);
   const info = seriesInfo.find((s) => s.id === id) || {};
-  post({ type: 'mr', payload: { dims: vol.dims, data: u8, spacing: vol.spacing, stepX: vol.stepX, stepY: vol.stepY, stepZ: vol.stepZ, origin: vol.origin, info: { orientation: info.orientation, label: info.label, age: info.age, sex: info.sex } } }, [u8.buffer]);
+  const others = [], transfer = [u8.buffer];
+  const rest = seriesInfo.filter((s) => s.modality === 'MR' && s.id !== id && s.supported !== false && (s.numSlices || 0) >= 10 && !/locali|scout|survey/i.test(s.label || ''));
+  for (let n = 0; n < rest.length; n++) {
+    try {
+      const v = await loader.buildVolume(rest[n].id, (p) => progress(0.4 + 0.6 * ((n + (p.total ? p.done / p.total : 0)) / rest.length), 'Decoding the other MRI series'));
+      const d = mrU8(v);
+      others.push({ dims: v.dims, data: d, origin: v.origin, stepX: v.stepX, stepY: v.stepY, stepZ: v.stepZ, label: rest[n].label, plane: rest[n].plane });
+      transfer.push(d.buffer);
+    } catch { /* a series that cannot be built is skipped */ }
+  }
+  post({ type: 'mr', payload: { dims: vol.dims, data: u8, spacing: vol.spacing, stepX: vol.stepX, stepY: vol.stepY, stepZ: vol.stepZ, origin: vol.origin, info: { orientation: info.orientation, label: info.label, age: info.age, sex: info.sex }, others } }, transfer);
 }

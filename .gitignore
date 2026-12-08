@@ -9,3 +9,4 @@ research/scratch/
 research/*/
 .DS_Store
 __pycache__/
+examples/

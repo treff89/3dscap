@@ -15,12 +15,16 @@ export const GLENOID_DEFAULTS = {
   facingDeg: 72, // pass 1: surface normal within this angle of the direction back to the head centre
   facingViewDeg: 82, // pass 2: surface normal within this angle of the en-face direction (silhouette)
   silhouette: false, // silhouette pass off: on real bone it picks up the neck just outside the articular rim
-  cup: true, cupTolMm: 1.5, cupCentralMm: 9,
+  cup: true, cupTolMm: 3.5, cupCentralMm: 9,
   stepMm: 0.25,
   bins: 720,
   circleArc: [115, 305], // (legacy) polar range used by the contralateral registration
   ransacIters: 1500, inlierMm: 0.6, outsideMm: 1.2, outsidePenalty: 3,
   inferiorFraction: 2 / 3,
+  // the posterior half and the inferior pole of the rim are intact in anterior instability: there the circle may not
+  // stand off the bone either (a circle bigger than the inferior glenoid inflates D and fakes an anterior defect).
+  // Angles from the circle centre, 0 = anterior, 90 = superior.
+  intactArc: [95, 290], insidePenalty: 1,
 };
 
 /** Glenoid analysis. seg: segmentation result; head: {center, radius}. */
@@ -125,10 +129,18 @@ export function analyzeGlenoid(seg, head, opts = {}) {
   // surface depth (concavity): rim plane to deepest face point
   let deep = 0;
   for (const p of pts) deep = Math.max(deep, -dot(sub(p, plane.c), n));
+  // face point cloud in en-face coordinates (x anterior, y superior, z lateral), downsampled, for the 3D measures
+  const faceXYZ = [];
+  const fstep = Math.max(1, Math.floor(pts.length / 6000));
+  for (let q = 0; q < pts.length; q += fstep) { const d = sub(pts[q], O); faceXYZ.push([dot(d, ant), dot(d, sup), dot(d, n)]); }
+  const rimXYZ = rim3.map((p) => { const d = sub(p, O); return [dot(d, ant), dot(d, sup), dot(d, n)]; });
+  const cupXYZ = face.cup ? (() => { const d = sub(face.cup.center, O); return { c: [dot(d, ant), dot(d, sup), dot(d, n)], r: face.cup.radius }; })() : null;
+  const m3 = glenoid3D({ ...res, outline }, faceXYZ, rimXYZ, cupXYZ, R);
   return {
     origin: O, n, sup, ant, zMean,
     outline, rim3, circle3,
-    ...res,
+    ...res, ...m3,
+    faceXYZ, rimXYZ, cupXYZ, headRadius: R,
     concavityMm: deep,
     headToFaceMm: face.minGap,
     patch: { g: gdir, e1: face.e1, e2: face.e2, half: o.gnomonicHalf, step: o.gnomonicStep, size: face.size, mask: face.mask, t: face.tgrid },
@@ -315,12 +327,20 @@ function buildOutline(pts, O, ant, sup, n, zMean, B) {
 }
 
 export function measureOutline(outline, o = GLENOID_DEFAULTS) {
+  if (o !== GLENOID_DEFAULTS) o = { ...GLENOID_DEFAULTS, ...o };
+  if (o.lossSide === 'posterior') {
+    // posterior bone loss: mirror anterior <-> posterior, measure, mirror back
+    const m = measureOutline(outline.map(([x, y]) => [-x, y]), { ...o, lossSide: 'anterior', circle: o.circle ? { c: [-o.circle.c[0], o.circle.c[1]], r: o.circle.r } : null });
+    if (!m.circle) return m;
+    return { ...m, circle: { ...m.circle, c: [-m.circle.c[0], m.circle.c[1]] }, xa: -m.xp, xp: -m.xa, xMin: -m.xMax, xMax: -m.xMin, lossSide: 'posterior' };
+  }
   let yMin = Infinity, yMax = -Infinity, xMin = Infinity, xMax = -Infinity;
   for (const [x, y] of outline) { yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); xMin = Math.min(xMin, x); xMax = Math.max(xMax, x); }
   const height = yMax - yMin;
   const yCut = yMin + o.inferiorFraction * height;
   const inf = outline.filter(([, y]) => y <= yCut);
-  const fit = consensusCircle(inf, height, o);
+  // o.circle: a circle set by hand ({c:[x,y], r}); otherwise the automatic best-fit circle
+  const fit = o.circle ? { c: o.circle.c.slice(), r: o.circle.r, rms: NaN, manual: true } : consensusCircle(inf, height, o);
   if (!fit) return { height, circle: null };
   const [cx, cy] = fit.c, r = fit.r, D = 2 * r;
   const xs = polyCrossingsX(outline, cy);
@@ -344,7 +364,7 @@ export function measureOutline(outline, o = GLENOID_DEFAULTS) {
   return {
     height, width, widthY, yMin, yMax, xMin, xMax,
     area: Math.abs(polyArea(outline)),
-    circle: { c: [cx, cy], r, rms: fit.rms },
+    circle: { c: [cx, cy], r, rms: fit.rms, manual: !!fit.manual },
     D, defectWidth, widthAtCentre, xa, xp,
     boneLossWidthPct: (100 * defectWidth) / D,
     boneLossAreaPct: (100 * missing) / Math.max(1, inCircle),
@@ -360,13 +380,22 @@ export function measureOutline(outline, o = GLENOID_DEFAULTS) {
  */
 export function consensusCircle(pts, height, o = GLENOID_DEFAULTS) {
   if (pts.length < 20) return null;
-  const rMin = 0.27 * height, rMax = 0.44 * height, tolIn = o.inlierMm, tolOut = o.outsideMm;
+  // radius range from the glenoid height (height is kept by anterior bone loss): in normal glenoids the inferior
+  // circle diameter is 2r = 0.768 x height - 1.2 mm (R2 0.82, PMID 38302596), ~0.68-0.77 x height; allow 0.60-0.80
+  const rMin = Math.max(0.27 * height, (o.dhMin ?? 0.60) * height / 2), rMax = Math.min(0.44 * height, (o.dhMax ?? 0.80) * height / 2);
+  const tolIn = o.inlierMm, tolOut = o.outsideMm;
   let seed = 12345;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const [a0, a1] = o.intactArc || [0, 0];
+  const intact = (x, y, c) => { let th = Math.atan2(y - c[1], x - c[0]) * DEG; if (th < 0) th += 360; return th >= a0 && th <= a1; };
   const score = (c, r) => {
-    let inl = 0, out = 0;
-    for (const [x, y] of pts) { const e = Math.hypot(x - c[0], y - c[1]) - r; if (Math.abs(e) < tolIn) inl++; else if (e > tolOut) out++; }
-    return inl - o.outsidePenalty * out;
+    let inl = 0, out = 0, ins = 0;
+    for (const [x, y] of pts) {
+      const e = Math.hypot(x - c[0], y - c[1]) - r;
+      if (Math.abs(e) < tolIn) inl++; else if (e > tolOut) out++;
+      else if (e < -tolOut && o.insidePenalty && intact(x, y, c)) ins++;
+    }
+    return inl - o.outsidePenalty * out - (o.insidePenalty || 0) * ins;
   };
   let best = null, bestS = -Infinity;
   const n = pts.length;
@@ -383,11 +412,31 @@ export function consensusCircle(pts, height, o = GLENOID_DEFAULTS) {
   for (let round = 0; round < 4; round++) {
     const inl = pts.filter(([x, y]) => Math.abs(Math.hypot(x - fit.c[0], y - fit.c[1]) - fit.r) < Math.max(tolIn, 1.2 * (fit.rms || 0)));
     if (inl.length < 12) break;
-    const f2 = fitCircle2(inl);
-    if (!f2 || f2.r < rMin || f2.r > rMax) break;
+    let f2 = fitCircle2(inl);
+    if (f2 && (f2.r < rMin || f2.r > rMax)) f2 = fitCentre(inl, Math.max(rMin, Math.min(rMax, f2.r)), fit.c); // keep r in the plausible range
+    if (!f2) break;
     fit = f2;
   }
   return fit;
+}
+
+/** Least-squares centre for a fixed radius (Gauss-Newton). */
+function fitCentre(pts, r, c0) {
+  let [cx, cy] = c0;
+  for (let it = 0; it < 20; it++) {
+    let a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0;
+    for (const [x, y] of pts) {
+      const dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy) || 1e-9, e = d - r, jx = dx / d, jy = dy / d;
+      a11 += jx * jx; a12 += jx * jy; a22 += jy * jy; b1 -= jx * e; b2 -= jy * e;
+    }
+    const det = a11 * a22 - a12 * a12;
+    if (Math.abs(det) < 1e-12) break;
+    const sx = (a22 * b1 - a12 * b2) / det, sy = (a11 * b2 - a12 * b1) / det;
+    cx += sx; cy += sy;
+    if (Math.hypot(sx, sy) < 1e-4) break;
+  }
+  let ss = 0; for (const [x, y] of pts) ss += (Math.hypot(x - cx, y - cy) - r) ** 2;
+  return { c: [cx, cy], r, rms: Math.sqrt(ss / pts.length) };
 }
 
 function circle3(a, b, c) {
@@ -469,4 +518,66 @@ export function measureWithAxis(outline, o = GLENOID_DEFAULTS) {
     res = measureOutline(pts, o);
   }
   return { ...res, outline: pts };
+}
+
+/**
+ * 3D measures of the glenoid from its face point cloud (en-face coordinates: x anterior, y superior, z lateral):
+ *  - surface3dLossPct: missing share of the best-fit circle measured on the concave articular surface (each en-face
+ *    area element weighted by its true surface area on the cup sphere), cf. the anatomic concave surface area method
+ *    (PMID 34159213: 3D surface method 9.4% vs 2D best-fit circle 14.3% in the same shoulders).
+ *  - bssr: bony shoulder stability ratio (Moroder 2015; Wermers 2021): concavity depth d under the line joining the
+ *    two rim apexes in a section through the circle centre, with the humeral head radius r:
+ *    BSSR = tan(acos((r - d) / r)) (%). bssrAP: anterior-posterior section; bssrClock: by direction.
+ */
+export function glenoid3D(m, faceXYZ, rimXYZ, cup, headR) {
+  const out = {};
+  if (!m.circle || !faceXYZ || !faceXYZ.length) return out;
+  const [cx, cy] = m.circle.c, r = m.circle.r;
+  // 3D surface loss inside the circle
+  if (cup) {
+    const [ux, uy] = cup.c, Rc = cup.r, h = 0.25;
+    let tot = 0, miss = 0;
+    for (let y = cy - r; y <= cy + r; y += h) for (let x = cx - r; x <= cx + r; x += h) {
+      if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue;
+      const rho2 = (x - ux) ** 2 + (y - uy) ** 2;
+      const w = 1 / Math.sqrt(Math.max(0.05, 1 - rho2 / (Rc * Rc)));
+      tot += w;
+      if (x > cx && !inPoly(m.outline, x, y)) miss += w;
+    }
+    out.surface3dLossPct = (100 * miss) / Math.max(1e-9, tot);
+  }
+  // concavity sections
+  const rimAt = (phi) => {
+    // rim point whose direction from the circle centre is nearest phi
+    let best = null, bd = Infinity;
+    for (const p of rimXYZ) {
+      let d = Math.atan2(p[1] - cy, p[0] - cx) - phi;
+      d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  };
+  const section = (phi) => {
+    const ux = Math.cos(phi), uy = Math.sin(phi);
+    const a = rimAt(phi), b = rimAt(phi + Math.PI);
+    if (!a || !b) return null;
+    const sa = (a[0] - cx) * ux + (a[1] - cy) * uy, sb = (b[0] - cx) * ux + (b[1] - cy) * uy;
+    if (!(sa > 3 && sb < -3)) return null;
+    let depth = 0;
+    for (const p of faceXYZ) {
+      const dx = p[0] - cx, dy = p[1] - cy;
+      if (Math.abs(-dx * uy + dy * ux) > 0.9) continue; // within 0.9 mm of the section plane
+      const s = dx * ux + dy * uy;
+      if (s <= sb || s >= sa) continue;
+      const zl = b[2] + ((a[2] - b[2]) * (s - sb)) / (sa - sb); // rim-to-rim line
+      depth = Math.max(depth, zl - p[2]);
+    }
+    const k = Math.max(0, Math.min(0.999, (headR - depth) / headR));
+    return { depth, width: sa - sb, bssr: 100 * Math.tan(Math.acos(k)), rimA: a, rimB: b };
+  };
+  const ap = section(0);
+  if (ap) { out.bssrAP = ap.bssr; out.concavityDepthAP = ap.depth; }
+  out.bssrClock = [];
+  for (let deg = 0; deg < 180; deg += 15) { const sc = section((deg * Math.PI) / 180); out.bssrClock.push({ deg, bssr: sc ? sc.bssr : null, depth: sc ? sc.depth : null }); }
+  return out;
 }

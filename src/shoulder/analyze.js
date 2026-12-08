@@ -2,7 +2,9 @@
 import { findHeads, segmentShoulder, solidLabels, labelMesh, HUMERUS, SCAPULA } from './segment.js';
 import { analyzeGlenoid, compareGlenoids } from './glenoid.js';
 import { analyzeHumerus } from './humerus.js';
-import { buildKinematicModel, sweepER, calibrateErMax, poseMatrix, contactAt, hsDirections, hsCoverage, isEngaged } from './kinematics.js';
+import { buildKinematicModel } from './kinematics.js';
+import { computeTrack } from './track.js';
+import { analyzePosterior } from './posterior.js';
 import { K } from './constants.js';
 import { sub, dot, dist, unit, len } from './vec.js';
 
@@ -77,42 +79,12 @@ export function analyzeShoulder(volume, head, opts = {}) {
   let hu;
   try { hu = analyzeHumerus(seg, head); } finally { seg.grid.labels = rawLabels; }
   if (!hu.shaft.reliable) warnings.push('Little of the humeral shaft is in the scan: the shaft axis (and so the Hill-Sachs interval direction and the arm movements) is approximate.');
-  const g = gl;
-  const D = g.D, d = g.defectWidth;
-  const hs = hu.hs;
-  const GT = Number.isFinite(D) ? K.trackFactor * D - d : null;
-  const HSI = hs ? hs.hsiMm : null;
-  const track = {
-    GT, HSI, D, d,
-    status: !hs ? 'no-lesion' : HSI > GT ? 'off' : 'on',
-    dto: hs && Number.isFinite(GT) ? GT - HSI : null,
-  };
-  if (track.status === 'on' && track.dto < K.periTrackMm) track.peri = true;
+  let posterior = null;
+  try { posterior = analyzePosterior(seg, solid, gl, hu.head); } catch (e) { posterior = { reliable: false, notes: [`Scapular morphology could not be measured (${e.message}).`] }; }
   prog(0.6, 'Building the arm-movement model');
+  const hs = hu.hs;
   const kin = buildKinematicModel(gl, hu, { side, retroversionDeg: opts.retroversionDeg ?? K.retroversionDeg });
-  const erMax = hs ? calibrateErMax(kin, hs.hsiRow, GT) : null;
-  kin.erMax = Number.isFinite(erMax) ? Math.max(30, Math.min(150, erMax)) : 90;
-  kin.erCalibrated = Number.isFinite(erMax);
-  const sweep = hs ? sweepER(kin, hs, { alpha: 60 }) : null;
-  const hsDirs = hs ? hsDirections(kin) : [];
-  const keyFrames = [
-    { id: 'side', label: 'Arm by the side', alpha: 0, gamma: 0, eta: 0 },
-    { id: 'abd', label: '90° abduction', alpha: 60, gamma: 0, eta: 0 },
-  ];
-  if (sweep && sweep.onset !== null) keyFrames.push({ id: 'onset', label: `Engagement begins (ER ${Math.round(sweep.onset)}°)`, alpha: 60, gamma: sweep.onset, eta: 0, engaged: true });
-  keyFrames.push({ id: 'end', label: `End of track (ER ${Math.round(kin.erMax)}°)`, alpha: 60, gamma: kin.erMax, eta: 0 });
-  keyFrames.push({ id: 'ext', label: '+ 30° horizontal extension', alpha: 60, gamma: kin.erMax, eta: 30 });
-  for (const kf of keyFrames) {
-    const M = poseMatrix(kin, kf.alpha, kf.gamma, kf.eta);
-    const c = contactAt(kin, M);
-    kf.engagedLen = c.engagedLen; kf.maxDepth = c.maxDepth; kf.engaged = isEngaged(c, hs);
-    kf.hsCovered = hsCoverage(kin, M, hsDirs);
-  }
-  const sim = {
-    engagesWithinTrack: sweep ? sweep.onset !== null && sweep.onset <= kin.erMax + 0.5 : false,
-    onset: sweep ? sweep.onset : null, maxAt: sweep ? sweep.maxAt : null, maxLen: sweep ? sweep.maxLen : 0,
-    erMax: kin.erMax, erCalibrated: kin.erCalibrated,
-  };
+  const { track, sim, keyFrames } = computeTrack(gl, hs, kin);
   // meshes
   prog(0.7, 'Building surface models');
   const stride = opts.meshStride || (seg.grid.voxel < 0.55 ? 2 : 1);
@@ -140,7 +112,7 @@ export function analyzeShoulder(volume, head, opts = {}) {
     side, head: hu.head, voxel: seg.grid.voxel, threshold: seg.thr, fused: seg.fused,
     glenoid: glOut,
     humerus: { ...hu, grid: { nb: hu.grid.nb, nw: hu.grid.nw, betaStep: hu.grid.betaStep, omegaStep: hu.grid.omegaStep } },
-    track, sim, keyFrames, kin, fragments, meshes, warnings,
+    track, sim, keyFrames, kin, fragments, meshes, warnings, posterior,
   };
 }
 

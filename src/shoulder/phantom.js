@@ -91,7 +91,7 @@ export function shoulderModel(o) {
   const xCut = cR - o.defectMm;
   const tilt = Math.tan(o.defectTiltDeg * RAD);
   const cutLine = (y) => xCut + (y - cY) * tilt;
-  const defect2 = (x, y) => (o.defectMm > 0 ? cutLine(y) - x : -1e9); // >0 = kept side
+  const defect2 = (x, y) => (o.defectMm > 0 ? cutLine(y) - x : 1e9); // >0 = kept side (no defect: kept everywhere)
   const glenoid2 = (x, y) => Math.max(outline2(x, y), -defect2(x, y));
 
   // Hill-Sachs trough on the head (direction-based), arm-by-side frame

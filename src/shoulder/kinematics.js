@@ -98,7 +98,7 @@ export function hsCoverage(K, M, hsDirs) {
 export function hsDirections(K) {
   const H = K.hum, out = [];
   for (let bi = 0; bi < H.nb; bi++) for (let wi = 0; wi < H.nw; wi++) {
-    if (!K.hsMask[bi * H.nw + wi]) continue;
+    if (K.hsMask[bi * H.nw + wi] !== 1) continue;
     const beta = bi * H.betaStep * RAD, omega = (wi * H.omegaStep - 180) * RAD;
     out.push(unit(add(mul(H.up, Math.cos(beta)), add(mul(H.b1, Math.sin(beta) * Math.cos(omega)), mul(H.b2, Math.sin(beta) * Math.sin(omega))))));
   }

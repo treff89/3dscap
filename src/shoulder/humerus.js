@@ -10,14 +10,14 @@ import { HUMERUS } from './segment.js';
 import { sub, add, mul, dot, cross, len, unit, perpTo, pca3, DEG, RAD } from './vec.js';
 
 export const HUMERUS_DEFAULTS = {
-  betaStep: 1, omegaStep: 1, betaMax: 135,
+  betaStep: 1, omegaStep: 1, mapBetaMax: 100, // deviation map rows (beta 0..100)
   defectTolMm: 1.5, // minimum depth below the sphere for Hill-Sachs
   minHsAreaMm2: 25,
   // azimuth window (0 = lateral, 90 = posterior). Down to -15: a scan taken with the arm internally rotated turns a
   // posterolateral lesion towards lateral (real Hill-Sachs at -4..29 deg in the Zenodo 19077748 patients)
   omegaMin: -15, omegaMax: 165,
   minCapDepthMm: -99, // (cap position is too uncertain on real heads to require depth inside it)
-  minDepthMm: 2.5, betaMax: 78, // lesions are in the upper half of the head
+  minDepthMm: 2.5, betaMax: 78, // lesion centroid in the upper half of the head
   maxDepthPerRootArea: 0.5, // near the top of the head (beta < deepBetaMin)
   maxDepthPerRootAreaLow: 0.7, deepBetaMin: 35, // posterolateral head, where real (sometimes deep) impaction lesions lie
   definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
@@ -83,51 +83,76 @@ export function analyzeHumerus(seg, head, opts = {}) {
   // 2. humeral frame
   const sh = shaftAxis(seg, C);
   const s = sh.s, up = mul(s, -1);
-  let b2 = unit(perpTo([0, 1, 0], s)); // posterior (arm by side in the scanner)
+  let b2 = unit(perpTo([0, 1, 0], s)); // provisional posterior (scanner frame)
   // 3. deviation map on the (beta, omega) grid
-  const nb = Math.floor(o.betaMax / o.betaStep) + 1, nw = Math.round(360 / o.omegaStep);
-  const dev = new Float32Array(nb * nw).fill(NaN);
-  const rho = new Float32Array(nb * nw).fill(NaN);
-  // b1 (lateral) must point away from the articular surface; decide from a provisional cap direction
+  const nb = Math.floor(o.mapBetaMax / o.betaStep) + 1, nw = Math.round(360 / o.omegaStep);
   let b1 = unit(cross(b2, s)); // provisional
   const cIdx = g.toIdx(C);
   const dirOf = (beta, omega, B1 = b1) => {
     const sb = Math.sin(beta * RAD), cb = Math.cos(beta * RAD);
     return unit(add(mul(up, cb), add(mul(B1, sb * Math.cos(omega * RAD)), mul(b2, sb * Math.sin(omega * RAD)))));
   };
-  // provisional cap axis: mean of on-sphere directions on a coarse sampling
-  {
-    const acc = [0, 0, 0];
-    for (let q = 0; q < dirs.length / 3; q += 3) {
-      const d = [dirs[3 * q], dirs[3 * q + 1], dirs[3 * q + 2]];
-      const r = surfaceRadius(g, cIdx, d, R, T, 0.3);
-      if (Number.isFinite(r) && Math.abs(r - R) < 0.8) { acc[0] += d[0]; acc[1] += d[1]; acc[2] += d[2]; }
+  const computeMap = (step) => {
+    const dev = new Float32Array(nb * nw).fill(NaN);
+    for (let bi = 0; bi < nb; bi++) for (let wi = 0; wi < nw; wi += step) {
+      const r = surfaceRadius(g, cIdx, dirOf(bi * o.betaStep, wi * o.omegaStep - 180), R, T, o.stepMm);
+      dev[bi * nw + wi] = r - R;
+      for (let k = 1; k < step && wi + k < nw; k++) dev[bi * nw + wi + k] = r - R;
     }
-    const hp = perpTo(unit(acc), s);
-    if (dot(b1, hp) > 0) b1 = mul(b1, -1);
-    // keep (b1, b2) so that omega increases from lateral towards posterior
-  }
-  for (let bi = 0; bi < nb; bi++) for (let wi = 0; wi < nw; wi++) {
-    const beta = bi * o.betaStep, omega = wi * o.omegaStep - 180;
-    const d = dirOf(beta, omega);
-    const r = surfaceRadius(g, cIdx, d, R, T, o.stepMm);
-    rho[bi * nw + wi] = r;
-    dev[bi * nw + wi] = r - R;
-  }
-  // 3x3 median of the deviation map (noise at clinical voxel sizes); NaN-aware
-  const devS = new Float32Array(nb * nw).fill(NaN);
-  {
+    // 3x3 median of the deviation map (noise at clinical voxel sizes); NaN-aware
+    const devS = new Float32Array(nb * nw).fill(NaN);
     const buf = [];
     for (let bi = 0; bi < nb; bi++) for (let wi = 0; wi < nw; wi++) {
       buf.length = 0;
       for (let db = -1; db <= 1; db++) for (let dw = -1; dw <= 1; dw++) {
-        const b2 = bi + db; if (b2 < 0 || b2 >= nb) continue;
-        const v = dev[b2 * nw + ((wi + dw + nw) % nw)];
+        const bb = bi + db; if (bb < 0 || bb >= nb) continue;
+        const v = dev[bb * nw + ((wi + dw + nw) % nw)];
         if (Number.isFinite(v)) buf.push(v);
       }
       if (buf.length >= 5) { buf.sort((a, b) => a - b); devS[bi * nw + wi] = buf[buf.length >> 1]; }
     }
+    return { dev, devS };
+  };
+  // anatomical frame, independent of how the arm was rotated in the scanner: the greater tuberosity is the bone
+  // standing proud of the sphere below the top of the head; the articular surface faces the opposite way. b1 is then
+  // the anatomical lateral (opposite the articular centre), b2 posterior.
+  let tubAz = null, hAz = null;
+  {
+    const pm = computeMap(3).devS;
+    let cx = 0, cy = 0, wsum = 0;
+    for (let bi = Math.round(35 / o.betaStep); bi < nb && bi * o.betaStep <= 85; bi++) {
+      const sb = Math.sin(bi * o.betaStep * RAD);
+      for (let wi = 0; wi < nw; wi++) {
+        const v = pm[bi * nw + wi];
+        if (!(v > 1.5)) continue;
+        const om = (wi * o.omegaStep - 180) * RAD, wgt = Math.min(v, 8) * sb;
+        cx += Math.cos(om) * wgt; cy += Math.sin(om) * wgt; wsum += wgt;
+      }
+    }
+    if (wsum > 0 && Math.hypot(cx, cy) > 0.35 * wsum) tubAz = Math.atan2(cy, cx) * DEG;
+    // provisional articular azimuth: the on-sphere surface away from the tuberosity (or, without a clear tuberosity,
+    // the medial half in the scanner frame)
+    const refAz = tubAz === null ? 180 : tubAz + 180;
+    let ax = 0, ay = 0;
+    for (let bi = 5; bi < nb && bi * o.betaStep <= 100; bi++) {
+      const sb = Math.sin(bi * o.betaStep * RAD);
+      for (let wi = 0; wi < nw; wi++) {
+        if (!(Math.abs(pm[bi * nw + wi]) < 1.0)) continue;
+        const om = wi * o.omegaStep - 180;
+        if (Math.cos((om - refAz) * RAD) < 0.2) continue;
+        ax += Math.cos(om * RAD) * sb; ay += Math.sin(om * RAD) * sb;
+      }
+    }
+    hAz = ax || ay ? Math.atan2(ay, ax) * DEG : refAz;
+    // re-base the frame: b1 opposite the articular azimuth, b2 = posterior-ish perpendicular
+    const hdir = dirOf(90, hAz);
+    const nb1 = mul(hdir, -1);
+    let nb2 = unit(cross(s, nb1));
+    if (dot(nb2, b2) < 0) nb2 = mul(nb2, -1);
+    b1 = nb1; b2 = nb2;
   }
+  const { dev, devS } = computeMap(1);
+  const rho = dev.map((v) => v + R);
   const W = (omega) => ((Math.round((omega + 180) / o.omegaStep) % nw) + nw) % nw;
   const devAt = (beta, omega) => {
     const bi = Math.round(beta / o.betaStep);
@@ -163,6 +188,7 @@ export function analyzeHumerus(seg, head, opts = {}) {
   // centroid of the on-sphere surface on the medial side (away from the tuberosity); measured inclination on real
   // heads 49-53 degrees from the shaft (neck-shaft ~130); an iterative re-centring drifts onto the head's top
   let h = capCentre((d, om) => Math.cos(om * RAD) < -0.2) || dirOf(45, 180);
+  const scannerRotationDeg = hAz; // articular azimuth in the provisional scanner frame (180 = facing straight medially)
   // anatomical bounds on inclination (neck-shaft angle ~120-150 deg)
   {
     const bH = Math.acos(Math.max(-1, Math.min(1, dot(h, up)))) * DEG;
@@ -264,6 +290,12 @@ export function analyzeHumerus(seg, head, opts = {}) {
     // impaction craters are wide for their depth; deep narrow clefts are sulci at the head-neck junction
     && c.depth <= (c.beta >= o.deepBetaMin ? o.maxDepthPerRootAreaLow : o.maxDepthPerRootArea) * Math.sqrt(c.area))
     .sort((a, b) => b.vol - a.vol);
+  // reverse Hill-Sachs (McLaughlin) lesion of posterior dislocation: anteromedial articular surface, medial to the
+  // lesser tuberosity and the bicipital groove (anatomical omega -172..-115; the groove and the lesser tuberosity margin
+  // lie nearer -100 and must not count), on the articular cap
+  const rhsCands = comps.filter((c) => c.area >= o.minHsAreaMm2 && c.depth >= Math.max(o.minDepthMm, tau + 0.3) && c.omega > -172 && c.omega < -115
+    && c.beta > 25 && c.beta < 82 && c.noFloor < 0.3 && c.depth <= o.maxDepthPerRootAreaLow * Math.sqrt(c.area)).sort((a, b) => b.vol - a.vol);
+  const rhsComp = rhsCands[0] || null;
   const hsComp = hsCands[0] || null;
   const hsMask = new Uint8Array(nb * nw);
   let hs = null;
@@ -272,8 +304,18 @@ export function analyzeHumerus(seg, head, opts = {}) {
     hs = measureHS(hsComp, { C, R, dev, nb, nw, o, dirOf, toBO, articular, s, up, b1, b2 });
     hs.grade = hsComp.depth >= o.definiteDepthMm ? 'definite' : 'possible';
   }
+  let reverseHs = null;
+  if (rhsComp) {
+    for (const c of rhsComp.cells) if (!hsMask[c]) hsMask[c] = 2;
+    const capArea = 2 * Math.PI * R * R * (1 - Math.cos(capHalfAngle * RAD));
+    const pts = rhsComp.cells.map((c) => add(C, mul(dirOf(((c / nw) | 0) * o.betaStep, (c % nw) * o.omegaStep - 180), R)));
+    const cen = unit(sub(pts.reduce((a, p) => add(a, p), [0, 0, 0]).map((v) => v / pts.length), C));
+    reverseHs = { areaMm2: rhsComp.area, depthMm: rhsComp.depth, volumeMm3: rhsComp.vol, beta: rhsComp.beta, omega: rhsComp.omega,
+      articularPct: (100 * rhsComp.area) / capArea, centre: add(C, mul(cen, R)), grade: rhsComp.depth >= o.definiteDepthMm ? 'definite' : 'possible' };
+  }
   return {
-    head: { center: C, radius: R, rms: head.rms, inliers: head.inliers },
+    reverseHs,
+    head: { center: C, radius: R, rms: head.rms, inliers: head.inliers }, tuberosityAz: tubAz, scannerRotationDeg,
     shaft: sh, s, up, b1, b2, h, capHalfAngle, neckPlane: { n: hN, d: dPlane },
     grid: { nb, nw, betaStep: o.betaStep, omegaStep: o.omegaStep, dev, hsMask },
     hs, tau,

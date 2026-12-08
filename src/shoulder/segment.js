@@ -1,6 +1,6 @@
 // Shoulder segmentation on a working grid: humeral head(s) in the whole volume, then per shoulder the humerus and the
 // scapula as separate labelled bones, solid (marrow filled) for surface meshes.
-import { castEdges, fitSphere, fibDirs, getSampler, densityCandidates, mulberry32 } from './ctlib.js';
+import { castEdges, fitSphere, fibDirs, getSampler, densityCandidates, mulberry32, worldToIndex } from './ctlib.js';
 import { gaussianBlurInt16, solidify, fillEnclosed } from '../core/morph.js';
 import { labelComponents } from '../core/components.js';
 import { marchingCubes } from '../core/mcubes.js';
@@ -69,7 +69,7 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
     { thr: 150, fillHoles2D: true, minDt: 12, maxDt: maxR + 4 },
   ];
   for (const ps of passes) {
-    for (const c of densityCandidates(volume, ps.thr, null, { cellMm: 2.4, minDt: ps.minDt || 7, maxDt: ps.maxDt, fillHoles2D: ps.fillHoles2D, sepMm: 18, maxCand: 80, near: null, searchRadius: 0, accept, maxRejected: 4000 })) {
+    for (const c of densityCandidates(volume, ps.thr, null, { cellMm: 2.4, minDt: ps.minDt || 7, maxDt: ps.maxDt, fillHoles2D: ps.fillHoles2D, cellMean: true, sepMm: 18, maxCand: 80, near: null, searchRadius: 0, accept, maxRejected: 4000 })) {
       if (!cands.some((o) => dist(o.center, c.center) < 12)) cands.push(c);
     }
   }
@@ -89,22 +89,40 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
       if (exitT > 0) { pts[3 * n] = c.center[0] + dx * exitT; pts[3 * n + 1] = c.center[1] + dy * exitT; pts[3 * n + 2] = c.center[2] + dz * exitT; n++; }
     }
     const f = n >= 24 ? fitSphere(pts, n, { minR: minR - 3, maxR: maxR + 3, tol: 2.5, iters: 300, rng: qrng }) : null;
+    if (f) c.qc = f.c;
     return f ? f.nIn / nQ : 0;
   };
   for (const c of cands) c.q = quick(c);
   cands.sort((a, b) => b.q - a.q);
   if (cands.length > 24) cands.length = 24;
   const found = [];
+  const gsp = [volume.stepX, volume.stepY, volume.stepZ].map((v) => len(v));
   for (const cd of cands) {
     const okFit = (r) => r && r.radius >= minR && r.radius <= maxR && r.rms <= 1.2 && r.inlierFraction >= 0.12 && r.coverage >= 0.22;
-    let r = refineHead(S, cd.center, { minR, maxR, lo: 180, minContrast: 200 });
-    // osteoporotic heads: thin, faint cortex and fatty marrow — retry with a lower bone level
-    if (!okFit(r)) r = refineHead(S, cd.center, { minR, maxR, lo: 120, minContrast: 140 });
+    // start from the quick sphere's centre when it is inside the bone (a far better start than an off-centre deep cell
+    // near the top of a large head), else from the cell itself
+    const starts = cd.qc && dist(cd.qc, cd.center) < maxR ? [cd.qc, cd.center] : [cd.center];
+    let r = null;
+    for (const st of starts) {
+      r = refineHead(S, st, { minR, maxR, lo: 180, minContrast: 200 });
+      // osteoporotic heads: thin, faint cortex and fatty marrow — retry with a lower bone level
+      if (!okFit(r)) r = refineHead(S, st, { minR, maxR, lo: 120, minContrast: 140 });
+      if (okFit(r)) break;
+    }
     if (!okFit(r)) continue;
     if (found.some((o) => dist(o.center, r.center) < 10)) continue;
     r.score = r.nIn * (0.4 + r.coverage);
     // a fit pinned at the smallest allowed radius is usually the neck or a tuberosity just below the real head
     if (r.radius < minR + 0.6) r.score *= 0.6;
+    // a sphere hanging out of the scanned volume is a bone cut by the field of view (a vertebral body or rib at the
+    // edge of a dedicated shoulder CT); the humeral head of the scanned shoulder lies well inside
+    {
+      const ix = worldToIndex(volume, r.center);
+      let m = Infinity;
+      for (let a = 0; a < 3; a++) m = Math.min(m, ix[a] * gsp[a], (volume.dims[a] - 1 - ix[a]) * gsp[a]);
+      if (m < 0.75 * r.radius) r.score *= 0.35;
+    }
+    if (debug) (debug.log ||= []).push(`${cd.center.map((v) => v.toFixed(0))} -> R${r.radius.toFixed(1)} @${r.center.map((v) => v.toFixed(0))} sc${r.score.toFixed(0)}`);
     found.push(r);
   }
   // overlapping spheres: the humeral head is the largest sphere in its neighbourhood (neck, tuberosities and the
@@ -114,6 +132,13 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
     if (dist(a.center, b.center) < 0.9 * Math.max(a.radius, b.radius) && a.radius > b.radius + 2 && a.score > 0.45 * b.score) b.dropped = true;
   }
   for (let i = found.length - 1; i >= 0; i--) if (found[i].dropped) found.splice(i, 1);
+  // the spine: vertebral bodies give a vertical stack of similar spheres at one x/y; a humeral head is a single sphere
+  // (the neck and shaft below it are too thin). Matters in dedicated shoulder CTs too narrow for the midline test.
+  for (const f of found) {
+    const stack = found.filter((g) => g !== f && Math.hypot(g.center[0] - f.center[0], g.center[1] - f.center[1]) < 20 &&
+      Math.abs(g.center[2] - f.center[2]) > 18 && Math.abs(g.center[2] - f.center[2]) < 100 && g.radius > 0.75 * f.radius).length;
+    if (stack >= 2) f.score *= 0.3;
+  }
   if (debug) { debug.cands = cands; debug.found = found.slice(); }
   // anatomy: humeral heads lie well lateral of the body midline (vertebral bodies do not), and are the most superior
   // good spheres in the scan (femoral heads in a whole-body CT lie ~40 cm lower)

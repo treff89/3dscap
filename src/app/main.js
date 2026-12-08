@@ -4,6 +4,10 @@ import { ShoulderViewer } from './viewer.js';
 import { summary, flagsFor, isis, OUTCOMES, REFS, refLabel, MODEL } from '../evidence/model.js';
 import { K } from '../shoulder/constants.js';
 import { startMr } from './mr.js';
+import { measureOutline, glenoid3D } from '../shoulder/glenoid.js';
+import { computeTrack } from '../shoulder/track.js';
+import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
+import { LABRUM_EVIDENCE } from './labrum.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,9 +78,21 @@ function renderSeries(res) {
   });
   $('series-rejected').textContent = res.rejected.length ? `Skipped: ${res.rejected.slice(0, 4).map((r) => `${r.label} (${r.reason})`).join('; ')}${res.rejected.length > 4 ? '…' : ''}` : '';
   $('btn-mr').hidden = !res.series.some((s) => s.modality === 'MR');
+  // a study of another joint (seen in practice: a knee MRI dropped in by mistake)
+  const other = notShoulder(res.series);
+  if (other) $('series-rejected').textContent = `This looks like a ${other} study, not a shoulder — the measurements will not be meaningful. ` + $('series-rejected').textContent;
   $('series').hidden = false;
   // single obvious CT: go straight on
   if (cts.length === 1 && res.series.length === 1) analyzeSelected();
+}
+
+function notShoulder(series) {
+  const txt = series.map((s) => `${s.description || ''} ${s.bodyPart || ''}`).join(' ').toLowerCase();
+  if (/shoulder|schulter|epaule|glen|humer|scap/.test(txt)) return null;
+  const m = txt.match(/\b(knee|knie|genou|patell\w*|ptf|menisc\w*|acl|ankle|foot|hip|pelvis|wrist|hand|elbow|lumbar|l-?spine|c-?spine|brain|abdomen)\b/);
+  if (!m) return null;
+  const w = m[1].replace(/^(patell\w*|ptf|menisc\w*|acl|knie|genou)$/, 'knee').replace(/^(l-?spine|lumbar)$/, 'lumbar spine').replace(/^c-?spine$/, 'cervical spine');
+  return w;
 }
 
 function selectedIds() { return [...$('series-list').querySelectorAll('input:checked')].map((i) => i.value); }
@@ -113,9 +129,12 @@ function showResult(payload) {
   if (!Number.isFinite(patient.age)) patient.age = 25;
   patient.fromScan = { age: Number.isFinite(d.age), sex: !!d.sex };
   if (!viewer) {
-    viewer = new ShoulderViewer($('gl'), $('labels'), $('legend'), $('engage'));
+    viewer = new ShoulderViewer({ canvas: $('gl'), labels: $('labels'), legend: $('legend'), hud: $('hud') });
     viewer.onPoseDrag = (alpha, gamma, eta) => { stopPlay(); setPoseUI(alpha * 1.5, gamma, eta); };
+    viewer.onCircleEdit = (circle) => editCircle(circle);
+    viewer.onUserInteract = (kind) => { if (kind === 'arm') stopPlay(); };
   }
+  for (const sh of payload.shoulders) if (sh.glenoid && sh.glenoid.circle) sh.glenoid.autoCircle = { c: sh.glenoid.circle.c.slice(), r: sh.glenoid.circle.r };
   const sel = $('sel-shoulder');
   sel.innerHTML = '';
   current = payload.pair ? payload.pair.injured : 0;
@@ -135,19 +154,60 @@ function display(i) {
   current = i;
   const s = result.shoulders[i];
   const pair = result.pair ? { comparison: result.pair.comparison, isInjured: i === result.pair.injured } : null;
+  stopPlay();
   viewer.setShoulder(s, pair);
+  viewer.setTrackInfo(trackInfo());
   buildKeyframes(s);
   renderPanel();
   const v = document.querySelector('.vbtn.on').dataset.view;
   setView(v);
+  // the glenoid track simulation runs by itself on opening: abduction, external rotation to the end of the track,
+  // horizontal extension and back, with the on/off-track read-out live
+  if (v === 'track' && !display.played) { display.played = true; setTimeout(() => { if (document.querySelector('.vbtn.on').dataset.view === 'track') startPlay(); }, 600); }
+}
+
+/** Track numbers for the read-outs (true track against the other side when both shoulders were scanned). */
+function trackInfo() {
+  const s = result.shoulders[current];
+  const im = imagingInputs();
+  const hs = s.humerus.hs;
+  const GT = im.GT;
+  const status = !hs ? 'none' : hs.hsiMm > GT ? 'off' : GT - hs.hsiMm < K.periTrackMm ? 'peri' : 'on';
+  return { status, GT, HSI: hs ? hs.hsiMm : null, dtd: hs ? GT - hs.hsiMm : null };
+}
+
+/** The surgeon moved or resized the best-fit circle: re-measure and recompute everything downstream, live. */
+function editCircle(circle) {
+  const s = result.shoulders[current];
+  const g0 = s.glenoid;
+  const m = measureOutline(g0.outline, { circle });
+  if (!m.circle) return;
+  const m3 = glenoid3D({ ...m, outline: g0.outline }, g0.faceXYZ, g0.rimXYZ, g0.cupXYZ, g0.headRadius);
+  s.glenoid = { ...g0, ...m, ...m3 };
+  const t = computeTrack(s.glenoid, s.humerus.hs, s.kin);
+  s.track = t.track; s.sim = t.sim; s.keyFrames = t.keyFrames;
+  if (result.pair && result.pair.injured === current && result.pair.comparison) {
+    const cmp = result.pair.comparison;
+    cmp.trueDefectWidth = Math.max(0, cmp.contralateralD - s.glenoid.widthAtCentre);
+    cmp.trueWidthLossPct = (100 * cmp.trueDefectWidth) / cmp.contralateralD;
+    cmp.trueGT = K.trackFactor * cmp.contralateralD - cmp.trueDefectWidth;
+  }
+  viewer.updateGlenoid(s);
+  viewer.setTrackInfo(trackInfo());
+  $('btn-circle-reset').hidden = !s.glenoid.circle.manual;
+  cancelAnimationFrame(editCircle.raf);
+  editCircle.raf = requestAnimationFrame(() => { buildKeyframes(s); renderPanel(); });
 }
 
 function setView(v) {
   document.querySelectorAll('.vbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
-  $('track-ui').hidden = v !== 'track';
-  if (v !== 'track') stopPlay();
+  $('track-ui').hidden = v !== 'track' && v !== 'free';
+  $('enface-ui').hidden = v !== 'enface';
+  const s = result && result.shoulders[current];
+  $('btn-circle-reset').hidden = !(s && s.glenoid.circle && s.glenoid.circle.manual);
+  if (v !== 'track' && v !== 'free') stopPlay();
   viewer.setView(v, true);
-  if (v === 'track') { const p = viewer.pose; setPoseUI(p.alpha * 1.5, p.gamma, p.eta); }
+  if (v === 'track' || v === 'free') { const p = viewer.pose; setPoseUI(p.alpha * 1.5, p.gamma, p.eta); }
 }
 
 // ───────────── tracking controls ─────────────
@@ -243,7 +303,9 @@ function renderPanel() {
   html += `<div class="card"><h3>Glenoid (en face, humerus removed)</h3><div class="m-list">
     ${m('Bone loss — width (d / D)', `${f1(g.boneLossWidthPct)}%`, blCls(g.boneLossWidthPct), 'Sugaya/Huysmans: defect width on the horizontal diameter of the best-fit circle')}
     ${m('Bone loss — area', `${f1(g.boneLossAreaPct)}%`, blCls(g.boneLossAreaPct), 'share of the best-fit circle not covered by bone (anterior half)')}
-    ${m('Best-fit circle diameter D', `${f1(g.D)} mm`, '', `circle fit residual ${f1(g.circle && g.circle.rms, 2)} mm`)}
+    ${m('3D surface loss', `${f1(g.surface3dLossPct)}%`, blCls(g.surface3dLossPct), 'missing share of the circle measured on the curved articular surface (3D), not its flat projection — the 2D circle methods read higher (9.4% vs 14.3% in the same shoulders, PMID 34159213)')}
+    ${m('Bony shoulder stability ratio (AP)', `${f1(g.bssrAP)}%`, Number.isFinite(g.bssrAP) && g.bssrAP < 29.3 ? 'warn' : '', `3D concavity: depth ${f1(g.concavityDepthAP)} mm under the rim-to-rim line, head radius ${f1(s.head.radius)} mm. Healthy 31 ± 7.5% (Moroder 2015); below 29.3% predicted failure of arthroscopic Bankart repair (AUC 0.84, PMID 37853648)`)}
+    ${m('Best-fit circle diameter D', `${f1(g.D)} mm`, Number.isFinite(g.D / g.height) && g.D / g.height > 0.84 ? 'warn' : '', `${g.circle && g.circle.manual ? '<b>set by hand</b> · ' : ''}D / height ${f1(g.D / g.height, 2)} (normal glenoids ≈ 0.68–0.77: 2r = 0.768 × height − 1.2 mm, PMID 38302596)${g.circle && !g.circle.manual ? ` · fit residual ${f1(g.circle.rms, 2)} mm` : ''}. Drag the circle in the en-face view to adjust it.`)}
     ${m('Defect width d', `${f1(g.defectWidth)} mm`)}
     ${m('Glenoid height', `${f1(g.height)} mm`)}
     ${m('Width at the circle centre', `${f1(g.widthAtCentre)} mm`)}
@@ -286,6 +348,7 @@ function renderPanel() {
   </div>
   ${hs && sim.engagesWithinTrack && status !== 'off' ? `<p class="warnings">The formula calls this lesion on-track, but in 3D part of the anterior rim reaches the lesion before the end of the track (the lesion is oblique to the track). Treat it as near-track.</p>` : ''}
   ${hs && !sim.engagesWithinTrack && status === 'off' ? `<p class="note">Off-track by the formula; in the simulation the rim reaches the lesion only beyond the calibrated end of the track.</p>` : ''}<p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div>`;
+  html += posteriorCard(s);
   html += outcomesCard(im);
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
   if (warns.length) html += `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`;
@@ -293,6 +356,27 @@ function renderPanel() {
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+}
+
+function posteriorCard(s) {
+  const pm = s.posterior;
+  if (!pm) return '';
+  if (!pm.frame) return `<div class="card"><h3>Posterior instability morphology</h3><p class="note">${esc((pm.notes || []).join(' ') || 'Not measured.')}</p></div>`;
+  const rows = ['version', 'inclination', 'pah', 'pac', 'sat', 'csa', 'ghsi', 'shsi', 'pgbl'];
+  const flagged = (pm.flags || []).filter((k) => rows.includes(k));
+  const core = flagged.filter((k) => ['version', 'pah', 'pac', 'shsi', 'pgbl'].includes(k));
+  let html = `<div class="card"><h3>Posterior instability morphology <span class="faint small">(Gerber / Balgrist 3D)</span></h3>`;
+  html += `<p class="${core.length >= 2 ? 'warnings' : 'note'}">${core.length >= 2 ? `<b>${core.length} of the key posterior-instability markers are outside the normal range</b> (${core.map((k) => POSTERIOR_NORMS[k].label.replace(/ \(.*\)/, '')).join(', ')}): a scapular morphology that predisposes to posterior instability.` : flagged.length ? `${flagged.length} measure${flagged.length > 1 ? 's' : ''} outside the normal range (${flagged.map((k) => POSTERIOR_NORMS[k].label.replace(/ \(.*\)/, '')).join(', ')}).` : 'All measures within the published normal ranges.'} Open the <b>Posterior instability</b> view to see the scapular axis and acromion.</p><div class="m-list">`;
+  for (const k of rows) {
+    const nm = POSTERIOR_NORMS[k], v = pm[k];
+    if (!Number.isFinite(v)) continue;
+    const bad = nm.abnormal(v);
+    html += m(nm.label, `${f1(v)}${nm.unit === '%' ? '%' : nm.unit === '°' ? '°' : ' mm'}`, bad ? 'bad' : 'ok', `normal ${nm.normal[0]} ± ${nm.normal[1]}${nm.unit === 'mm' ? ' mm' : nm.unit}; posterior instability ≈ ${nm.instab}${nm.unit === 'mm' ? ' mm' : nm.unit}${bad ? ` — <b>${esc(nm.abnormalText)}</b>` : ''}. ${esc(nm.note)} <span class="faint">PMID ${nm.pmid}</span>`);
+  }
+  const rh = s.humerus.reverseHs;
+  html += m('Reverse Hill-Sachs (anteromedial head)', rh ? `${f1(rh.articularPct, 0)}% of the articular surface` : 'none found', rh ? (rh.articularPct >= 20 ? 'bad' : 'warn') : 'ok', rh ? `${rh.grade === 'possible' ? 'possible · ' : ''}${f1(rh.areaMm2, 0)} mm², depth ${f1(rh.depthMm)} mm. McLaughlin lesion of posterior dislocation; treatment is usually guided by its share of the articular surface (&lt; 20%, 20–40%, &gt; 40%).` : 'no depression of the anteromedial articular surface below the head sphere');
+  html += `</div><p class="note">3D-CT definitions of Beeler et al. 2021 (scapular frame from the inferior-glenoid circle; here the scapular axis is the blade's centre line at the level of the glenoid centre because shoulder CTs rarely include the medial border, so angles may differ by a few degrees from the published method). ${esc((pm.notes || []).join(' '))}</p></div>`;
+  return html;
 }
 
 /** CSP forbids inline style attributes; styles are applied through the CSSOM instead. */
@@ -351,7 +435,8 @@ function outcomesCard(im) {
   if (flags.length) html += `<div class="warnings">${flags.map((f) => `<p>• <b>${esc(f.procedure)}</b>: ${esc(f.text)}</p>`).join('')}</div>`;
   const is = isis(p);
   html += `<p class="note">ISIS ${is.score}/10 (${is.parts.join(', ') || 'no points'}) — cross-check only (Balg &amp; Boileau 2007). Published track-based algorithm (Di Giacomo 2014): on-track &lt;25% loss → Bankart; off-track &lt;25% → Bankart + remplissage; ≥25% → Latarjet.</p>
-    <p class="note">80% intervals by Monte Carlo over the published ranges. Odds ratios are taken from the literature and multiplied as if independent: a transparent calculator, <b>not a validated prediction model</b> (the one patient-level model of Bankart recurrence reached an AUC of only 0.54–0.57). Tier D = extrapolated.</p>`;
+    <p class="note">80% intervals by Monte Carlo over the published ranges. Odds ratios are taken from the literature and multiplied as if independent: a transparent calculator, <b>not a validated prediction model</b> (the one patient-level model of Bankart recurrence reached an AUC of only 0.54–0.57). Tier D = extrapolated.</p>
+    <p class="note">Longer follow-up tempers the near-track idea: about 10 years after isolated arthroscopic Bankart repair in on-track shoulders (&lt; 20% loss), distance to dislocation was not associated with recurrence, though each 1% of glenoid bone loss raised the odds of revision by about 19% (PMID 41948442); in non-contact athletes, peripheral- and central-track lesions redislocated alike at ≥ 8 years (15% vs 13%, PMID 41393804). A low bony shoulder stability ratio (&lt; 29.3%) predicted Bankart failure (AUC 0.84, PMID 37853648) — shown in the glenoid card, not added to the estimate.</p>`;
   // outcome table
   html += `<h3>Return to sport, complications and function</h3>${outcomeTable(p)}`;
   html += `<details class="refs"><summary>Sources (${Object.keys(REFS).length})</summary><ul>${Object.entries(REFS).slice(0, 400).map(([id, r]) => `<li>${esc(r.first)} ${esc(r.year)}. ${esc(r.title || '')} <i>${esc(r.journal || '')}</i>${r.pmid ? ` PMID ${esc(r.pmid)}` : ''}</li>`).join('')}</ul></details>`;
@@ -411,11 +496,50 @@ function showMrResult(r) {
   const im = { gbl: r.glenoid.boneLossWidthPct, dtd: hs ? GT - r.hsi : GT, hsPresent: !!hs, GT, hsLarge: false, trueLoss: false };
   if (Number.isFinite(r.age)) patient.age = r.age; else if (!Number.isFinite(patient.age)) patient.age = 25;
   if (r.sex) patient.sex = r.sex === 'F' ? 'female' : 'male';
-  $('mr-panel').innerHTML = html + outcomesCard(im);
+  const lab = r.labrum;
+  const labHtml = () => labrumCard(lab);
+  $('mr-panel').innerHTML = html + labHtml() + outcomesCard(im);
   applyStyles($('mr-panel'));
-  const rewire = () => { wireOutcomeForm(); };
+  const rewire = () => { wireOutcomeForm(); wireLabrum(lab, () => renderPanel()); };
   rewire();
-  renderPanel = () => { $('mr-panel').innerHTML = html + outcomesCard(im); applyStyles($('mr-panel')); rewire(); }; // eslint-disable-line no-func-assign
+  renderPanel = () => { $('mr-panel').innerHTML = html + labHtml() + outcomesCard(im); applyStyles($('mr-panel')); rewire(); }; // eslint-disable-line no-func-assign
+}
+
+// ───────────── MRI labrum (trial) ─────────────
+const LAB_STATES = [['', '—'], ['ok', 'intact'], ['tear', 'torn / detached'], ['var', 'normal variant'], ['ns', 'not assessable']];
+function labrumCard(lab) {
+  if (!lab) return `<div class="card"><h3>Labrum <span class="tier D">trial</span></h3><p class="note">The labrum is read from the study's other MRI series (axial, coronal); this study has only one usable series. Plain CT cannot show the labrum; CT arthrography can (sensitivity 89–97%).</p></div>`;
+  const marks = lab.marks || (lab.marks = {});
+  const torn = lab.cells.filter((c) => marks[c.hour] === 'tear').map((c) => c.hour);
+  const hint = lab.cells.filter((c) => c.flag).map((c) => c.hour);
+  let html = `<div class="card"><h3>Labrum, clock face <span class="tier D">trial</span></h3>
+    <p class="note">For each position on the rim you marked (12 = superior, 3 = anterior, both sides), the native slice of the series cut most nearly along that radius, centred on the rim (cross). Click a picture to enlarge it, and record what you see. <b>fluid?</b> marks positions where fluid-bright signal fills the expected labral zone — a screening hint only, not validated.</p>
+    <div class="labgrid">`;
+  for (const c of lab.cells) {
+    html += `<figure class="labcell${c.flag ? ' hint' : ''}${marks[c.hour] === 'tear' ? ' torn' : ''}" data-hour="${c.hour}"><canvas width="${c.W}" height="${c.H}" data-hour="${c.hour}"></canvas>
+      <figcaption><b>${c.hour} o'clock</b>${c.flag ? ' <span class="fluid">fluid?</span>' : ''}${c.variantZone ? ' <span class="faint">variant zone</span>' : ''}<br><span class="faint">${esc(c.series || '')} · slice ${c.slice}</span>
+      <select data-hour="${c.hour}">${LAB_STATES.map(([v, t]) => `<option value="${v}"${(marks[c.hour] || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></figcaption></figure>`;
+  }
+  html += `</div><p class="${torn.length ? 'warnings' : 'note'}">${torn.length ? `Your reading: labral tear at ${clockSpan(torn)} o'clock.` : 'No positions marked as torn yet.'}${hint.length ? ` Automatic fluid hint at ${clockSpan(hint)} o'clock.` : ''}</p>
+    <details class="refs"><summary>Evidence</summary><ul>${LABRUM_EVIDENCE.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details></div>`;
+  return html;
+}
+function clockSpan(hours) { return hours.slice().sort((a, b) => a - b).join(', '); }
+function wireLabrum(lab, rerender) {
+  if (!lab) return;
+  for (const cv of document.querySelectorAll('.labcell canvas')) {
+    const c = lab.cells.find((x) => x.hour === +cv.dataset.hour);
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(c.W, c.H);
+    for (let q = 0; q < c.W * c.H; q++) { const v = c.img[q]; im.data[4 * q] = v; im.data[4 * q + 1] = v; im.data[4 * q + 2] = v; im.data[4 * q + 3] = 255; }
+    ctx.putImageData(im, 0, 0);
+    const m = c.W / 2, L = c.W * 0.06;
+    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(1, c.W / 120);
+    ctx.beginPath(); ctx.moveTo(m - L, m); ctx.lineTo(m + L, m); ctx.moveTo(m, m - L); ctx.lineTo(m, m + L); ctx.stroke();
+    // arrow towards the joint
+    ctx.strokeStyle = '#7fe0f5'; ctx.beginPath(); ctx.moveTo(m, m); ctx.lineTo(m + c.joint[0] * L * 2.5, m + c.joint[1] * L * 2.5); ctx.stroke();
+    cv.onclick = () => cv.parentElement.classList.toggle('big');
+  }
+  for (const sel of document.querySelectorAll('.labcell select')) sel.onchange = () => { lab.marks[+sel.dataset.hour] = sel.value; rerender(); };
 }
 
 // ───────────── wiring ─────────────
@@ -436,7 +560,8 @@ function init() {
   $('btn-mr').onclick = () => {
     // the en-face glenoid is read on a sagittal (oblique) slice; bone edges are clearest without fat suppression
     const mrs = scanResult.series.filter((s) => s.modality === 'MR');
-    const rank = (s) => (s.plane === 'sagittal' ? 0 : 10) + (/(^|[_\s-])(fs|fat|stir|spair|tirm)/i.test(s.label || '') ? 1 : 0);
+    // scapular-plane 'sagittal' obliques can be > 45 deg from true sagittal (then classed coronal): trust the description too
+    const rank = (s) => (s.plane === 'sagittal' || /sag/i.test(s.description || s.label || '') ? 0 : 10) + (/(^|[_\s-])(fs|fat|stir|spair|tirm)/i.test(s.label || '') ? 1 : 0) + (/medial/i.test(s.description || '') ? 2 : 0);
     const picked = selectedIds().find((i) => mrs.some((s) => s.id === i));
     const id = picked || (mrs.slice().sort((a, b) => rank(a) - rank(b))[0] || {}).id;
     if (!id) return;
@@ -449,6 +574,7 @@ function init() {
   for (const id of ['s-elev', 's-er', 's-ext']) $(id).addEventListener('input', () => { stopPlay(); sliderPose(); });
   $('btn-play').onclick = () => (play ? stopPlay() : startPlay());
   $('btn-eye').onclick = () => { const on = !viewer.eye; viewer.setEye(on); $('btn-eye').classList.toggle('primary', on); };
+  $('btn-circle-reset').onclick = () => { const s = result.shoulders[current]; if (s.glenoid.autoCircle) { editCircle(s.glenoid.autoCircle); s.glenoid.circle.manual = false; viewer.updateGlenoid(s); $('btn-circle-reset').hidden = true; renderPanel(); } };
   // test hook (read-only): the headless test reads measurements from here
   window.__3dscap = { get result() { return result; }, get viewer() { return viewer; } };
 }

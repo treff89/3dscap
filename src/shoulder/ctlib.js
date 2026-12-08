@@ -602,7 +602,20 @@ function densityCandidates(volume, thr, region, o) {
     const base = (lo[0]) + nx * ((lo[1] + cj * st[1]) + ny * (lo[2] + ck * st[2]));
     let q = (cj + cy * ck) * cx;
     for (let ci = 0; ci < cx; ci++, q++) {
-      if (data[base + ci * st[0]] > thr) { f[q] = 1e10; any++; }
+      let v;
+      if (o.cellMean) {
+        // mean over the cell (up to 3 samples per axis): sharp bone-kernel CTs have marrow noise of +-100 HU, so a
+        // single voxel per cell punches holes in the marrow and the distance transform never gets deep
+        const i0 = lo[0] + ci * st[0], j0 = lo[1] + cj * st[1], k0 = lo[2] + ck * st[2];
+        const ss = [0, 1, 2].map((a) => Math.max(1, Math.round(st[a] / 3)));
+        let sum = 0, cnt = 0;
+        for (let k = k0; k < Math.min(nz, k0 + st[2]); k += ss[2]) for (let j = j0; j < Math.min(ny, j0 + st[1]); j += ss[1]) {
+          const rb = nx * (j + ny * k);
+          for (let i = i0; i < Math.min(nx, i0 + st[0]); i += ss[0]) { sum += data[rb + i]; cnt++; }
+        }
+        v = sum / cnt;
+      } else v = data[base + ci * st[0]];
+      if (v > thr) { f[q] = 1e10; any++; }
     }
   }
   if (!any) return [];

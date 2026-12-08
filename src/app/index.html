@@ -74,10 +74,11 @@
   <section id="results" class="results" hidden>
     <div class="stage">
       <div class="views" role="tablist">
-        <button class="vbtn on" data-view="enface">En face glenoid</button>
+        <button class="vbtn on" data-view="track">Glenoid track</button>
+        <button class="vbtn" data-view="enface">En face glenoid</button>
         <button class="vbtn" data-view="hs">Hill-Sachs</button>
-        <button class="vbtn" data-view="track">Tracking</button>
         <button class="vbtn" data-view="free">3D</button>
+        <button class="vbtn" data-view="posterior">Posterior instability</button>
         <span class="spacer"></span>
         <select id="sel-shoulder" hidden></select>
       </div>
@@ -85,7 +86,9 @@
         <canvas id="gl"></canvas>
         <div id="labels" class="labels"></div>
         <div id="legend" class="legend"></div>
-        <div id="engage" class="engage" hidden></div>
+        <div id="hud" class="hud" hidden></div>
+        <div id="enface-ui" class="enface-ui" hidden><span>Drag the circle's centre or edge to adjust it</span><button id="btn-circle-reset" class="btn small" hidden>Reset to automatic circle</button></div>
+        <p class="mouse-help">Left-drag: turn · right-drag: pan · wheel: zoom · double-click: re-centre</p>
       </div>
       <div id="track-ui" class="track-ui" hidden>
         <div class="row gap wrap">
@@ -98,7 +101,7 @@
           <label>External rotation <input id="s-er" type="range" min="-60" max="150" step="1" value="0"> <output id="o-er">0°</output></label>
           <label>Horizontal extension <input id="s-ext" type="range" min="-20" max="45" step="1" value="0"> <output id="o-ext">0°</output></label>
         </div>
-        <p class="muted small">Drag the humerus to move the arm (sideways = rotation, up/down = elevation); drag elsewhere to turn the view, scroll to zoom.</p>
+        <p class="muted small">Drag the humerus to move the arm: the point you grab follows the mouse. Drag elsewhere to turn the view.</p>
       </div>
     </div>
     <aside class="panel" id="panel"></aside>

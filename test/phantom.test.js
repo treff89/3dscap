@@ -32,3 +32,19 @@ test('outcome model reproduces the reference patient', () => {
   const offR = summary('ABR+R', { age: 25, gbl: 15, dtd: -3, episodes: 4 });
   assert.ok(offR.point < off.point);
 });
+
+test('phantom with no defect has an intact glenoid outline (defectMm 0)', () => {
+  const m = shoulderModel({ ...PHANTOM_DEFAULTS, defectMm: 0 });
+  const t = outlineTruth(m.glenoid2);
+  assert.ok(t.height > 30, `height ${t.height}`);
+  assert.ok(t.boneLossWidthPct < 2, `loss ${t.boneLossWidthPct}`);
+});
+
+test('a hand-set circle is honoured and flagged manual', () => {
+  const o = [];
+  for (let b = 0; b < 720; b++) { const t = (b / 720) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t); o.push(s < 0 ? [13 * c, 13 * s] : [13 * c * (1 - 0.35 * s), 24 * s]); }
+  const m = measureOutline(o, { circle: { c: [0, 0], r: 14 } });
+  assert.equal(m.circle.manual, true);
+  assert.ok(Math.abs(m.D - 28) < 1e-6);
+  assert.ok(m.defectWidth > 0.5, `a larger circle reads loss: d ${m.defectWidth}`);
+});

@@ -2,6 +2,7 @@
 // the en-face (sagittal) slice and, optionally, the Hill-Sachs interval; the same best-fit-circle measurements and
 // glenoid-track arithmetic as for CT are then applied.
 import { measureWithAxis } from '../shoulder/glenoid.js';
+import { glenoidFrame, radialLabrum } from './labrum.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,7 +22,8 @@ export function startMr(vol, { onDone }) {
     const L = Math.hypot(...n) || 1;
     return n.map((v) => v / L);
   })();
-  const sagittal = Math.abs(sliceNormal[0]) > 0.7;
+  const sagittal = Math.abs(sliceNormal[0]) > 0.5 || /sag/i.test(vol.info.label || '');
+  vol.label = vol.info.label;
   const help = () => {
     $('mr-step').textContent = step === 'rim' ? 'Step 1 · glenoid rim (en face)' : 'Step 2 · Hill-Sachs interval (optional)';
     $('mr-help').textContent = step === 'rim'
@@ -94,7 +96,16 @@ export function startMr(vol, { onDone }) {
       const a = world(hsPts[0].i, hsPts[0].j, hsPts[0].k), b = world(hsPts[1].i, hsPts[1].j, hsPts[1].k);
       hsi = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     }
-    onDone({ glenoid: g, hsi, age: vol.info.age != null ? Number(vol.info.age) : null, sex: vol.info.sex });
+    // labrum (trial): native slices of the other series through each clock position on the marked rim
+    let labrum = null;
+    try {
+      const vols = [vol, ...(vol.others || [])];
+      if (vols.length > 1) {
+        const frame = glenoidFrame(rim.map((p) => world(p.i, p.j, p.k)), vol);
+        labrum = { frame: { side: frame.side }, cells: radialLabrum(vols, frame) };
+      }
+    } catch (e) { console.warn('labrum', e); }
+    onDone({ glenoid: g, hsi, labrum, age: vol.info.age != null ? Number(vol.info.age) : null, sex: vol.info.sex });
   };
   new ResizeObserver(() => { view = fit(); draw(); }).observe(canvas.parentElement);
   help(); draw();
