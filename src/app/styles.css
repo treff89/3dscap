@@ -119,7 +119,10 @@ body.app main { height: 100vh; }
 .panel[data-tab="enface"] section[data-for]:not([data-for~="enface"]),
 .panel[data-tab="hs"] section[data-for]:not([data-for~="hs"]),
 .panel[data-tab="free"] section[data-for]:not([data-for~="free"]),
-.panel[data-tab="posterior"] section[data-for]:not([data-for~="posterior"]) { display: none; }
+.panel[data-tab="posterior"] section[data-for]:not([data-for~="posterior"]),
+.panel[data-tab="scope"] section[data-for]:not([data-for~="scope"]) { display: none; }
+.scope-ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.scope-ctl label { display: flex; align-items: center; gap: 8px; }
 .panel section { display: grid; gap: 12px; }
 .summary { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; display: grid; gap: 5px; }
 .summary h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
@@ -181,3 +184,10 @@ details.terms summary, details.refs summary { cursor: pointer; color: var(--blue
   .viewer { min-height: 58vh; }
   .sliders { grid-template-columns: 1fr; }
 }
+
+/* simulated arthroscopy: circular field with an orientation notch, vignette towards the edge */
+.scope-mask { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle closest-side, transparent 0, transparent 70%, rgba(0,0,0,.45) 88%, #000 92%, #000 100%); }
+.scope-mask::after { content: ""; position: absolute; left: 50%; top: 4%; transform: translate(-50%, 0); border: 7px solid transparent; border-top: 10px solid #d9d9d9; }
+.viewer.scope .mouse-help { display: none; }
+.viewer.scope { background: #000; }
+.sliders label.chk { display: flex; align-items: center; gap: 6px; }

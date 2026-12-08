@@ -8,6 +8,7 @@ import { measureOutline, glenoid3D } from '../shoulder/glenoid.js';
 import { computeTrack } from '../shoulder/track.js';
 import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
 import { LABRUM_EVIDENCE } from './labrum.js';
+import { SCOPE_EVIDENCE } from './scope.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,6 +131,7 @@ function showResult(payload) {
   patient.fromScan = { age: Number.isFinite(d.age), sex: !!d.sex };
   if (!viewer) {
     viewer = new ShoulderViewer({ canvas: $('gl'), labels: $('labels'), legend: $('legend'), hud: $('hud') });
+    viewer.onScope = onScope;
     viewer.onPoseDrag = (alpha, gamma, eta) => { stopPlay(); setPoseUI(alpha * 1.5, gamma, eta); };
     viewer.onCircleEdit = (circle) => editCircle(circle);
     viewer.onUserInteract = (kind) => { if (kind === 'arm') stopPlay(); };
@@ -204,6 +206,9 @@ function setView(v) {
   $('panel').dataset.tab = v;
   $('track-ui').hidden = v !== 'track' && v !== 'free';
   $('enface-ui').hidden = v !== 'enface';
+  $('scope-ui').hidden = v !== 'scope';
+  $('scope-mask').hidden = v !== 'scope';
+  $('viewer').classList.toggle('scope', v === 'scope');
   const s = result && result.shoulders[current];
   $('btn-circle-reset').hidden = !(s && s.glenoid.circle && s.glenoid.circle.manual);
   if (v !== 'track' && v !== 'free') stopPlay();
@@ -353,12 +358,35 @@ function renderPanel() {
   ${hs && !sim.engagesWithinTrack && status === 'off' ? `<p class="note">Off-track by the formula; in the simulation the rim reaches the lesion only beyond the calibrated end of the track.</p>` : ''}<p class="note">The animation (Tracking view) turns the humerus about its head centre; "end of the track" is the rotation at which the anterior rim sits one glenoid track from the cuff footprint, so the simulation agrees with the formula by construction — what it adds is where and in which position the rim meets the lesion.</p></div></section>`;
   html += sec('posterior free', posteriorCard(s));
   html += sec('track enface hs free', outcomesCard(im));
+  html += sec('scope', scopeCard());
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
   if (warns.length) html += sec('track enface hs free posterior', `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`);
   html += `<section data-for="free enface"><div class="card"><h3>Method</h3><p class="note">Bone threshold ${s.threshold} HU, working voxel ${f1(s.voxel, 2)} mm. ${s.humerus.shaft.reliable ? '' : 'Shaft axis estimated from a short segment. '}Glenoid en-face plane from the rim; superior axis from the best-fit circle centre to the supraglenoid apex; circle fitted to the posterior and inferior rim of the inferior two-thirds. ${cmp ? 'True loss uses the other side as the template.' : 'With a scan of both shoulders, true loss against the other side is reported.'}</p></div></section>`;
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+}
+
+// ───────────── simulated arthroscopy ─────────────
+function scopeInfo(sc) {
+  const i = sc.info();
+  $('scope-info').textContent = `Pump ${SCOPE_EVIDENCE.pumpMmHg} mmHg: the joint opens ${f1(i.distensionMm)} mm until the capsule is taut (capsule strain ${f1(i.strainPct, 2)}%), ${f1(i.volumeMl)} ml · ${i.portal === 'as' ? 'anterosuperior' : 'posterior'} portal, tip ${f1(i.depthMm)} mm in`;
+}
+function onScope(sc) { scopeInfo(sc); $('scope-arm').value = sc.arm.mode; $('s-scope-er').value = sc.arm.er; $('o-scope-er').textContent = `${sc.arm.er}°`; }
+function wireScope() {
+  document.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { const sc = viewer.scope; if (!sc) return; sc.preset(b.dataset.scope); onScope(sc); }; });
+  $('scope-arm').onchange = () => { const sc = viewer.scope; if (sc) { sc.setArm($('scope-arm').value, +$('s-scope-er').value); scopeInfo(sc); } };
+  $('s-scope-er').oninput = () => { const sc = viewer.scope; $('o-scope-er').textContent = `${$('s-scope-er').value}°`; if (sc) { if (sc.arm.mode === 'side') $('scope-arm').value = 'aber'; sc.setArm('aber', +$('s-scope-er').value); scopeInfo(sc); } };
+  $('scope-cap').onchange = () => { viewer.scopeOpts = { volumeMl: +$('scope-cap').value }; if (viewer.scope) { viewer.scope.dispose(); viewer.scope = null; } viewer.setView('scope', true); };
+  $('scope-labels').onchange = () => { if (viewer.scope) viewer.scope.setLabels($('scope-labels').checked); };
+  $('viewer').addEventListener('wheel', () => { if (viewer && viewer.scope && viewer.view === 'scope') scopeInfo(viewer.scope); }, { passive: true });
+}
+
+function scopeCard() {
+  return `<div class="card"><h3>Simulated arthroscopy</h3><p class="note">The bones, the glenoid rim and the Hill-Sachs lesion come from this CT. The articular cartilage, labrum, biceps, rotator cuff and capsule are <b>modelled</b>, because CT does not show soft tissue. A torn labrum appears only where an MRI showed it. The bare spot is drawn at the centre of the best-fit circle.</p>
+  <p class="note"><b>Distension.</b> The capsule is flexible but barely elastic: its modulus is about 62 MPa (Smeets 2017, PMID 28359668), so a 50 mmHg pump stretches it by only about 0.2%. It is modelled as bands from the glenoid neck to the humeral neck that cannot stretch, along or around the joint, slackest in the axillary pouch. The fluid lifts the head off the glenoid until the first band is taut. The slack is set so that the joint holds the arthrographic volume: 23 ml in controls, 30 ml in instability (Güçlü 2024, PMID 39336549). A lax capsule lets the joint open further, which is the drive-through sign.</p>
+  <p class="note"><b>Appearance.</b> Cartilage, synovium, labrum and exposed bone are coloured to match open-licence (CC-BY 4.0) arthroscopic photographs of Bankart, SLAP and Hill-Sachs lesions (Hantes &amp; Raoulis 2017, Open Orthop J, PMC5366393). The light sits at the tip of the 30° scope and falls off with distance, as in a real scope.</p>
+  <p class="note"><b>Engagement.</b> At 90° abduction, turn the external rotation slider to watch the lesion pass the anterior rim. This is the arthroscopic engagement test, with a posterior-portal view.</p></div>`;
 }
 
 /** Overall summary at the top of the right column: the findings in a few lines and the published treatment pathway. */
@@ -607,6 +635,7 @@ function init() {
     setProgress(0, 'Opening MRI…');
     worker.postMessage({ type: 'mrSeries', seriesId: id });
   };
+  wireScope();
   document.querySelectorAll('.btn-new').forEach((b) => { b.onclick = () => location.reload(); });
   document.querySelectorAll('.vbtn').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
   $('sel-shoulder').onchange = (e) => display(Number(e.target.value));

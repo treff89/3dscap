@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { poseMatrix, inPatch, humCell, contactAt, isEngaged } from '../shoulder/kinematics.js';
 import { sub, add, mul, dot, cross, unit, len, mvec, transpose, RAD, DEG } from '../shoulder/vec.js';
+import { ArthroScope } from './scope.js';
 
 const BONE = new THREE.Color(0xe6dccb);
 const C_COVER = new THREE.Color(0x3fcf7f);
@@ -123,6 +124,7 @@ export class ShoulderViewer {
   }
 
   clear() {
+    if (this.scope) { this.scope.dispose(); this.scope = null; }
     if (this.root) { this.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     this.root = null;
     for (const L of this.labels) L.el.remove();
@@ -180,6 +182,7 @@ export class ShoulderViewer {
     for (const g of [this.efGroup, this.hsGroup, this.rimLine, this.fullRim]) if (g) { g.parent && g.parent.remove(g); }
     this.labels = this.labels.filter((L) => { const keep = L.group !== 'ef' && L.group !== 'hs' && L.group !== 'callout'; if (!keep) L.el.remove(); return keep; });
     this.svg.innerHTML = '';
+    if (this.scope) { this.scope.dispose(); this.scope = null; }
     this._computeTrackBand();
     this._buildEnface();
     this._buildHumeralOverlays();
@@ -422,6 +425,8 @@ export class ShoulderViewer {
   // ───────────── views ─────────────
   _applyVisibility() {
     const view = this.view, eye = view === 'track' && this.eye;
+    if (this.root) this.root.visible = view !== 'scope';
+    if (this.scope) { this.scope.active = view === 'scope'; this.scope.root.visible = view === 'scope'; }
     if (this.efGroup) this.efGroup.visible = view === 'enface';
     if (this.hsGroup) this.hsGroup.visible = view === 'hs';
     if (this.postGroup) this.postGroup.visible = view === 'posterior';
@@ -465,6 +470,16 @@ export class ShoulderViewer {
     const s = this.s, gl = s.glenoid, C = this.C, H = this.K.hum;
     this._applyVisibility();
     const eye = view === 'track' && this.eye;
+    if (view === 'scope') {
+      // simulated arthroscopy: built on first use only
+      if (!this.scope) { this.scope = new ArthroScope(this, this.scopeOpts || {}); this._applyVisibility(); }
+      if (this.controls) { this.controls.dispose(); this.controls = null; }
+      this._trackCam = false;
+      this.camera = this.scope.camera;
+      this._legend(); this._hud(); this.requestRender();
+      if (this.onScope) this.onScope(this.scope);
+      return;
+    }
     if (view === 'enface') {
       const c = gl.circle ? this.efAt(gl.circle.c[0], gl.circle.c[1] + 4) : gl.origin;
       this.orthoHalf = 30; this._fitOrtho();
@@ -564,7 +579,7 @@ export class ShoulderViewer {
     const el = this.hudEl;
     if (!el || !this.s) return;
     const view = this.view;
-    if (view === 'enface' || view === 'posterior') { el.hidden = true; return; }
+    if (view === 'enface' || view === 'posterior' || view === 'scope') { el.hidden = true; return; }
     const t = this.trackInfo || {};
     const st = t.status || 'none';
     const word = { off: 'Off-track', peri: 'On-track (near-track)', on: 'On-track', none: 'No Hill-Sachs lesion' }[st];
@@ -591,6 +606,7 @@ export class ShoulderViewer {
     if (v === 'enface') L.innerHTML = row('#ff9f1c', 'glenoid rim (en face, humerus removed)') + row(this.s.glenoid.circle && this.s.glenoid.circle.manual ? '#b388ff' : '#46c7e8', 'best-fit circle — drag its centre or edge') + row('#ff4d4d', 'missing bone (anterior)') + (this.pair && this.pair.isInjured ? row('#7dffa8', 'other side, superimposed') : '');
     else if (v === 'hs') L.innerHTML = row('#d8473b', 'Hill-Sachs lesion (darker = deeper)') + row('#8fd9a8', 'glenoid track (90° elevation, full ER)') + row('#ffd54f', 'Hill-Sachs interval') + row('#46c7e8', 'medial margin of the cuff footprint') + row('#58c98a', 'medial margin of the track');
     else if (v === 'track') L.innerHTML = row('#3fcf7f', 'head under the glenoid now') + row('#8fd9a8', 'glenoid track') + row('#d8473b', 'Hill-Sachs outside the track') + row('#f2b84b', 'Hill-Sachs inside the track') + row('#ffe14d', 'anterior glenoid rim (red = engaging)');
+    else if (v === 'scope') L.innerHTML = row('#efe9e6', 'cartilage') + row('#d98a80', 'synovium / capsule') + row('#e8d0cc', 'labrum, cuff, tendons (modelled)') + row('#c0402f', 'Hill-Sachs: exposed bone (from CT)');
     else if (v === 'posterior') L.innerHTML = row('#7fe0f5', 'scapular axis') + row('#ffb74d', 'glenoid normal (version)') + row('#ff8a80', 'posterior acromial height') + row('#ce93d8', 'posterior acromial coverage') + (this.s.humerus.reverseHs ? row('#b06ee8', 'reverse Hill-Sachs (anteromedial head)') : '');
     else L.innerHTML = row('#d8473b', 'Hill-Sachs lesion') + row('#8fd9a8', 'glenoid track') + (this.frag ? row('#f0a23b', 'separate fragment near the anterior rim') : '');
     L.querySelectorAll('i[data-c]').forEach((i) => { i.style.background = i.dataset.c; });
@@ -694,7 +710,7 @@ export class ShoulderViewer {
     cv.addEventListener('pointercancel', end);
     // double-click: re-centre the rotation on the point under the cursor
     cv.addEventListener('dblclick', (e) => {
-      if (!this.s) return;
+      if (!this.s || !this.controls) return;
       ray.setFromCamera(this._ndc(e), this.camera);
       const objs = [this.hum, this.scap].filter((o) => o.visible);
       const hit = ray.intersectObjects(objs, false);
@@ -708,8 +724,8 @@ export class ShoulderViewer {
 
   _render() {
     if (!this.renderer) return;
-    this.key.position.copy(this.camera.position);
-    this.renderer.render(this.scene, this.camera);
+    if (this.view === 'scope' && this.scope) this.scope.render(this.renderer);
+    else { this.key.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); }
     this._placeLabels();
   }
 
