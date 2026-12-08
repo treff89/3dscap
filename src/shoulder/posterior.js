@@ -48,7 +48,8 @@ function components(idxSet, dims) {
 /**
  * seg: segmentation (grid + labels); labels: solid label volume; gl: glenoid analysis (with at3); head: {center, radius}.
  */
-export function analyzePosterior(seg, labels, gl, head) {
+export function analyzePosterior(seg, labels, gl, head, po = {}) {
+  const bandRef = po.bandRef || 'glenoid', bandMed = po.bandMed || [30, 75], bandHalf = po.bandHalf || 8;
   if (!gl.circle) return null;
   const g = seg.grid, [nx, ny, nz] = g.dims;
   const C = head.center, R = head.radius;
@@ -69,14 +70,14 @@ export function analyzePosterior(seg, labels, gl, head) {
   let x = unit(P.vecs[2]); // plane normal
   if (x[1] < 0) x = mul(x, -1); // posterior = +y in patient coordinates
   const inPlane = (v) => unit(sub(v, mul(x, dot(v, x))));
-  let ySup = inPlane(gl.sup);
+  let ySup = inPlane(bandRef === 'patient' ? [0, 0, 1] : gl.sup);
   // scapular axis at the level of the glenoid centre: blade centre line 30-70 mm medial, within 8 mm of that level
   const band = [];
   for (let k = 0; k < nz; k += step) for (let j = 0; j < ny; j += step) for (let i = 0; i < nx; i += step) {
     if (labels[i + nx * (j + ny * k)] !== SCAPULA) continue;
     const p = g.toWorld(i, j, k), d = sub(p, O);
     const m = dot(d, med);
-    if (m > 30 && m < 75 && Math.abs(dot(d, ySup)) < 8) band.push(p);
+    if (m > bandMed[0] && m < bandMed[1] && Math.abs(dot(d, ySup)) < bandHalf) band.push(p);
   }
   let z;
   if (band.length > 40) {
@@ -98,7 +99,7 @@ export function analyzePosterior(seg, labels, gl, head) {
   out.ghsi = 50 + (100 * dot(sub(C, O), mul(gl.ant, -1))) / (2 * R);
   out.shsi = 50 + (100 * dot(sub(C, O), x)) / (2 * R);
   // posterior bone loss (circle on the anterior and inferior rim)
-  const pb = measureOutline(gl.outline, { lossSide: 'posterior' });
+  const pb = measureOutline(gl.outline, { lossSide: 'posterior', heightMm: gl.height });
   out.pgbl = pb.circle ? pb.boneLossWidthPct : null;
   out.pgblD = pb.circle ? pb.D : null;
   // acromion: scapular bone lateral of the glenoid centre plane and above the glenoid centre; the component that

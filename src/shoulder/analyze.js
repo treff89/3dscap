@@ -63,7 +63,7 @@ export function analyzeShoulder(volume, head, opts = {}) {
   // plausibility of the traced glenoid (adult glenoids: height ~28-48 mm, width ~20-35 mm, width/height ~0.6-0.8)
   {
     const H = gl.height, W = gl.width;
-    if (!(H >= 24 && H <= 54 && W >= 15 && W <= 42 && W / H >= 0.45)) {
+    if (!(H >= 26 && H <= 54 && W >= 15 && W <= 42 && W / H >= 0.45 && H >= 1.2 * head.radius)) { // normal height ≈ 1.4-1.8 x head radius
       gl.implausible = true;
       warnings.unshift(`The traced glenoid does not look like a whole glenoid (height ${Number.isFinite(H) ? H.toFixed(0) : '?'} mm, width ${Number.isFinite(W) ? W.toFixed(0) : '?'} mm). The scapula was probably not separated correctly (very thin osteoporotic bone, a fracture, a low-dose or thick-slice scan). Do not use these numbers without checking the en-face view.`);
     }

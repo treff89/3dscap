@@ -15,7 +15,7 @@ export const GLENOID_DEFAULTS = {
   facingDeg: 72, // pass 1: surface normal within this angle of the direction back to the head centre
   facingViewDeg: 82, // pass 2: surface normal within this angle of the en-face direction (silhouette)
   silhouette: false, // silhouette pass off: on real bone it picks up the neck just outside the articular rim
-  cup: true, cupTolMm: 3.5, cupCentralMm: 9,
+  cup: true, cupTolMm: 3.5, heightTolMm: 1.5, cupCentralMm: 9,
   stepMm: 0.25,
   bins: 720,
   circleArc: [115, 305], // (legacy) polar range used by the contralateral registration
@@ -61,7 +61,13 @@ export function analyzeGlenoid(seg, head, opts = {}) {
     const sph = central.length > 60 ? fitSphere(arr, central.length, { minR: R * 0.9, maxR: 150, tol: 0.7, iters: 1200, rng: mulberry32(31) }) : null;
     if (sph && sph.nIn > 0.5 * central.length) {
       const f2 = castFace(g, C, R, T, gdir, o, null, { c: sph.c, r: sph.r });
-      if (f2.n > 0.6 * face.n) { face = f2; face.cup = { center: sph.c, radius: sph.r, rms: sph.rms }; }
+      if (f2.n > 0.6 * face.n) {
+        face = f2; face.cup = { center: sph.c, radius: sph.r, rms: sph.rms };
+        // glenoid height from a strict cup (the looser trace that best follows the rim for the circle also climbs
+        // onto the supraglenoid tubercle: +3.3 mm vs 3-matic in 19 normal cadaver glenoids, +1.6 mm strict)
+        const fs = castFace(g, C, R, T, gdir, { ...o, cupTolMm: o.heightTolMm }, null, { c: sph.c, r: sph.r });
+        if (fs.n > 0.4 * f2.n) face.strictPoints = fs.points;
+      }
     }
   }
   if (o.silhouette) {
@@ -98,7 +104,14 @@ export function analyzeGlenoid(seg, head, opts = {}) {
     ant = unit(cross(n, sup));
     if (ant[1] > 0) ant = mul(ant, -1); // anterior = patient -y
     ({ outline, rim3 } = buildOutline(pts, O, ant, sup, n, zMean, o.bins));
-    res = measureOutline(outline, o);
+    let heightMm;
+    if (face.strictPoints) {
+      let lo = Infinity, hi = -Infinity;
+      for (const p of face.strictPoints) { const v = dot(sub(p, O), sup); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      let ylo = Infinity, yhi = -Infinity; for (const q of outline) { ylo = Math.min(ylo, q[1]); yhi = Math.max(yhi, q[1]); }
+      if (hi - lo > 0.9 * (yhi - ylo) && hi - lo <= yhi - ylo) heightMm = hi - lo;
+    }
+    res = measureOutline(outline, heightMm ? { ...o, heightMm } : o);
     if (!res.circle || pass === 2) break;
     let top = null, tv = -Infinity;
     for (const q of outline) if (q[1] > tv) { tv = q[1]; top = q; }
@@ -336,8 +349,8 @@ export function measureOutline(outline, o = GLENOID_DEFAULTS) {
   }
   let yMin = Infinity, yMax = -Infinity, xMin = Infinity, xMax = -Infinity;
   for (const [x, y] of outline) { yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); xMin = Math.min(xMin, x); xMax = Math.max(xMax, x); }
-  const height = yMax - yMin;
-  const yCut = yMin + o.inferiorFraction * height;
+  const height = o.heightMm || yMax - yMin; // o.heightMm: measured separately (strict cup), see analyzeGlenoid
+  const yCut = yMin + o.inferiorFraction * (yMax - yMin);
   const inf = outline.filter(([, y]) => y <= yCut);
   // o.circle: a circle set by hand ({c:[x,y], r}); otherwise the automatic best-fit circle
   const fit = o.circle ? { c: o.circle.c.slice(), r: o.circle.r, rms: NaN, manual: true } : consensusCircle(inf, height, o);

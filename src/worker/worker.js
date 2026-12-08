@@ -124,9 +124,9 @@ async function mrSeries(id) {
     try {
       const v = await loader.buildVolume(rest[n].id, (p) => progress(0.4 + 0.6 * ((n + (p.total ? p.done / p.total : 0)) / rest.length), 'Decoding the other MRI series'));
       const d = mrU8(v);
-      others.push({ dims: v.dims, data: d, origin: v.origin, stepX: v.stepX, stepY: v.stepY, stepZ: v.stepZ, label: rest[n].label, plane: rest[n].plane });
+      others.push({ dims: v.dims, data: d, origin: v.origin, stepX: v.stepX, stepY: v.stepY, stepZ: v.stepZ, label: rest[n].description || rest[n].label, plane: rest[n].plane });
       transfer.push(d.buffer);
     } catch { /* a series that cannot be built is skipped */ }
   }
-  post({ type: 'mr', payload: { dims: vol.dims, data: u8, spacing: vol.spacing, stepX: vol.stepX, stepY: vol.stepY, stepZ: vol.stepZ, origin: vol.origin, info: { orientation: info.orientation, label: info.label, age: info.age, sex: info.sex }, others } }, transfer);
+  post({ type: 'mr', payload: { dims: vol.dims, data: u8, spacing: vol.spacing, stepX: vol.stepX, stepY: vol.stepY, stepZ: vol.stepZ, origin: vol.origin, info: { orientation: info.orientation, label: info.description || info.label, age: info.age, sex: info.sex }, others } }, transfer);
 }

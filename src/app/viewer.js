@@ -361,10 +361,10 @@ export class ShoulderViewer {
       const a = pm.acromion;
       g.add(disc(a.lowest, F.z, 1.4, 0xff8a80));
       g.add(ribbon([P(0, 0, 0), add(O, mul(F.y, dot(sub(a.lowest, O), F.y)))], 0xff8a80, 0.4, F.z));
-      this._label(g, a.lowest, `PAH ${fmt(pm.pah)} mm`, '#ff8a80', false, 'post');
+      this._label(g, sub(a.lowest, mul(F.y, 5)), `PAH ${fmt(pm.pah)} mm`, '#ff8a80', false, 'post');
       if (a.posterior) {
         g.add(ribbon([O, a.posterior], 0xce93d8, 0.4, F.z));
-        this._label(g, a.posterior, `PAC ${fmt(pm.pac)}°`, '#ce93d8', false, 'post');
+        this._label(g, add(a.posterior, mul(F.y, 7)), `PAC ${fmt(pm.pac)}°`, '#ce93d8', false, 'post');
       }
     }
   }

@@ -180,7 +180,7 @@ function trackInfo() {
 function editCircle(circle) {
   const s = result.shoulders[current];
   const g0 = s.glenoid;
-  const m = measureOutline(g0.outline, { circle });
+  const m = measureOutline(g0.outline, { circle, heightMm: g0.height });
   if (!m.circle) return;
   const m3 = glenoid3D({ ...m, outline: g0.outline }, g0.faceXYZ, g0.rimXYZ, g0.cupXYZ, g0.headRadius);
   s.glenoid = { ...g0, ...m, ...m3 };
@@ -298,6 +298,7 @@ function renderPanel() {
     <div>Glenoid bone loss <b>${f1(im.gbl)}%</b> ${cmp ? '(true loss, against the other side)' : '(best-fit circle, width)'}</div>
     ${g.implausible ? '<div class="note bad">Unreliable: the traced glenoid does not look like a whole glenoid — see “Check” below and the en-face view.</div>' : ''}
     ${isOther ? '<div class="note">This is the other (uninjured) side, shown for comparison.</div>' : ''}
+    ${posteriorHeadline(s)}
     ${result.meta && result.meta.source === 'synthetic' ? '<div class="note">Synthetic computer-generated shoulder — known geometry, for demonstration.</div>' : ''}</div>`;
   // glenoid
   html += `<div class="card"><h3>Glenoid (en face, humerus removed)</h3><div class="m-list">
@@ -356,6 +357,23 @@ function renderPanel() {
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+}
+
+/** One line for the headline when the scapular morphology points to posterior instability. */
+function posteriorHeadline(s) {
+  const pm = s.posterior;
+  if (!pm || !pm.frame) return '';
+  const core = (pm.flags || []).filter((k) => ['version', 'pah', 'pac', 'shsi', 'pgbl'].includes(k));
+  const rh = s.humerus.reverseHs;
+  if (core.length < 2 && !rh) return '';
+  const bits = [];
+  if (core.includes('version')) bits.push(`retroversion ${f1(-pm.version)}°`);
+  if (core.includes('pah')) bits.push(`high posterior acromion (${f1(pm.pah)} mm)`);
+  if (core.includes('pac')) bits.push(`low posterior coverage (${f1(pm.pac)}°)`);
+  if (core.includes('shsi')) bits.push(`posteriorly decentred head (${f1(pm.shsi)}%)`);
+  if (core.includes('pgbl')) bits.push(`posterior glenoid bone loss ${f1(pm.pgbl)}%`);
+  if (rh) bits.push(`reverse Hill-Sachs ${f1(rh.articularPct, 0)}% of the head`);
+  return `<div class="note bad">Posterior instability pattern: ${bits.join(', ')} — see the Posterior instability view.</div>`;
 }
 
 function posteriorCard(s) {

@@ -25,6 +25,12 @@ export function startMr(vol, { onDone }) {
   const sagittal = Math.abs(sliceNormal[0]) > 0.5 || /sag/i.test(vol.info.label || '');
   vol.label = vol.info.label;
   const help = () => {
+    if (step === 'done') {
+      $('mr-step').textContent = 'Measured';
+      $('mr-help').textContent = 'Results and the labrum clock face are on the right. To re-measure, press Re-mark rim.';
+      $('mr-next').textContent = 'Re-mark rim';
+      return;
+    }
     $('mr-step').textContent = step === 'rim' ? 'Step 1 · glenoid rim (en face)' : 'Step 2 · Hill-Sachs interval (optional)';
     $('mr-help').textContent = step === 'rim'
       ? `${sagittal ? '' : 'This series is not sagittal: choose a sagittal series for the en-face glenoid. '}Scroll to the slice where the glenoid face is seen en face (just medial to the humeral head), then click 10 or more points around the bony rim. ${rim.length} points.`
@@ -65,6 +71,7 @@ export function startMr(vol, { onDone }) {
     const i = (x - view.ox) / (view.sx * view.scale), j = (y - view.oy) / (view.sy * view.scale);
     if (i < 0 || j < 0 || i >= nx || j >= ny) return;
     const p = { i, j, k: +slider.value };
+    if (step === 'done') return;
     if (step === 'rim') rim.push(p); else if (hsPts.length < 2) hsPts.push(p);
     help(); draw();
   };
@@ -72,6 +79,7 @@ export function startMr(vol, { onDone }) {
   $('mr-undo').onclick = () => { if (step === 'rim') rim.pop(); else hsPts.pop(); help(); draw(); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); slider.value = Math.max(0, Math.min(nz - 1, +slider.value + Math.sign(e.deltaY))); draw(); }, { passive: false });
   $('mr-next').onclick = () => {
+    if (step === 'done') { rim.length = 0; hsPts.length = 0; step = 'rim'; help(); draw(); return; }
     if (step === 'rim') {
       if (rim.length < 8) { $('mr-help').textContent = 'Mark at least 8 rim points.'; return; }
       step = 'hs'; help(); draw(); return;
@@ -105,6 +113,7 @@ export function startMr(vol, { onDone }) {
         labrum = { frame: { side: frame.side }, cells: radialLabrum(vols, frame) };
       }
     } catch (e) { console.warn('labrum', e); }
+    step = 'done'; help();
     onDone({ glenoid: g, hsi, labrum, age: vol.info.age != null ? Number(vol.info.age) : null, sex: vol.info.sex });
   };
   new ResizeObserver(() => { view = fit(); draw(); }).observe(canvas.parentElement);
