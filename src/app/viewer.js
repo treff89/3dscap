@@ -661,23 +661,31 @@ export class ShoulderViewer {
         if (this.onCircleEdit) this.onCircleEdit({ c, r });
         return;
       }
-      // arm: solve for (abduction, rotation) so the grabbed point follows the cursor (2x2 damped least squares on the
-      // screen-space Jacobian), whatever the side, view direction or current pose
+      // arm: solve for (elevation, rotation, horizontal extension) so the grabbed point follows the cursor: damped
+      // minimum-norm least squares on the 2x3 screen-space Jacobian, whatever the side, view or current pose. A point
+      // on the shaft moves with elevation and horizontal extension; a point on the head also turns the arm.
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY;
       const K = this.K, p = this.pose;
-      const at = (a, g) => this._px(add(this.C, mvec(poseMatrix(K, a, g, p.eta), drag.u)));
-      const p0 = at(p.alpha, p.gamma), pa = at(p.alpha + 1, p.gamma), pg = at(p.alpha, p.gamma + 1);
-      const J = [pa[0] - p0[0], pg[0] - p0[0], pa[1] - p0[1], pg[1] - p0[1]];
-      const a11 = J[0] * J[0] + J[2] * J[2], a12 = J[0] * J[1] + J[2] * J[3], a22 = J[1] * J[1] + J[3] * J[3];
+      const at = (a, g, h) => this._px(add(this.C, mvec(poseMatrix(K, a, g, h), drag.u)));
+      const p0 = at(p.alpha, p.gamma, p.eta), cols = [at(p.alpha + 1, p.gamma, p.eta), at(p.alpha, p.gamma + 1, p.eta), at(p.alpha, p.gamma, p.eta + 1)].map((q) => [q[0] - p0[0], q[1] - p0[1]]);
+      // J J^T (2x2) + damping
+      // prioritised: elevation and rotation solve the drag first (2x2 damped least squares); horizontal extension
+      // takes only the movement they cannot follow (e.g. a sideways drag of the shaft)
+      const [ca, cg, ce] = cols;
+      const a11 = ca[0] * ca[0] + ca[1] * ca[1], a12 = ca[0] * cg[0] + ca[1] * cg[1], a22 = cg[0] * cg[0] + cg[1] * cg[1];
       const lam = 0.02 * (a11 + a22) + 0.05;
-      const b1 = J[0] * dx + J[2] * dy, b2 = J[1] * dx + J[3] * dy;
+      const b1 = ca[0] * dx + ca[1] * dy, b2 = cg[0] * dx + cg[1] * dy;
       const det = (a11 + lam) * (a22 + lam) - a12 * a12;
       if (Math.abs(det) < 1e-9) return;
-      let da = ((a22 + lam) * b1 - a12 * b2) / det, dg = ((a11 + lam) * b2 - a12 * b1) / det;
-      da = Math.max(-8, Math.min(8, da)); dg = Math.max(-8, Math.min(8, dg));
-      const alpha = Math.max(0, Math.min(100, p.alpha + da)), gamma = Math.max(-60, Math.min(150, p.gamma + dg));
-      if (this.onPoseDrag) this.onPoseDrag(alpha, gamma, p.eta); else this.setPose(alpha, gamma, p.eta);
+      const da = Math.max(-8, Math.min(8, ((a22 + lam) * b1 - a12 * b2) / det)), dg = Math.max(-8, Math.min(8, ((a11 + lam) * b2 - a12 * b1) / det));
+      const rx = dx - ca[0] * da - cg[0] * dg, ry = dy - ca[1] * da - cg[1] * dg;
+      const ee = ce[0] * ce[0] + ce[1] * ce[1];
+      const de = Math.max(-8, Math.min(8, (ce[0] * rx + ce[1] * ry) / (ee + 0.05 + 0.02 * ee)));
+      const dq = [da, dg, de];
+      const alpha = Math.max(0, Math.min(100, p.alpha + dq[0])), gamma = Math.max(-60, Math.min(150, p.gamma + dq[1]));
+      const eta = Math.max(-20, Math.min(45, (p.eta || 0) + dq[2]));
+      if (this.onPoseDrag) this.onPoseDrag(alpha, gamma, eta); else this.setPose(alpha, gamma, eta);
     });
     const end = (e) => { if (drag) { drag = null; this.controls.enabled = true; try { cv.releasePointerCapture(e.pointerId); } catch { /* */ } } };
     cv.addEventListener('pointerup', end);
