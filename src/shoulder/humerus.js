@@ -17,7 +17,7 @@ export const HUMERUS_DEFAULTS = {
   // posterolateral lesion towards lateral (real Hill-Sachs at -4..29 deg in the Zenodo 19077748 patients)
   omegaMin: -15, omegaMax: 165,
   minCapDepthMm: -99, // (cap position is too uncertain on real heads to require depth inside it)
-  minDepthMm: 2.5, betaMax: 78, // lesion centroid in the upper half of the head
+  minDepthMm: 2.5, betaMax: 74, // lesion centroid in the upper head; the posterior "bare area" (normal) sits lower, β ≈ 72-77 in normal cadavers and VHP-M, true lesions 47-71
   maxDepthPerRootArea: 0.5, // near the top of the head (beta < deepBetaMin)
   maxDepthPerRootAreaLow: 0.7, deepBetaMin: 35, // posterolateral head, where real (sometimes deep) impaction lesions lie
   definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
