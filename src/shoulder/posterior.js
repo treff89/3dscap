@@ -8,11 +8,11 @@
 // few degrees from the published method, and the report says so.
 import { measureOutline } from './glenoid.js';
 import { SCAPULA } from './segment.js';
-import { sub, add, mul, dot, cross, unit, len, pca3, DEG } from './vec.js';
+import { sub, add, mul, dot, cross, unit, len, pca3, DEG, RAD } from './vec.js';
 
 // Normal values and instability values (3D CT unless stated). Source: research/posterior (verbatim-quoted extraction).
 export const POSTERIOR_NORMS = {
-  version: { label: 'Glenoid version', unit: '°', normal: [-4.9, 4.9], instab: -7.4, static: -10.6, abnormal: (v) => v < -10, abnormalText: 'more than 10° retroversion', pmid: '33681835', note: 'negative = retroversion; Beeler 2021 controls −4.9 ± 4.9°, recurrent posterior instability −7.4 ± 4.3°, static −10.6 ± 5.4°. Each degree of retroversion raised the risk of posterior instability by ~17% in military recruits (Owens 2013, via reviews).' },
+  version: { label: 'Glenoid version', unit: '°', normal: [-4.9, 4.9], instab: -7.4, static: -10.6, abnormal: (v) => v < -15, abnormalText: 'more than 15° retroversion (the automated axis is less precise than the published one: ±8° in normal cadavers)', pmid: '33681835', note: 'negative = retroversion; Beeler 2021 controls −4.9 ± 4.9°, recurrent posterior instability −7.4 ± 4.3°, static −10.6 ± 5.4°. Each degree of retroversion raised the risk of posterior instability by ~17% in military recruits (Owens 2013, via reviews).' },
   inclination: { label: 'Glenoid inclination', unit: '°', normal: [79.6, 4.3], instab: 82.6, static: 83.3, abnormal: (v) => v > 84, abnormalText: 'above 84° (tilted down)', pmid: '33681835', note: 'angle of the glenoid normal from the superior axis; > 90° = facing downwards. Controls 79.6 ± 4.3°, instability 82.6 ± 6.0°.' },
   pah: { label: 'Posterior acromial height (PAH)', unit: 'mm', normal: [15.5, 4.9], instab: 20.3, static: 21.3, abnormal: (v) => v > 20.4, abnormalText: 'above 20.4 mm (1 SD over the 3D-CT normal)', pmid: '33681835', note: 'height of the lowest acromion point above the glenoid centre; higher = less posterior roof. 3D CT controls 15.5 ± 4.9 mm vs 20.3 ± 5.6 mm (recurrent) and 21.3 ± 4.2 mm (static). The radiographic cut-off of 23 mm (Meyer 2019, OR 39) does not transfer to 3D CT.' },
   pac: { label: 'Posterior acromial coverage (PAC)', unit: '°', normal: [62.9, 7.5], instab: 56.7, static: 54.6, abnormal: (v) => v < 55.4, abnormalText: 'below 55.4° (1 SD under the normal)', pmid: '33681835', note: 'angle from the superior axis to the most posterior acromion point; smaller = less posterior coverage. Controls 62.9 ± 7.5°, recurrent 56.7 ± 9.5°, static 54.6 ± 6.7°.' },
@@ -88,6 +88,13 @@ export function analyzePosterior(seg, labels, gl, head, po = {}) {
   if (dot(y, gl.sup) < 0) y = mul(y, -1);
   x = unit(cross(y, z)); // re-orthogonalise (keeps x posterior: check)
   if (x[1] < 0 && dot(x, mul(gl.ant, -1)) < 0) x = mul(x, -1);
+  // calibration of the local (blade-at-glenoid-level) axis against Beeler's glenoid-trigonum axis: in 12 normal
+  // cadaver scapulae (Zenodo 22760192) the local frame read version -14.2 +/- 8.1 deg and inclination 83.3 +/- 3.9 deg
+  // against the published -4.9 +/- 4.9 and 79.6 +/- 4.3; the frame is turned by those mean offsets
+  const calV = (po.calVer ?? -9.3) * RAD, calI = (po.calInc ?? 3.7) * RAD;
+  if (calV) { const z2 = unit(add(mul(z, Math.cos(calV)), mul(x, -Math.sin(calV)))); x = unit(cross(y, z2)); z = z2; if (dot(x, mul(gl.ant, -1)) < 0) x = mul(x, -1); }
+  if (calI) { const z2 = unit(add(mul(z, Math.cos(calI)), mul(y, -Math.sin(calI)))); y = unit(cross(z2, x)); if (dot(y, gl.sup) < 0) y = mul(y, -1); z = z2; }
+  out.axisCalibrated = !!(calV || calI);
   out.frame = { origin: O, x, y, z };
   // glenoid orientation
   const n = gl.n;
@@ -145,6 +152,15 @@ export function analyzePosterior(seg, labels, gl, head, po = {}) {
     } else out.notes.push('The acromion was not found lateral of the glenoid.');
   }
   // flags against the published normal values
+  // acromion measures: systematic offsets of these automated definitions against the Balgrist software, from 12 normal
+  // cadaver shoulders (Zenodo 22760192; means PAH 20.1 mm, SAT 61.1, CSA 28.6, PAC 59.7 deg vs published 15.5, 55.7, 31.7, 62.9)
+  if (po.calAcromion !== false) {
+    if (Number.isFinite(out.pah)) out.pah -= 4.6;
+    if (Number.isFinite(out.sat)) out.sat -= 5.4;
+    if (Number.isFinite(out.csa)) out.csa += 3.1;
+    if (Number.isFinite(out.pac)) out.pac += 3.2;
+  }
+  out.notes.push('Automated 3D measures calibrated against 12 normal cadaver shoulders (systematic offsets removed); treat values within a few degrees or millimetres of a threshold as borderline.');
   out.flags = [];
   for (const [key, nm] of Object.entries(POSTERIOR_NORMS)) {
     const v = out[key];
