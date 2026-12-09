@@ -120,7 +120,8 @@ body.app main { height: 100vh; }
 .panel[data-tab="hs"] section[data-for]:not([data-for~="hs"]),
 .panel[data-tab="free"] section[data-for]:not([data-for~="free"]),
 .panel[data-tab="posterior"] section[data-for]:not([data-for~="posterior"]),
-.panel[data-tab="scope"] section[data-for]:not([data-for~="scope"]) { display: none; }
+.panel[data-tab="scope"] section[data-for]:not([data-for~="scope"]),
+.panel[data-tab="latarjet"] section[data-for]:not([data-for~="latarjet"]) { display: none; }
 .scope-ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13.5px; color: var(--muted); }
 .scope-ctl label { display: flex; align-items: center; gap: 8px; }
 .panel section { display: grid; gap: 12px; }
@@ -191,3 +192,15 @@ details.terms summary, details.refs summary { cursor: pointer; color: var(--blue
 .viewer.scope .mouse-help { display: none; }
 .viewer.scope { background: #000; }
 .sliders label.chk { display: flex; align-items: center; gap: 6px; }
+/* Latarjet tab */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg .btn { border: 0; border-radius: 0; }
+.seg .btn.on { background: var(--accent, #f0a23b); color: #14161a; }
+.romwrap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.romwrap figure { margin: 0; }
+.romwrap canvas { width: 100%; image-rendering: pixelated; border-radius: 4px; display: block; }
+.romwrap figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cmp td, table.cmp th { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+table.cmp td:first-child, table.cmp th:first-child { text-align: left; color: var(--muted); }
+table.cmp .good { color: #7fe0a0; } table.cmp .bad { color: #ff8a80; }

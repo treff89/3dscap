@@ -78,6 +78,7 @@
         <button class="vbtn" data-view="hs">Hill-Sachs</button>
         <button class="vbtn" data-view="free">3D</button>
         <button class="vbtn" data-view="posterior">Posterior instability</button>
+        <button class="vbtn" data-view="latarjet">Latarjet</button>
         <button class="vbtn" data-view="scope">Arthroscopy</button>
         <span class="spacer"></span>
         <select id="sel-shoulder" hidden></select>
@@ -103,6 +104,19 @@
           <label>Horizontal extension <input id="s-ext" type="range" min="-20" max="45" step="1" value="0"> <output id="o-ext">0°</output></label>
         </div>
         <p class="muted small">Drag the humerus to move the arm: the point you grab follows the mouse. Drag elsewhere to turn the view.</p>
+      </div>
+      <div id="lat-ui" class="track-ui" hidden>
+        <div class="row gap wrap">
+          <span class="seg" role="group" aria-label="Before or after"><button id="lat-before" class="btn small">Before</button><button id="lat-after" class="btn small on">After Latarjet</button></span>
+          <button id="lat-rom" class="btn small primary" title="Moves the arm through abduction, external rotation and horizontal extension, before and then after the Latarjet">▶ Simulate range of motion</button>
+          <span class="seg" role="group" aria-label="Camera"><button id="lat-cam-front" class="btn small on">Graft (from the front)</button><button id="lat-cam-back" class="btn small">Engagement (from behind)</button></span>
+        </div>
+        <div class="scope-ctl">
+          <label>Graft orientation <select id="lat-orient"><option value="classic">classic (lateral surface articular)</option><option value="congruent">congruent-arc (inferior surface articular)</option></select></label>
+          <label title="Centre of the graft on the right-shoulder clock (3 = anterior, 6 = inferior)">Position <input id="lat-clock" type="range" min="3" max="5.5" step="0.25" value="4"> <output id="o-lat-clock">4 o'clock</output></label>
+          <label title="Graft surface below the glenoid surface (0 = flush; lateral overhang is avoided)">Medial offset <input id="lat-med" type="range" min="0" max="4" step="0.5" value="0"> <output id="o-lat-med">flush</output></label>
+          <label title="At about 2 years the graft's overhang beyond the native glenoid is resorbed (glenoid 114% of native, Plath 2018)"><input id="lat-remodel" type="checkbox"> After remodelling (~2 years)</label>
+        </div>
       </div>
       <div id="scope-ui" class="track-ui" hidden>
         <div class="row gap wrap">

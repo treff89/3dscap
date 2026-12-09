@@ -9,6 +9,7 @@ import { computeTrack } from '../shoulder/track.js';
 import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
 import { LABRUM_EVIDENCE } from './labrum.js';
 import { SCOPE_EVIDENCE } from './scope.js';
+import { simulateLatarjet } from '../shoulder/latarjet.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +20,9 @@ let scanResult = null;
 let result = null;
 let viewer = null;
 let current = 0; // index of the displayed shoulder
+// Latarjet simulation (per displayed shoulder; recomputed when the options or the glenoid change)
+const latOpts = { orient: 'classic', clock: 4, medialMm: 0, remodel: false };
+let latAfter = true, latSim = null, latFor = null;
 const patient = { age: null, sex: 'male', sport: 'none', level: 'recreational', episodes: 3, months: 3, lax: false, revision: false, approach: 'open', horizon: 'midTerm' };
 
 function newWorker() {
@@ -163,6 +167,7 @@ function display(i) {
   const s = result.shoulders[i];
   const pair = result.pair ? { comparison: result.pair.comparison, isInjured: i === result.pair.injured } : null;
   stopPlay();
+  latSim = null;
   viewer.setShoulder(s, pair);
   viewer.setTrackInfo(trackInfo());
   buildKeyframes(s);
@@ -200,8 +205,10 @@ function editCircle(circle) {
     cmp.trueWidthLossPct = (100 * cmp.trueDefectWidth) / cmp.contralateralD;
     cmp.trueGT = K.trackFactor * cmp.contralateralD - cmp.trueDefectWidth;
   }
+  latSim = null;
   viewer.updateGlenoid(s);
   viewer.setTrackInfo(trackInfo());
+  if (viewer.view === 'latarjet') ensureLatarjet(true);
   $('btn-circle-reset').hidden = !s.glenoid.circle.manual;
   cancelAnimationFrame(editCircle.raf);
   editCircle.raf = requestAnimationFrame(() => { buildKeyframes(s); renderPanel(); });
@@ -210,16 +217,18 @@ function editCircle(circle) {
 function setView(v) {
   document.querySelectorAll('.vbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
   $('panel').dataset.tab = v;
-  $('track-ui').hidden = v !== 'track' && v !== 'free';
+  $('track-ui').hidden = v !== 'track' && v !== 'free' && v !== 'latarjet';
+  $('lat-ui').hidden = v !== 'latarjet';
+  if (v === 'latarjet') ensureLatarjet(false);
   $('enface-ui').hidden = v !== 'enface';
   $('scope-ui').hidden = v !== 'scope';
   $('scope-mask').hidden = v !== 'scope';
   $('viewer').classList.toggle('scope', v === 'scope');
   const s = result && result.shoulders[current];
   $('btn-circle-reset').hidden = !(s && s.glenoid.circle && s.glenoid.circle.manual);
-  if (v !== 'track' && v !== 'free') stopPlay();
+  if (v !== 'track' && v !== 'free' && v !== 'latarjet') stopPlay();
   viewer.setView(v, true);
-  if (v === 'track' || v === 'free') { const p = viewer.pose; setPoseUI(p.alpha * 1.5, p.gamma, p.eta); }
+  if (v === 'track' || v === 'free' || v === 'latarjet') { const p = viewer.pose; setPoseUI(p.alpha * 1.5, p.gamma, p.eta); }
 }
 
 // ───────────── tracking controls ─────────────
@@ -272,7 +281,113 @@ function startPlay() {
   };
   next();
 }
-function stopPlay() { if (play) { play = null; cancelAnimationFrame(animateTo.raf); $('btn-play').textContent = '▶ Play'; } }
+function stopPlay() { if (play) { play = null; cancelAnimationFrame(animateTo.raf); $('btn-play').textContent = '▶ Play'; $('lat-rom').textContent = '▶ Simulate range of motion'; } }
+
+// ───────────── Latarjet simulation ─────────────
+/** Compute (if stale) and show the simulation; force: recompute even if the options did not change. */
+function ensureLatarjet(force) {
+  const s = result && result.shoulders[current];
+  if (!s || !s.glenoid.circle) return null;
+  const key = JSON.stringify(latOpts) + current;
+  if (force || !latSim || latFor !== key) {
+    try { latSim = simulateLatarjet(s, latOpts); latFor = key; } catch (e) { latSim = null; console.error(e); }
+  }
+  if (latSim) viewer.setLatarjet(latSim, latAfter);
+  return latSim;
+}
+function setLatAfter(after) {
+  latAfter = after;
+  $('lat-before').classList.toggle('on', !after); $('lat-after').classList.toggle('on', after);
+  if (latSim) viewer.setLatarjet(latSim, latAfter);
+}
+/** Automatic range of motion: abduction, external rotation to the end of the track, horizontal extension; first
+ * before, then after the Latarjet, repeating. */
+function startLatRom() {
+  const s = result.shoulders[current];
+  const erEnd = Math.round(s.kin.erMax);
+  const seq = [[0, 0, 0, 900], [90, 0, 0, 1400], [90, erEnd, 0, 2600], [90, erEnd, 30, 1300], [90, erEnd, 0, 900], [90, 0, 0, 1400], [0, 0, 0, 1200]];
+  let i = 0, phase = 0;
+  play = true;
+  $('lat-rom').textContent = '❚❚ Stop';
+  setLatAfter(false);
+  const next = () => {
+    if (!play) return;
+    if (i === seq.length) { i = 0; phase++; setLatAfter(phase % 2 === 1); }
+    const [e, r, x, ms] = seq[i++];
+    animateTo(e, r, x, ms, () => { if (play) setTimeout(next, 300); });
+  };
+  next();
+}
+function wireLatarjet() {
+  $('lat-before').onclick = () => { stopPlay(); setLatAfter(false); };
+  $('lat-after').onclick = () => { stopPlay(); setLatAfter(true); };
+  $('lat-rom').onclick = () => { if (play) stopPlay(); else { stopPlay(); if (viewer.latCam === 'front') cam('back'); startLatRom(); } };
+  const cam = (c) => { viewer.latCam = c; $('lat-cam-front').classList.toggle('on', c === 'front'); $('lat-cam-back').classList.toggle('on', c === 'back'); viewer.setView('latarjet', true); };
+  $('lat-cam-front').onclick = () => cam('front');
+  $('lat-cam-back').onclick = () => cam('back');
+  const upd = () => { ensureLatarjet(true); renderPanel(); };
+  $('lat-orient').onchange = () => { latOpts.orient = $('lat-orient').value; upd(); };
+  $('lat-clock').oninput = () => { const v = +$('lat-clock').value; $('o-lat-clock').textContent = `${clockText(v)} o'clock`; };
+  $('lat-clock').onchange = () => { latOpts.clock = +$('lat-clock').value; upd(); };
+  $('lat-med').oninput = () => { const v = +$('lat-med').value; $('o-lat-med').textContent = v ? `${v} mm medial` : 'flush'; };
+  $('lat-med').onchange = () => { latOpts.medialMm = +$('lat-med').value; upd(); };
+  $('lat-remodel').onchange = () => { latOpts.remodel = $('lat-remodel').checked; upd(); };
+}
+const clockText = (v) => { const h = Math.floor(v), m = Math.round((v - h) * 60); return m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`; };
+
+function romCanvasDraw(cv, rom) {
+  const ne = rom.elev.length, ng = rom.er.length, S = 10;
+  cv.width = ng * S; cv.height = ne * S;
+  const ctx = cv.getContext('2d');
+  const col = ['#2f6f4f', '#b8902f', '#c8382c'];
+  for (let a = 0; a < ne; a++) for (let b = 0; b < ng; b++) {
+    const v = rom.cells[a * ng + b]; // eta = 0 block first
+    ctx.fillStyle = col[v]; ctx.fillRect(b * S, (ne - 1 - a) * S, S - 1, S - 1);
+  }
+  // end of the track (calibrated at 90 deg elevation)
+  const x = ((rom.erMax - rom.er[0]) / (rom.er[1] - rom.er[0]) + 0.5) * S;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke();
+  // the 90 deg elevation row
+  const r90 = rom.elev.indexOf(90);
+  if (r90 >= 0) { ctx.setLineDash([]); ctx.strokeStyle = '#7fe0f5'; ctx.lineWidth = 1.5; ctx.strokeRect(0.75, (ne - 1 - r90) * S + 0.75, cv.width - 1.5, S - 1.5); }
+}
+
+function latarjetCard(s) {
+  const L = latSim || ensureLatarjet(false);
+  if (!L) return `<div class="card"><h3>Latarjet simulation</h3><p class="note">The glenoid could not be measured, so the graft cannot be placed.</p></div>`;
+  const lt = s.latarjet || {}, p = L.plan, hs = s.humerus.hs, pre = L.pre, post = L.post;
+  const own = !p.generic;
+  const word = (P) => (P.status === 'no-lesion' ? 'no Hill-Sachs' : P.status === 'off' ? '<span class="bad">off-track</span>' : P.peri ? 'on-track (near)' : '<span class="good">on-track</span>');
+  const eng = (P) => (!hs ? '—' : P.rom.first90 === null ? '<span class="good">none up to 120° ER</span>' : `${P.rom.engagedInRange ? '<span class="bad">' : ''}from ${P.rom.first90}° ER${P.rom.engagedInRange ? '</span>' : ''}`);
+  const row = (k, a, b) => `<tr><td>${k}</td><td>${a}</td><td>${b}</td></tr>`;
+  let verdict = '';
+  if (hs) {
+    if (pre.status === 'off' && post.status !== 'off') verdict = `<p class="note"><b>The graft converts this off-track lesion to on-track</b>: the glenoid track grows from ${f1(pre.GT)} to ${f1(post.GT)} mm against a Hill-Sachs interval of ${f1(hs.hsiMm)} mm${post.peri ? ' — but it stays near-track (less than 8–10 mm to spare)' : ''}.</p>`;
+    else if (post.status === 'off') verdict = `<p class="warnings"><b>Still off-track after the graft</b> by ${f1(hs.hsiMm - post.GT)} mm (glenoid track ${f1(post.GT)} mm, Hill-Sachs interval ${f1(hs.hsiMm)} mm). The bony effect alone does not cover this lesion; large bipolar defects may need the Hill-Sachs addressed as well (remplissage added to the Latarjet), or a larger bone block (Calvo 2023, PMID 36943508). The conjoint-tendon sling, not modelled here, adds stability at the end of range.</p>`;
+    else verdict = `<p class="note">On-track before and after; the graft adds ${f1(post.GT - pre.GT)} mm of glenoid track (${f1(pre.GT - hs.hsiMm)} → ${f1(post.GT - hs.hsiMm)} mm to spare).</p>`;
+  } else verdict = `<p class="note">No Hill-Sachs lesion: the graft restores the glenoid width (${f1(pre.width)} → ${f1(post.width)} mm).</p>`;
+  return `<div class="card"><h3>Latarjet simulation <span class="tier D">model</span></h3>
+    <p class="note">${own ? `The patient's own coracoid, found on the scan and cut ${f1(lt.plannedLengthMm, 0)} mm from the tip (the usual osteotomy at the coracoclavicular ligaments, ~25 mm; Sahu 2019, PMID 30509610): <b>${f1(lt.lengthMm)} × ${f1(lt.widthMm)} × ${f1(lt.thicknessMm)} mm</b> (length × width × thickness at the bone threshold; dry-bone means 23.9 × 13.6 × 8.7 mm, Boutsiadis 2020, PMID 32185534).` : `<b>The coracoid was not found on this scan</b> (${esc((lt.notes || []).join(' ') || 'outside the field of view')}): an average graft of 25 × 14 × 10 mm is used instead.`}
+    ${p.orient === 'classic' ? 'Classic orientation: the undersurface on the decorticated anterior neck, the lateral surface articular, flush.' : 'Congruent-arc orientation: turned 90° so that the undersurface — whose curvature matches the native glenoid (Armitage 2011, PMID 21924857) — is articular; it reconstructs larger defects (classic ~28%, congruent-arc ~46% of the glenoid width; Gregori 2020, PMID 31940885).'} Centred at ${clockText(p.clock)} o'clock${p.medialMm ? `, ${f1(p.medialMm, 1)} mm medial to the surface` : ', flush'}; in series, 90% of grafts lie below the equator and 93% flush (Boileau 2014, PMID 24942959).</p>
+    <table class="cmp"><tr><th></th><th>Before</th><th>After</th></tr>
+      ${row('Glenoid width at the circle centre', `${f1(pre.width)} mm (${f1((100 * pre.width) / s.glenoid.D, 0)}%)`, `${f1(post.width)} mm (${f1(post.restoredPct, 0)}%)`)}
+      ${row('Bone loss (width)', `${f1(pre.lossPct)}%`, `${f1(post.lossPct)}%`)}
+      ${row('Glenoid track', `${f1(pre.GT)} mm`, `${f1(post.GT)} mm`)}
+      ${hs ? row('Hill-Sachs interval', `${f1(hs.hsiMm)} mm`, `${f1(hs.hsiMm)} mm`) : ''}
+      ${hs ? row('Track status', word(pre), word(post)) : ''}
+      ${hs ? row('Engagement at 90° elevation', eng(pre), eng(post)) : ''}
+    </table>
+    ${verdict}
+    ${hs ? `<div class="romwrap"><figure><canvas id="rom-pre"></canvas><figcaption>Before</figcaption></figure><figure><canvas id="rom-post"></canvas><figcaption>After</figcaption></figure></div>
+    <p class="note">Range-of-motion maps: external rotation 0–120° left to right, elevation 0° (bottom) to 120° (top), horizontal extension 0°. <span data-s="color:#e46a5e">Red</span> = the anterior rim catches the lesion, <span data-s="color:#d4aa4a">amber</span> = rim at its edge, green = clear. Dashed line: end of the track (calibrated at 90° elevation, outlined row). “Simulate range of motion” plays the movement before and after.</p>` : ''}
+    <details class="refs"><summary>How it is modelled, and what is not</summary><ul>
+      <li>The reconstructed outline is the native outline joined with the graft's footprint at the articular level; the track uses the native circle (0.83 × D − d, with the graft's overhang counted as negative d).${p.remodel ? ' Remodelling: the overhang beyond 114% of the native diameter is removed.' : ''} After arthroscopic Latarjet the glenoid measured 123% of native at 6 weeks and 114% at 2 years, and off-track lesions stayed on-track (Plath 2018, PMID 28952782).</li>
+      <li>Engagement uses the native rim moved medially on the head by the gain in glenoid track, so the map agrees with the track formula.</li>
+      <li>Not modelled: the conjoint-tendon sling, which gave ~76% of the stability at the end of range in cadavers (Yamamoto 2013, PMID 23925743) — the real shoulder is more stable than this bony model; capsular repair; external-rotation loss (mean 0.8° after Latarjet in a meta-analysis, Gonzalez-Morgado 2025, PMID 39797560).</li>
+      <li>Classic and congruent-arc grafts both restored stability in cadavers with a 30% defect (Boons 2013, PMID 23290180).</li>
+    </ul></details></div>`;
+}
 
 // ───────────── panel ─────────────
 function m(label, value, cls = '', sub = '') {
@@ -367,6 +482,7 @@ function renderPanel() {
   html += sec('posterior free', posteriorCard(s));
   html += sec('track enface hs free', outcomesCard(im));
   html += sec('scope', scopeCard());
+  html += sec('latarjet', latarjetCard(s));
   if (s.labrum !== undefined && s.source === 'mri') html += sec('enface free scope', labrumCard(s.labrum));
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
   if (warns.length) html += sec('track enface hs free posterior', `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`);
@@ -374,6 +490,7 @@ function renderPanel() {
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+  if (latSim && s.humerus.hs && $('rom-pre')) { romCanvasDraw($('rom-pre'), latSim.pre.rom); romCanvasDraw($('rom-post'), latSim.post.rom); }
   if (s.labrum && s.source === 'mri') wireLabrum(s.labrum, () => { renderPanel(); if (viewer && viewer.scope) { viewer.scope.dispose(); viewer.scope = null; if (viewer.view === 'scope') viewer.setView('scope', true); } });
 }
 
@@ -419,6 +536,10 @@ function summaryCard(s, im, status, cmp) {
   const sev = gbl >= K.latarjetPct ? 'critical' : gbl >= K.subcriticalPct ? 'subcritical' : 'minor';
   items.push(li(gbl >= K.latarjetPct ? 'bad' : gbl >= K.subcriticalPct ? 'warn' : 'ok', `Glenoid bone loss <b>${f1(gbl)}%</b>${cmp ? ' (true, against the other side)' : ''} — ${sev}${Number.isFinite(g.surface3dLossPct) ? `; 3D surface ${f1(g.surface3dLossPct)}%` : ''}`));
   items.push(hs ? li(status === 'off' ? 'bad' : status === 'peri' ? 'warn' : 'ok', `Hill-Sachs ${f1(hs.widthOmegaMm)} mm wide, ${f1(hs.depthMm)} mm deep — <b>${status === 'off' ? 'off-track' : status === 'peri' ? 'on-track, near-track' : 'on-track'}</b> (${f1(im.GT - hs.hsiMm)} mm to spare)`) : li('ok', 'No Hill-Sachs lesion'));
+  if (hs && status === 'off') {
+    const L = ensureLatarjet(false);
+    if (L) items.push(li(L.post.status === 'off' ? 'warn' : 'ok', `Simulated Latarjet (${L.plan.orient === 'classic' ? 'classic' : 'congruent-arc'}${L.plan.generic ? ', average graft' : ", patient's coracoid"}): glenoid track ${f1(L.pre.GT)} → ${f1(L.post.GT)} mm — ${L.post.status === 'off' ? `still off-track by ${f1(hs.hsiMm - L.post.GT)} mm` : 'on-track'} (see the Latarjet tab)`));
+  }
   if (Number.isFinite(g.bssrAP) && g.bssrAP < 29.3) items.push(li('warn', `Shallow glenoid concavity (stability ratio ${f1(g.bssrAP)}%)`));
   const core = pm && pm.flags ? pm.flags.filter((k) => ['version', 'pah', 'pac', 'shsi', 'pgbl'].includes(k)) : [];
   if (pm && pm.frame) {
@@ -721,6 +842,7 @@ function init() {
     worker.postMessage({ type: 'mrSeries', seriesId: id });
   };
   wireScope();
+  wireLatarjet();
   document.querySelectorAll('.btn-new').forEach((b) => { b.onclick = () => location.reload(); });
   document.querySelectorAll('.vbtn').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
   $('sel-shoulder').onchange = (e) => display(Number(e.target.value));

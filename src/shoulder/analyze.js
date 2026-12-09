@@ -5,6 +5,7 @@ import { analyzeHumerus } from './humerus.js';
 import { buildKinematicModel } from './kinematics.js';
 import { computeTrack } from './track.js';
 import { analyzePosterior } from './posterior.js';
+import { findCoracoid } from './latarjet.js';
 import { K } from './constants.js';
 import { sub, dot, dist, unit, len } from './vec.js';
 
@@ -92,6 +93,20 @@ export function analyzeShoulder(volume, head, opts = {}) {
     humerus: labelMesh(seg.grid, solid, HUMERUS, { stride }),
     scapula: labelMesh(seg.grid, solid, SCAPULA, { stride }),
   };
+  // Latarjet planning: the patient's own coracoid, the graft cut at ~25 mm, and the scapula without it
+  prog(0.85, 'Finding the coracoid (Latarjet simulation)');
+  let latarjet;
+  try {
+    const c = findCoracoid(seg, solid, gl);
+    const { graftMask, ...rest } = c;
+    latarjet = rest;
+    if (c.ok) {
+      meshes.graft = labelMesh(seg.grid, graftMask, 1, { stride: 1, smoothIters: 4 });
+      const cut = solid.slice();
+      for (let i = 0; i < cut.length; i++) if (graftMask[i]) cut[i] = 0;
+      meshes.scapulaCut = labelMesh(seg.grid, cut, SCAPULA, { stride });
+    }
+  } catch (e) { latarjet = { ok: false, notes: [`The coracoid could not be analysed (${e.message}).`] }; }
   // bony Bankart candidates: fragments near the anterior-inferior glenoid rim
   const fragments = [];
   for (const f of seg.fragments) {
@@ -112,7 +127,7 @@ export function analyzeShoulder(volume, head, opts = {}) {
     side, head: hu.head, voxel: seg.grid.voxel, threshold: seg.thr, fused: seg.fused,
     glenoid: glOut,
     humerus: { ...hu, grid: { nb: hu.grid.nb, nw: hu.grid.nw, betaStep: hu.grid.betaStep, omegaStep: hu.grid.omegaStep } },
-    track, sim, keyFrames, kin, fragments, meshes, warnings, posterior,
+    track, sim, keyFrames, kin, fragments, meshes, warnings, posterior, latarjet,
   };
 }
 

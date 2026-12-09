@@ -10,6 +10,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { poseMatrix, inPatch, humCell, contactAt, isEngaged } from '../shoulder/kinematics.js';
 import { sub, add, mul, dot, cross, unit, len, mvec, transpose, RAD, DEG } from '../shoulder/vec.js';
 import { ArthroScope } from './scope.js';
+import { genericGraftMesh } from '../shoulder/latarjet.js';
 
 const BONE = new THREE.Color(0xe6dccb);
 const C_COVER = new THREE.Color(0x3fcf7f);
@@ -18,6 +19,7 @@ const C_HS = new THREE.Color(0xd8473b);
 const C_HS_IN = new THREE.Color(0xf2b84b);
 const C_ENGAGE = new THREE.Color(0xff1f1f);
 const C_RHS = new THREE.Color(0xb06ee8);
+const C_GRAFT = new THREE.Color(0x5fb6e8);
 const Z = [0, 0, 1];
 
 function v3(p) { return new THREE.Vector3(p[0], p[1], p[2]); }
@@ -96,6 +98,7 @@ export class ShoulderViewer {
     this.labels = [];
     this.pose = { alpha: 0, gamma: 0, eta: 0 };
     this.view = 'track';
+    this.latCam = 'front';
     this.onPoseDrag = null;
     this.onCircleEdit = null;
     this.onUserInteract = null;
@@ -175,7 +178,50 @@ export class ShoulderViewer {
     this._buildHumeralOverlays();
     this._buildTrackOverlays();
     this._buildPosterior();
+    this._buildLatarjet();
     this.setView(this.view, true);
+  }
+
+  /** Latarjet simulation: scapula without the graft, the graft (placed by setLatarjet), its ghost at the coracoid. */
+  _buildLatarjet() {
+    const s = this.s, m = s.meshes;
+    const g = new THREE.Group();
+    g.visible = false;
+    this.latGroup = g;
+    this.root.add(g);
+    this.latMat = new THREE.MeshStandardMaterial({ color: BONE, roughness: 0.75, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide });
+    this.latCut = m.scapulaCut && m.scapulaCut.indices.length ? new THREE.Mesh(meshGeometry(m.scapulaCut), this.latMat) : null;
+    if (this.latCut) g.add(this.latCut);
+    const own = m.graft && m.graft.indices.length;
+    const gm = own ? m.graft : genericGraftMesh();
+    this.graftMat = new THREE.MeshStandardMaterial({ color: C_GRAFT, roughness: 0.6, metalness: 0 });
+    this.graft = new THREE.Mesh(meshGeometry(gm), this.graftMat);
+    this.graft.matrixAutoUpdate = false;
+    g.add(this.graft);
+    // where it comes from: the graft at the coracoid, highlighted (before) or as a faint ghost (after)
+    this.graftGhostMat = new THREE.MeshStandardMaterial({ color: C_GRAFT, roughness: 0.6, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.graftGhost = own ? new THREE.Mesh(meshGeometry(gm), this.graftGhostMat) : null;
+    if (this.graftGhost) g.add(this.graftGhost);
+    this.latRim = null;
+    this.latAfter = false;
+  }
+
+  /** sim: simulateLatarjet() result; after: show the reconstruction (true) or the shoulder as it is (false). */
+  setLatarjet(sim, after) {
+    this.latSim = sim; this.latAfter = !!after;
+    if (!this.latGroup) return;
+    const { R, c0, T } = sim.plan;
+    // world = R (p - c0) + T
+    const t = sub(T, [R[0] * c0[0] + R[1] * c0[1] + R[2] * c0[2], R[3] * c0[0] + R[4] * c0[1] + R[5] * c0[2], R[6] * c0[0] + R[7] * c0[1] + R[8] * c0[2]]);
+    this.graft.matrix.set(R[0], R[1], R[2], t[0], R[3], R[4], R[5], t[1], R[6], R[7], R[8], t[2], 0, 0, 0, 1);
+    this.graft.matrixWorldNeedsUpdate = true;
+    if (this.latRim) { this.latGroup.remove(this.latRim); this.latRim.geometry.dispose(); this.latRim.material.dispose(); }
+    const C = this.C, Rh = this.s.head.radius;
+    const rim = (after ? sim.kinPost.antRimDrawn : this.s.kin.antRim) || [];
+    this.latRim = rim.length > 1 ? ribbon(rim.map((u) => add(C, mul(u, Rh + 2.2))), 0xffe14d, 0.9, this.s.glenoid.n, { depthTest: false }) : null;
+    if (this.latRim) this.latGroup.add(this.latRim);
+    if (this.view === 'latarjet') { this.K = after ? sim.kinPost : this.s.kin; this._applyVisibility(); this._colourHumerus(); this._hud(); }
+    this.requestRender();
   }
 
   /** Stepped-off (malunited) rim fragment: scapula vertices over its en-face footprint, coloured like a fragment. */
@@ -466,6 +512,24 @@ export class ShoulderViewer {
     this.scapMat.needsUpdate = true;
     this.scapMat.depthWrite = view !== 'track';
     this.showCallout = view === 'hs' || view === 'track' || view === 'free';
+    const lat = view === 'latarjet';
+    if (this.latGroup) {
+      this.latGroup.visible = lat;
+      if (lat) {
+        const after = this.latAfter && this.latSim;
+        const front = this.latCam === 'front';
+        if (this.latCut) this.latCut.visible = !!after;
+        this.scap.visible = !(after && this.latCut);
+        this.graft.visible = !!after;
+        if (this.graftGhost) { this.graftGhost.visible = true; this.graftGhostMat.opacity = after ? 0.22 : 0.85; this.graftGhostMat.depthWrite = !after; this.graftGhostMat.transparent = !!after; this.graftGhostMat.needsUpdate = true; }
+        const op = front ? 1 : 0.55;
+        this.scapMat.opacity = op; this.scapMat.depthWrite = op === 1; this.latMat.opacity = op; this.latMat.depthWrite = op === 1; this.latMat.needsUpdate = true;
+        this.hum.visible = !front; // the graft on the glenoid face, humerus removed (as at surgery, retracted)
+        if (this.frag) this.frag.visible = !after;
+        if (this.latRim) this.latRim.visible = !front;
+      }
+    }
+    if (!lat && this.s && this.K !== this.s.kin) this.K = this.s.kin;
   }
 
   /** Re-create the orbit controls for a camera, pivot and up direction (OrbitControls fixes "up" at creation). */
@@ -527,6 +591,18 @@ export class ShoulderViewer {
       if (reset || !this._trackCam) this._controlsFor(this.persp, C, dir, Z, 240);
       this._trackCam = true;
       this.setPose(this.pose.alpha, this.pose.gamma, this.pose.eta, true);
+    } else if (view === 'latarjet') {
+      if (this.latSim) this.K = this.latAfter ? this.latSim.kinPost : s.kin;
+      if (this.latCam === 'front') {
+        // from anterolateral and below: the graft on the anterior glenoid, the humerus see-through
+        const dir = unit(add(add(mul(gl.ant, 0.55), mul(gl.n, 0.8)), mul(gl.sup, -0.15)));
+        this._controlsFor(this.persp, add(gl.origin, mul(gl.ant, 6)), dir, gl.sup, 190);
+      } else {
+        const dir = unit(add(add(mul(gl.ant, -0.85), mul(gl.n, 0.35)), mul(Z, 0.45)));
+        this._controlsFor(this.persp, C, dir, Z, 240);
+      }
+      this._applyVisibility();
+      this.setPose(this.pose.alpha ?? 0, this.pose.gamma ?? 0, this.pose.eta ?? 0, true);
     } else if (view === 'posterior') {
       this.setPose(null, 0, 0, true);
       const pm = s.posterior;
@@ -570,11 +646,11 @@ export class ShoulderViewer {
     const tmp = new THREE.Color();
     let engaged = null;
     const hasHS = !!this.s.humerus.hs;
-    if ((view === 'track' || view === 'free') && hasHS && !this.asScanned) {
+    if ((view === 'track' || view === 'free' || view === 'latarjet') && hasHS && !this.asScanned) {
       const c = contactAt(K, this.M);
       engaged = { ...c, on: isEngaged(c, this.s.humerus.hs) };
     }
-    const live = view === 'track' && !this.asScanned;
+    const live = (view === 'track' || view === 'latarjet') && !this.asScanned;
     for (let k = 0; k < hd.idx.length; k++) {
       const i = hd.idx[k], q = hd.cell[k];
       const isHS = q >= 0 && K.hsMask[q] === 1;
@@ -596,6 +672,7 @@ export class ShoulderViewer {
     }
     col.needsUpdate = true;
     if (this.rimLine) this.rimLine.material.color.set(engaged && engaged.on ? 0xff2a2a : 0xffe14d);
+    if (this.latRim) this.latRim.material.color.set(engaged && engaged.on ? 0xff2a2a : 0xffe14d);
     this.lastEngaged = engaged;
   }
 
@@ -608,9 +685,14 @@ export class ShoulderViewer {
     const st = t.status || 'none';
     const word = { off: 'Off-track', peri: 'On-track (near-track)', on: 'On-track', none: 'No Hill-Sachs lesion' }[st];
     let html = `<div class="hud-st ${st}">${word}</div>`;
-    if (st !== 'none') html += `<div class="hud-n">HSI ${fmt(t.HSI)} mm · glenoid track ${fmt(t.GT)} mm · ${Number.isFinite(t.dtd) ? (t.dtd >= 0 ? `${fmt(t.dtd)} mm to spare` : `${fmt(-t.dtd)} mm over`) : ''}</div>`;
+    if (view === 'latarjet') { /* replaced below */ } else if (st !== 'none') html += `<div class="hud-n">HSI ${fmt(t.HSI)} mm · glenoid track ${fmt(t.GT)} mm · ${Number.isFinite(t.dtd) ? (t.dtd >= 0 ? `${fmt(t.dtd)} mm to spare` : `${fmt(-t.dtd)} mm over`) : ''}</div>`;
     else html += `<div class="hud-n">Glenoid track ${fmt(t.GT)} mm</div>`;
-    if (!this.asScanned && (view === 'track' || view === 'free')) {
+    if (view === 'latarjet' && this.latSim) {
+      const P = this.latAfter ? this.latSim.post : this.latSim.pre;
+      const st2 = P.status === 'no-lesion' ? 'none' : P.status === 'off' ? 'off' : P.peri ? 'peri' : 'on';
+      html = `<div class="hud-st ${st2}">${this.latAfter ? 'After Latarjet' : 'Before'} — ${{ off: 'off-track', peri: 'on-track (near)', on: 'on-track', none: 'no Hill-Sachs' }[st2]}</div><div class="hud-n">Glenoid track ${fmt(P.GT)} mm${Number.isFinite(P.HSI) ? ` · HSI ${fmt(P.HSI)} mm` : ''}</div>`;
+    }
+    if (!this.asScanned && (view === 'track' || view === 'free' || view === 'latarjet')) {
       const p = this.pose;
       html += `<div class="hud-pose">Elevation ${Math.round(p.alpha * 1.5)}° · ER ${Math.round(p.gamma)}° · horizontal ext. ${Math.round(p.eta)}°</div>`;
       const e = this.lastEngaged;
@@ -631,6 +713,7 @@ export class ShoulderViewer {
     else if (v === 'hs') L.innerHTML = row('#d8473b', 'Hill-Sachs lesion (darker = deeper)') + row('#8fd9a8', 'glenoid track (90° elevation, full ER)') + row('#ffd54f', 'Hill-Sachs interval') + row('#46c7e8', 'medial margin of the cuff footprint') + row('#58c98a', 'medial margin of the track');
     else if (v === 'track') L.innerHTML = row('#3fcf7f', 'head under the glenoid now') + row('#8fd9a8', 'glenoid track') + row('#d8473b', 'Hill-Sachs outside the track') + row('#f2b84b', 'Hill-Sachs inside the track') + row('#ffe14d', 'anterior glenoid rim (red = engaging)');
     else if (v === 'scope') L.innerHTML = row('#efe9e6', 'cartilage') + row('#d98a80', 'synovium / capsule') + row('#e8d0cc', 'labrum, cuff, tendons (modelled)') + row('#c0402f', 'Hill-Sachs: exposed bone (from the scan)');
+    else if (v === 'latarjet') L.innerHTML = row('#5fb6e8', this.s.latarjet && this.s.latarjet.ok ? "coracoid graft (the patient's own)" : 'coracoid graft (average size: coracoid not found)') + row('#3fcf7f', 'head under the glenoid now') + row('#d8473b', 'Hill-Sachs lesion') + row('#ffe14d', 'anterior glenoid rim (red = engaging)');
     else if (v === 'posterior') L.innerHTML = row('#7fe0f5', 'scapular axis') + row('#ffb74d', 'glenoid normal (version)') + row('#ff8a80', 'posterior acromial height') + row('#ce93d8', 'posterior acromial coverage') + (this.s.humerus.reverseHs ? row('#b06ee8', 'reverse Hill-Sachs (anteromedial head)') : '');
     else L.innerHTML = row('#d8473b', 'Hill-Sachs lesion') + row('#8fd9a8', 'glenoid track') + (this.frag ? row('#f0a23b', 'separate fragment near the anterior rim') : '');
     L.querySelectorAll('i[data-c]').forEach((i) => { i.style.background = i.dataset.c; });

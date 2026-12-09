@@ -64,6 +64,23 @@ export function humCell(K, u) {
 }
 
 /**
+ * Humeral cell of u after moving it by mm millimetres around the shaft axis, towards medial (sign: +1 when medial is
+ * increasing omega). Used to model a wider glenoid (bone block): its anterior rim lies that much further medial on
+ * the head at every pose, which is the same as the glenoid track growing by mm.
+ */
+export function humCellShifted(K, u, { mm, sign }) {
+  const H = K.hum;
+  const beta = Math.acos(Math.max(-1, Math.min(1, dot(u, H.up)))) * DEG;
+  let omega = Math.atan2(dot(u, H.b2), dot(u, H.b1)) * DEG;
+  const sb = Math.sin(beta * RAD);
+  if (sb > 0.05) omega += (sign * mm * DEG) / (K.R * sb); // the rim now sits that far further medial on the head
+  const bi = Math.round(beta / H.betaStep);
+  if (bi < 0 || bi >= H.nb) return -1;
+  const wi = ((Math.round((omega + 180) / H.omegaStep) % H.nw) + H.nw) % H.nw;
+  return bi * H.nw + wi;
+}
+
+/**
  * Contact state at a pose: length of anterior glenoid rim lying over the Hill-Sachs lesion, how deep the lesion is
  * under it, and the share of the lesion covered by the glenoid.
  */
@@ -74,7 +91,7 @@ export function contactAt(K, M) {
   for (let k = 0; k < rim.length; k++) {
     const w = rim[k];
     const u = mvec(Mt, w);
-    const q = humCell(K, u);
+    const q = K.omegaShift ? humCellShifted(K, u, K.omegaShift) : humCell(K, u);
     const inside = q >= 0 && K.hsMask[q] === 1;
     if (inside) {
       const d = -K.dev[q];
