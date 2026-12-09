@@ -11,6 +11,9 @@ import charlsWasm from '@cornerstonejs/codec-charls/decodewasm';
 import openjpegWasm from '@cornerstonejs/codec-openjpeg/decodewasm';
 import { analyzeVolume, pairShoulders } from '../shoulder/analyze.js';
 import { buildPhantom } from '../shoulder/phantom.js';
+import { analyzeShoulder } from '../shoulder/analyze.js';
+import { mriToPseudoCT } from '../shoulder/mri.js';
+import { radialLabrum, frameFromGlenoid } from '../app/labrum.js';
 
 setWasmBinaries({ charls: charlsWasm, openjpeg: openjpegWasm });
 
@@ -26,6 +29,7 @@ self.onmessage = async (ev) => {
     else if (m.type === 'analyze') await analyze(m.seriesIds, m.options || {});
     else if (m.type === 'sample') await sample(m.kind);
     else if (m.type === 'mrSeries') await mrSeries(m.seriesId);
+    else if (m.type === 'mrAuto') await mrAuto();
   } catch (e) {
     post({ type: 'error', message: (e && e.message) || String(e) });
   }
@@ -95,6 +99,47 @@ function finish(results, demographics, meta) {
     delete s.humerus.dev; delete s.humerus.hsMaskFull; delete s.humerus.comps;
   }
   post({ type: 'result', payload: { shoulders, pair, warnings, demographics, meta } }, transfer);
+}
+
+/**
+ * Automatic MRI: all usable MR series of the study -> fused bone segmentation -> CT-like volume -> the CT analysis,
+ * plus the labrum clock face from the native series around the automatically traced rim.
+ */
+async function mrAuto() {
+  const mrs = seriesInfo.filter((s) => s.modality === 'MR' && s.supported !== false && (s.numSlices || 0) >= 10 && !/locali|scout|survey/i.test(`${s.label || ''} ${s.description || ''}`));
+  if (!mrs.length) throw new Error('No usable MRI series (10 or more slices) in this study.');
+  const vols = [];
+  for (let n = 0; n < mrs.length; n++) {
+    const v = await loader.buildVolume(mrs[n].id, (p) => progress(0.25 * ((n + (p.total ? p.done / p.total : 0)) / mrs.length), `Decoding MRI series ${n + 1} of ${mrs.length}`));
+    v.desc = mrs[n].description || mrs[n].label || '';
+    vols.push(v);
+    await tick();
+  }
+  const pc = mriToPseudoCT(vols, { onProgress: (f, l) => progress(0.25 + 0.35 * f, l) });
+  await tick();
+  const sh = analyzeShoulder(pc.volume, pc.head, { onProgress: (f, l) => progress(0.6 + 0.35 * f, l) });
+  sh.source = 'mri';
+  sh.mri = { series: mrs.map((s) => s.description || s.label), protos: { glenoid: !!pc.protos.glenoid, marrow: pc.protos.marrow.length } };
+  sh.warnings.unshift(`Bone segmented automatically from ${mrs.length} MRI series (${mrs.map((s) => s.description || s.label).join(', ')}). MRI shows bone less sharply than CT (2–4 mm slices): expect about ±1 mm on the rim, and glenoid bone loss reads slightly lower on MRI than on CT. Check the en-face view.`);
+  // the scapular frame needs the blade, which a shoulder MRI rarely contains: keep the posterior morphology only when
+  // the angles are anatomically possible
+  const pm = sh.posterior;
+  if (pm && pm.frame && !(Math.abs(pm.version) <= 40 && pm.inclination >= 65 && pm.inclination <= 105)) {
+    sh.posterior = { reliable: false, notes: ['The scapular blade is outside this MRI\'s field of view, so glenoid version, inclination and the acromion angles cannot be measured. A CT (or an MRI that includes the medial scapula) is needed for the posterior-instability morphology.'] };
+    sh.warnings.push('Scapular morphology (version, acromion) not measured: the scapular blade is outside the MRI field of view.');
+  }
+  const rh = sh.humerus.reverseHs;
+  if (rh && !(rh.articularPct <= 40)) { sh.humerus.reverseHs = null; sh.warnings.push('A large posterior head defect was found on the MRI segmentation but is not plausible as a reverse Hill-Sachs (probably marrow missed at the field-of-view edge); it is not reported.'); }
+  if (!pc.protos.glenoid) sh.warnings.push('The glenoid marrow could not be characterised separately from the humeral head: the glenoid may be under-segmented.');
+  // labrum: native slices around the automatically traced rim
+  try {
+    const u8 = vols.map((v, i) => ({ dims: v.dims, data: mrU8(v), origin: v.origin, stepX: v.stepX, stepY: v.stepY, stepZ: v.stepZ, label: mrs[i].description || mrs[i].label, plane: mrs[i].plane }));
+    const frame = frameFromGlenoid(sh.glenoid, sh.side);
+    sh.labrum = { frame: { side: frame.side }, cells: radialLabrum(u8, frame), auto: true };
+  } catch (e) { sh.labrum = null; }
+  const info = mrs[0];
+  const demographics = { age: info && info.age != null ? Number(info.age) : null, sex: info ? info.sex : null };
+  finish([{ shoulders: [sh], warnings: [] }], demographics, { source: 'mri' });
 }
 
 /** 8-bit copy of an MRI volume with a robust window (1st..99.5th percentile). */

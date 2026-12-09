@@ -50,7 +50,7 @@
         <p class="muted small">Tick one CT series (or two: injured and other side). The best one is ticked for you.</p>
         <div id="series-list" class="series-list"></div>
         <div id="series-rejected" class="muted small"></div>
-        <div class="row gap"><button id="btn-analyze" class="btn primary">Analyse</button><button id="btn-mr" class="btn" hidden>Open MRI (semi-automatic)</button></div>
+        <div class="row gap"><button id="btn-analyze" class="btn primary">Analyse</button><button id="btn-mr" class="btn" hidden title="Fallback if the automatic MRI analysis fails">Mark the rim by hand (MRI)</button></div>
       </div>
       <div id="progress" class="progress" hidden>
         <div class="bar"><div id="bar" class="bar-fill"></div></div>
@@ -118,6 +118,7 @@
           <label>Arm <select id="scope-arm"><option value="side">at the side</option><option value="aber">90° abduction</option></select></label>
           <label>External rotation <input id="s-scope-er" type="range" min="-30" max="120" step="1" value="0"> <output id="o-scope-er">0°</output></label>
           <label>Capsule <select id="scope-cap"><option value="23.2">normal volume (23 ml)</option><option value="29.9">lax (30 ml, as in instability)</option></select></label>
+          <label title="Arm traction (lateral decubitus) opens the joint beyond the fluid distension, as at surgery">Traction <input id="s-scope-tr" type="range" min="0" max="12" step="1" value="6"> <output id="o-scope-tr">6 mm</output></label>
           <label><input id="scope-labels" type="checkbox" checked> Labels</label>
         </div>
         <p id="scope-info" class="muted small"></p>

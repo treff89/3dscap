@@ -130,6 +130,21 @@ export function glenoidFrame(rim, vol) {
   return { centre: c, normal, up, ant, rimR, side };
 }
 
+/** The same frame from an automatic glenoid analysis (en-face frame + rim in en-face coordinates). */
+export function frameFromGlenoid(gl, side) {
+  const rim = gl.rimXYZ;
+  const at = (x, y, z) => ADD(ADD(ADD(gl.origin, MUL(gl.ant, x)), MUL(gl.sup, y)), MUL(gl.n, z));
+  const cx = rim.reduce((a, p) => a + p[0], 0) / rim.length, cy = rim.reduce((a, p) => a + p[1], 0) / rim.length, cz = rim.reduce((a, p) => a + p[2], 0) / rim.length;
+  const pol = rim.map((p) => ({ a: Math.atan2(p[1] - cy, p[0] - cx), r: Math.hypot(p[0] - cx, p[1] - cy) })).sort((a, b) => a.a - b.a);
+  const rimR = (phi) => {
+    const a = Math.atan2(Math.sin(phi), Math.cos(phi));
+    let best = pol[0], bd = Infinity;
+    for (const p of pol) { const d = Math.abs(Math.atan2(Math.sin(p.a - a), Math.cos(p.a - a))); if (d < bd) { bd = d; best = p; } }
+    return best.r;
+  };
+  return { centre: at(cx, cy, cz), normal: gl.n, up: gl.sup, ant: gl.ant, rimR, side };
+}
+
 export const LABRUM_EVIDENCE = [
   'MR arthrography: anterior labral tears sensitivity 0.91 / specificity 0.96; Bankart 0.94 / 0.99; posterior labrum 0.74 / 0.98; SLAP 0.86 / 0.91 (meta-analysis, PMID 39914604).',
   'All labral lesions: conventional MRI 76% / 87% vs MR arthrography 88% / 93% (PMID 22395821). Abduction-external rotation views raise sensitivity from ~82% to ~93% (PMID 23287711).',

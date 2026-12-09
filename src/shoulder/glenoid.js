@@ -25,6 +25,11 @@ export const GLENOID_DEFAULTS = {
   // stand off the bone either (a circle bigger than the inferior glenoid inflates D and fakes an anterior defect).
   // Angles from the circle centre, 0 = anterior, 90 = superior.
   intactArc: [95, 290], insidePenalty: 1,
+  // stepped-off (malunited) rim fragments: bone that sits on a shelf below the articular concavity is not articular
+  // glenoid even when it is fused to the scapula. Along each direction from the circle centre the face is cut where it
+  // first sinks stepSinkMm below the cup sphere if, further out, it stays on a flat shelf (>= stepShelfMm long, within
+  // ±stepFlatMm, mean sink >= stepShelfSinkMm) or rises back towards the head by stepRiseMm (a separate fragment).
+  stepOff: true, stepSinkMm: 1.5, stepShelfMm: 2.5, stepFlatMm: 0.35, stepShelfSinkMm: 2.0, stepRiseMm: 0.8, stepGapMm: 4, stepSectorDeg: 5, stepSkipDeg: [45, 200],
 };
 
 /** Glenoid analysis. seg: segmentation result; head: {center, radius}. */
@@ -77,7 +82,8 @@ export function analyzeGlenoid(seg, head, opts = {}) {
     const f2 = castFace(g, C, R, T, gdir, o, n1);
     if (f2.n > 0.5 * face.n) face = f2;
   }
-  const pts = face.points, rimIdx = face.rim;
+  let pts = face.points;
+  const rimIdx = face.rim;
   // 3. en-face frame: plane through the rim, superior axis = glenoid height (iterated extremes)
   const rimPts = rimIdx.map((q) => pts[q]);
   const plane = fitPlane(rimPts.length >= 12 ? rimPts : pts);
@@ -100,27 +106,78 @@ export function analyzeGlenoid(seg, head, opts = {}) {
   // 4. outline in the en-face plane; the superior axis is then re-defined from the best-fit circle centre to the
   // most superior rim point (supraglenoid apex), which anterior-inferior bone loss does not move.
   let ant, outline, rim3, res;
-  for (let pass = 0; pass < 3; pass++) {
-    ant = unit(cross(n, sup));
-    if (ant[1] > 0) ant = mul(ant, -1); // anterior = patient -y
-    ({ outline, rim3 } = buildOutline(pts, O, ant, sup, n, zMean, o.bins));
-    let heightMm;
-    if (face.strictPoints) {
-      let lo = Infinity, hi = -Infinity;
-      for (const p of face.strictPoints) { const v = dot(sub(p, O), sup); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-      let ylo = Infinity, yhi = -Infinity; for (const q of outline) { ylo = Math.min(ylo, q[1]); yhi = Math.max(yhi, q[1]); }
-      if (hi - lo > 0.9 * (yhi - ylo) && hi - lo <= yhi - ylo) heightMm = hi - lo;
+  let strictPoints = face.strictPoints;
+  const measurePts = () => {
+    for (let pass = 0; pass < 3; pass++) {
+      ant = unit(cross(n, sup));
+      if (ant[1] > 0) ant = mul(ant, -1); // anterior = patient -y
+      ({ outline, rim3 } = buildOutline(pts, O, ant, sup, n, zMean, o.bins));
+      let heightMm;
+      if (strictPoints) {
+        let lo = Infinity, hi = -Infinity;
+        for (const p of strictPoints) { const v = dot(sub(p, O), sup); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        let ylo = Infinity, yhi = -Infinity; for (const q of outline) { ylo = Math.min(ylo, q[1]); yhi = Math.max(yhi, q[1]); }
+        if (hi - lo > 0.9 * (yhi - ylo) && hi - lo <= yhi - ylo) heightMm = hi - lo;
+      }
+      res = measureOutline(outline, heightMm ? { ...o, heightMm } : o);
+      if (!res.circle || pass === 2) break;
+      let top = null, tv = -Infinity;
+      for (const q of outline) if (q[1] > tv) { tv = q[1]; top = q; }
+      const ax2 = [top[0] - res.circle.c[0], top[1] - res.circle.c[1]];
+      const L2 = Math.hypot(ax2[0], ax2[1]);
+      if (L2 < 5) break;
+      const nsup = unit(add(mul(ant, ax2[0] / L2), mul(sup, ax2[1] / L2)));
+      if (dot(nsup, sup) > 0.999) break;
+      sup = nsup;
     }
-    res = measureOutline(outline, heightMm ? { ...o, heightMm } : o);
-    if (!res.circle || pass === 2) break;
-    let top = null, tv = -Infinity;
-    for (const q of outline) if (q[1] > tv) { tv = q[1]; top = q; }
-    const ax2 = [top[0] - res.circle.c[0], top[1] - res.circle.c[1]];
-    const L2 = Math.hypot(ax2[0], ax2[1]);
-    if (L2 < 5) break;
-    const nsup = unit(add(mul(ant, ax2[0] / L2), mul(sup, ax2[1] / L2)));
-    if (dot(nsup, sup) > 0.999) break;
-    sup = nsup;
+  };
+  measurePts();
+  // 5. stepped-off rim fragments (malunited bony Bankart): bone fused to the rim but sunk on a shelf below the
+  // articular concavity does not carry the head, so it is removed from the face and counted as bone loss.
+  let stepOff = null;
+  if (o.stepOff && face.cup && res.circle) {
+    const cc = face.cup.center, cr = face.cup.radius;
+    const P2 = (p) => { const d = sub(p, O); return [dot(d, ant), dot(d, sup)]; };
+    const sinkOf = (p) => len(sub(p, cc)) - cr;
+    const P = pts.map(P2), sk = pts.map(sinkOf);
+    const so = stepOffSectors(P, sk, res.circle.c, o);
+    if (so.sectors.length) {
+      const NS = so.cut.length, c0 = res.circle.c.slice();
+      const out = (xy) => {
+        const x = xy[0] - c0[0], y = xy[1] - c0[1];
+        let th = Math.atan2(y, x) * DEG; if (th < 0) th += 360;
+        return Math.hypot(x, y) > so.cut[Math.floor(th / o.stepSectorDeg) % NS];
+      };
+      const keep = [], dropped = [];
+      const cells = face.cells;
+      for (let q = 0; q < pts.length; q++) {
+        if (out(P[q])) { dropped.push(q); if (cells) face.mask[cells[q]] = 0; } else keep.push(q);
+      }
+      if (dropped.length >= 30 && keep.length > 0.6 * pts.length) {
+        const before = { boneLossWidthPct: res.boneLossWidthPct, boneLossAreaPct: res.boneLossAreaPct, D: res.D };
+        const dropPts = dropped.map((q) => pts[q]);
+        pts = keep.map((q) => pts[q]);
+        if (strictPoints) strictPoints = strictPoints.filter((p) => !out(P2(p)));
+        measurePts();
+        let sumSink = 0; for (const q of dropped) sumSink += sk[q];
+        stepOff = {
+          sectors: so.sectors, before,
+          areaMm2: 0, // filled below from the en-face footprint
+          meanSinkMm: sumSink / dropped.length,
+          xyz: dropPts.map((p) => { const d = sub(p, O); return [dot(d, ant), dot(d, sup), dot(d, n)]; }),
+        };
+        // en-face footprint area of the stepped-off bone (0.5 mm cells)
+        const cellsSeen = new Set();
+        for (const p of stepOff.xyz) cellsSeen.add(Math.round(p[0] * 2) + ':' + Math.round(p[1] * 2));
+        stepOff.areaMm2 = cellsSeen.size * 0.25;
+        // centroid (en face) for labels; footprint cells (1 mm) for colouring the models
+        let sx = 0, sy = 0, sz = 0; for (const p of stepOff.xyz) { sx += p[0]; sy += p[1]; sz += p[2]; }
+        stepOff.centre = [sx / stepOff.xyz.length, sy / stepOff.xyz.length, sz / stepOff.xyz.length];
+        const cellSet = new Set(stepOff.xyz.map((p) => Math.round(p[0]) + ':' + Math.round(p[1])));
+        stepOff.cells = [...cellSet].map((k) => k.split(':').map(Number));
+        delete stepOff.xyz;
+      } else if (cells) for (const q of dropped) face.mask[cells[q]] = 1;
+    }
   }
   // 3D helpers for display
   const at3 = (x, y, z = zMean) => add(add(add(O, mul(ant, x)), mul(sup, y)), mul(n, z));
@@ -156,6 +213,7 @@ export function analyzeGlenoid(seg, head, opts = {}) {
     faceXYZ, rimXYZ, cupXYZ, headRadius: R,
     concavityMm: deep,
     headToFaceMm: face.minGap,
+    stepOff,
     patch: { g: gdir, e1: face.e1, e2: face.e2, half: o.gnomonicHalf, step: o.gnomonicStep, size: face.size, mask: face.mask, t: face.tgrid },
     antRim,
     nFacePoints: pts.length,
@@ -261,7 +319,7 @@ function castFace(g, C, R, T, gdir, o, viewN, cup = null) {
       if (!comp[r] && !outside[r]) { outside[r] = 1; st3.push(r); }
     }
   }
-  const points = [], rim = [];
+  const points = [], rim = [], cells = [];
   const sumD = [0, 0, 0];
   let minGap = Infinity;
   for (let q = 0; q < size * size; q++) {
@@ -282,7 +340,7 @@ function castFace(g, C, R, T, gdir, o, viewN, cup = null) {
     mask[q] = 1;
     minGap = Math.min(minGap, t - R);
     const idx = points.length;
-    points.push(add(C, mul(d, t)));
+    points.push(add(C, mul(d, t))); cells.push(q);
     sumD[0] += d[0]; sumD[1] += d[1]; sumD[2] += d[2];
     // rim: a 4-neighbour is outside the face
     let edge = false;
@@ -292,7 +350,74 @@ function castFace(g, C, R, T, gdir, o, viewN, cup = null) {
     }
     if (edge) rim.push(idx);
   }
-  return { n: points.length, points, rim, meanDir: sumD, e1, e2, size, mask, tgrid, minGap };
+  return { n: points.length, points, rim, cells, meanDir: sumD, e1, e2, size, mask, tgrid, minGap };
+}
+
+/**
+ * Stepped-off rim: en-face points P ([x anterior, y superior], with sink s = mm below the cup sphere) are profiled
+ * radially from the circle centre c in sectors; returns { cut: Float64Array(sector radius or Infinity), sectors }.
+ * A sector is cut where the profile first reaches stepSinkMm when, beyond it, the bone forms a flat shelf or rises
+ * back (a malunited / displaced rim fragment) rather than falling away as a normal rim does.
+ */
+export function stepOffSectors(P, s, c, o = GLENOID_DEFAULTS) {
+  const NS = Math.round(360 / o.stepSectorDeg), dr = 0.5, NR = 64; // rings to 32 mm
+  const cut = new Float64Array(NS).fill(Infinity);
+  const prof = Array.from({ length: NS }, () => Array.from({ length: NR }, () => []));
+  for (let q = 0; q < P.length; q++) {
+    const x = P[q][0] - c[0], y = P[q][1] - c[1];
+    const r = Math.hypot(x, y), ri = Math.floor(r / dr);
+    if (ri >= NR) continue;
+    let th = Math.atan2(y, x) * DEG; if (th < 0) th += 360;
+    const sc = Math.floor(th / o.stepSectorDeg) % NS;
+    // each point feeds its own and the neighbouring sectors (±1.5 sectors of smoothing)
+    for (let k = -1; k <= 1; k++) prof[(sc + k + NS) % NS][ri].push(s[q]);
+  }
+  const found = [];
+  for (let sc = 0; sc < NS; sc++) {
+    const mid = (sc + 0.5) * o.stepSectorDeg;
+    if (o.stepSkipDeg && mid > o.stepSkipDeg[0] && mid < o.stepSkipDeg[1]) continue; // superior and posterosuperior rim: tubercle, notch, no Bankart
+    const m = prof[sc].map((v) => { if (v.length < 3) return NaN; v.sort((a, b) => a - b); return v[v.length >> 1]; });
+    // first ring (outwards from 4 mm) where the sink reaches stepSinkMm
+    let i1 = -1;
+    for (let i = Math.round(4 / dr); i < NR; i++) { if (!Number.isFinite(m[i])) break; if (m[i] >= o.stepSinkMm) { i1 = i; break; } }
+    if (i1 < 0) continue;
+    // the face may continue beyond a short gap (a cleft deeper than the cup tolerance): that is a separate fragment
+    let end = i1, gap = false;
+    for (let i = i1 + 1; i < NR; i++) {
+      if (Number.isFinite(m[i])) { end = i; continue; }
+      let k = i; while (k < NR && !Number.isFinite(m[k])) k++;
+      if (k < NR && (k - i) * dr <= o.stepGapMm) { gap = true; i = k - 1; continue; }
+      break;
+    }
+    let hit = gap ? 'gap' : false;
+    // rise back towards the head beyond the deepest point so far
+    let mx = m[i1];
+    for (let i = i1 + 1; i <= end && !hit; i++) { if (!Number.isFinite(m[i])) continue; mx = Math.max(mx, m[i]); if (mx - m[i] >= o.stepRiseMm && m[i] >= o.stepSinkMm - 0.5) hit = 'rise'; }
+    // flat shelf: a run of rings whose sinks stay within ±stepFlatMm of their mean
+    const need = Math.round(o.stepShelfMm / dr);
+    for (let a = i1; a + need <= end + 1 && !hit; a++) {
+      let lo = Infinity, hi = -Infinity, sum = 0;
+      for (let i = a; i < a + need; i++) { if (!Number.isFinite(m[i])) { lo = -Infinity; break; } lo = Math.min(lo, m[i]); hi = Math.max(hi, m[i]); sum += m[i]; }
+      if (hi - lo <= 2 * o.stepFlatMm && sum / need >= o.stepShelfSinkMm) hit = 'shelf';
+    }
+    if (!hit) continue;
+    // cut where the sink crosses stepSinkMm (interpolated between rings)
+    const a = m[i1 - 1], b = m[i1];
+    const f = Number.isFinite(a) && b > a ? (o.stepSinkMm - a) / (b - a) : 0;
+    cut[sc] = (i1 - 1 + f + 0.5) * dr;
+    found.push({ deg: (sc + 0.5) * o.stepSectorDeg, r: cut[sc], kind: hit });
+  }
+  // isolated single cut sectors are noise; a fragment spans at least 3 neighbouring sectors (15°)
+  const keep = new Uint8Array(NS);
+  for (let sc = 0; sc < NS; sc++) {
+    if (!Number.isFinite(cut[sc])) continue;
+    let run = 1;
+    for (let k = 1; k < NS && Number.isFinite(cut[(sc + k) % NS]); k++) run++;
+    for (let k = 1; k < NS && Number.isFinite(cut[(sc - k + NS) % NS]); k++) run++;
+    if (run >= 3) keep[sc] = 1;
+  }
+  for (let sc = 0; sc < NS; sc++) if (!keep[sc]) cut[sc] = Infinity;
+  return { cut, sectors: found.filter((f) => keep[Math.floor(f.deg / o.stepSectorDeg) % NS]) };
 }
 
 /**

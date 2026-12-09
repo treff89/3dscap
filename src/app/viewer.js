@@ -142,8 +142,10 @@ export class ShoulderViewer {
     this.root = root;
     this.scene.add(root);
     this.scapMat = new THREE.MeshStandardMaterial({ color: BONE, roughness: 0.75, metalness: 0.0, transparent: true, opacity: 1, side: THREE.DoubleSide });
-    this.scap = new THREE.Mesh(meshGeometry(s.meshes.scapula), this.scapMat);
+    const sgeo = meshGeometry(s.meshes.scapula);
+    this.scap = new THREE.Mesh(sgeo, this.scapMat);
     root.add(this.scap);
+    this._colourStepOff();
     if (s.meshes.fragments && s.meshes.fragments.indices.length) {
       this.frag = new THREE.Mesh(meshGeometry(s.meshes.fragments), new THREE.MeshStandardMaterial({ color: 0xf0a23b, roughness: 0.7 }));
       root.add(this.frag);
@@ -174,6 +176,24 @@ export class ShoulderViewer {
     this._buildTrackOverlays();
     this._buildPosterior();
     this.setView(this.view, true);
+  }
+
+  /** Stepped-off (malunited) rim fragment: scapula vertices over its en-face footprint, coloured like a fragment. */
+  _colourStepOff() {
+    const gl = this.s.glenoid, so = gl.stepOff, geo = this.scap.geometry;
+    if (!so || !so.cells || !so.cells.length) { this.scapMat.vertexColors = false; this.scapMat.color = BONE; return; }
+    const set = new Set(so.cells.map(([x, y]) => x + ':' + y));
+    const P = geo.attributes.position.array, nv = P.length / 3, col = new Float32Array(nv * 3);
+    const FR = new THREE.Color(0xf0a23b);
+    for (let v = 0; v < nv; v++) {
+      const d = [P[3 * v] - gl.origin[0], P[3 * v + 1] - gl.origin[1], P[3 * v + 2] - gl.origin[2]];
+      const x = dot(d, gl.ant), y = dot(d, gl.sup), z = dot(d, gl.n);
+      const hit = z > gl.zMean - 9 && z < gl.zMean + 4 && set.has(Math.round(x) + ':' + Math.round(y));
+      const c = hit ? FR : BONE;
+      col[3 * v] = c.r; col[3 * v + 1] = c.g; col[3 * v + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.scapMat.vertexColors = true; this.scapMat.color = new THREE.Color(0xffffff); this.scapMat.needsUpdate = true;
   }
 
   /** Called by the page after the surgeon edits the circle: new glenoid measures + recomputed track/kinematics. */
@@ -259,6 +279,10 @@ export class ShoulderViewer {
       this._label(ef, at(cx, cy + 2.4), `D ${fmt(gl.D)} mm`, '#7fe0f5', false, 'ef');
       if (gl.defectWidth > 0.2) this._label(ef, at(cx + R + 4.5, cy - 2), `d ${fmt(gl.defectWidth)} mm`, '#ff8a80', false, 'ef');
       this._label(ef, at(cx, gl.yMin - 4), `Bone loss ${fmt(gl.boneLossWidthPct)}% (width) · ${fmt(gl.boneLossAreaPct)}% (area)${gl.circle.manual ? ' · circle set by hand' : ''}`, '#ffffff', true, 'ef');
+    }
+    if (gl.stepOff && gl.stepOff.centre) {
+      const c = gl.stepOff.centre;
+      this._label(ef, at(c[0] + 6, c[1]), `stepped-off fragment (${fmt(gl.stepOff.meanSinkMm)} mm below the concavity) — counted as bone loss`, '#f0a23b', false, 'ef');
     }
     this._label(ef, at(gl.xMax + 9, 0), 'A', '#9aa6b4', false, 'ef');
     this._label(ef, at(gl.xMin - 9, 0), 'P', '#9aa6b4', false, 'ef');
@@ -556,7 +580,7 @@ export class ShoulderViewer {
       const isHS = q >= 0 && K.hsMask[q] === 1;
       const inTrack = hd.track && hd.track[k];
       if (view === 'enface') continue;
-      if (q >= 0 && K.hsMask[q] === 2) { // reverse Hill-Sachs (posterior instability)
+      if (q >= 0 && K.hsMask[q] === 2 && this.s.humerus.reverseHs) { // reverse Hill-Sachs (posterior instability)
         tmp.copy(C_RHS); a[3 * i] = tmp.r; a[3 * i + 1] = tmp.g; a[3 * i + 2] = tmp.b; continue;
       }
       if (view === 'posterior') continue;
@@ -606,7 +630,7 @@ export class ShoulderViewer {
     if (v === 'enface') L.innerHTML = row('#ff9f1c', 'glenoid rim (en face, humerus removed)') + row(this.s.glenoid.circle && this.s.glenoid.circle.manual ? '#b388ff' : '#46c7e8', 'best-fit circle — drag its centre or edge') + row('#ff4d4d', 'missing bone (anterior)') + (this.pair && this.pair.isInjured ? row('#7dffa8', 'other side, superimposed') : '');
     else if (v === 'hs') L.innerHTML = row('#d8473b', 'Hill-Sachs lesion (darker = deeper)') + row('#8fd9a8', 'glenoid track (90° elevation, full ER)') + row('#ffd54f', 'Hill-Sachs interval') + row('#46c7e8', 'medial margin of the cuff footprint') + row('#58c98a', 'medial margin of the track');
     else if (v === 'track') L.innerHTML = row('#3fcf7f', 'head under the glenoid now') + row('#8fd9a8', 'glenoid track') + row('#d8473b', 'Hill-Sachs outside the track') + row('#f2b84b', 'Hill-Sachs inside the track') + row('#ffe14d', 'anterior glenoid rim (red = engaging)');
-    else if (v === 'scope') L.innerHTML = row('#efe9e6', 'cartilage') + row('#d98a80', 'synovium / capsule') + row('#e8d0cc', 'labrum, cuff, tendons (modelled)') + row('#c0402f', 'Hill-Sachs: exposed bone (from CT)');
+    else if (v === 'scope') L.innerHTML = row('#efe9e6', 'cartilage') + row('#d98a80', 'synovium / capsule') + row('#e8d0cc', 'labrum, cuff, tendons (modelled)') + row('#c0402f', 'Hill-Sachs: exposed bone (from the scan)');
     else if (v === 'posterior') L.innerHTML = row('#7fe0f5', 'scapular axis') + row('#ffb74d', 'glenoid normal (version)') + row('#ff8a80', 'posterior acromial height') + row('#ce93d8', 'posterior acromial coverage') + (this.s.humerus.reverseHs ? row('#b06ee8', 'reverse Hill-Sachs (anteromedial head)') : '');
     else L.innerHTML = row('#d8473b', 'Hill-Sachs lesion') + row('#8fd9a8', 'glenoid track') + (this.frag ? row('#f0a23b', 'separate fragment near the anterior rim') : '');
     L.querySelectorAll('i[data-c]').forEach((i) => { i.style.background = i.dataset.c; });

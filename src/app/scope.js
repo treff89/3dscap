@@ -20,7 +20,7 @@ import { sub, add, mul, dot, cross, unit, len, mvec, rotAxis, RAD, mulberry32 } 
 
 export const SCOPE_EVIDENCE = {
   volumeMl: { normal: 23.2, lax: 29.9 },
-  capsuleModulusMPa: 62, capsuleThicknessMm: 1.5, pumpMmHg: 50,
+  capsuleModulusMPa: 62, capsuleThicknessMm: 1.5, pumpMmHg: 50, tractionMm: 6,
 };
 const CART_HEAD = 1.3;
 const COL = {
@@ -121,7 +121,9 @@ export function distendCapsule(m, zc, Rc, { volumeMl = SCOPE_EVIDENCE.volumeMl.n
     for (let it = 0; it < 22; it++) { const k = (lo + hi) / 2; const t = solve(k); if (t.V < volumeMl) lo = k; else { hi = k; r = t; } }
   }
   const prof = (i, d) => {
-    const p = profile(i, d, r.L[i], r.rMax[i]);
+    // beyond the fluid distension (traction) the bands are pulled straight: lengthen to just over the chord
+    const q = m[i], chord = Math.hypot(q.zH + d - q.zG, q.rH - q.rG);
+    const p = profile(i, d, Math.max(r.L[i], 1.03 * chord), Math.max(r.rMax[i], q.rG, q.rH));
     // resample to 15 points evenly along the length (for the mesh)
     const cum = [0];
     for (let k = 1; k < p.length; k++) cum.push(cum[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]));
@@ -186,8 +188,8 @@ function vesselTexture(seed = 7) {
 
 export class ArthroScope {
   /** viewer: the ShoulderViewer (renderer, canvas, labels); mr: MRI labrum result ({ cells: [{hour, flag}] }) or null */
-  constructor(viewer, { volumeMl = SCOPE_EVIDENCE.volumeMl.normal, mr = null } = {}) {
-    this.v = viewer; this.s = viewer.s; this.volumeMl = volumeMl; this.mr = mr;
+  constructor(viewer, { volumeMl = SCOPE_EVIDENCE.volumeMl.normal, mr = null, traction = SCOPE_EVIDENCE.tractionMm } = {}) {
+    this.v = viewer; this.s = viewer.s; this.volumeMl = volumeMl; this.mr = mr || (viewer.s && viewer.s.labrum) || null; this.traction = traction;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x1c0705); // deep recesses fade into fluid
     this.scene.fog = new THREE.Fog(0x1c0705, 14, 70);
@@ -262,7 +264,9 @@ export class ArthroScope {
     const P = SCOPE_EVIDENCE, rM = 0.025, eps = (P.pumpMmHg * 133.3 * rM) / (P.capsuleThicknessMm / 1000) / (P.capsuleModulusMPa * 1e6);
     const dist = distendCapsule(mer, zc, R + CART_HEAD, { volumeMl: this.volumeMl, eps });
     this.dist = dist; this.mer = mer;
-    const d = dist.d, D = mul(n, d);
+    // traction on the arm (lateral decubitus) opens the joint further than the fluid alone: added along the glenoid
+    // normal so that the labrum and glenoid are not hidden behind the head
+    const d = dist.d + (this.traction || 0), D = mul(n, d);
     this.D = D;
 
     const root = new THREE.Group();
@@ -319,6 +323,7 @@ export class ArthroScope {
     const sg = subMesh(s.meshes.scapula, (x, y, z) => len(sub([x, y, z], P0)) < 40);
     {
       const pa = sg.attributes.position.array, na = sg.attributes.normal.array, nv = pa.length / 3, ca = new Float32Array(nv * 3);
+      const soSet = gl.stepOff && gl.stepOff.cells ? new Set(gl.stepOff.cells.map(([a, b]) => a + ':' + b)) : null;
       const circ = gl.circle, rr = rim.reduce((a, p) => a + Math.hypot(p[0] - cx, p[1] - cy), 0) / rim.length;
       for (let v = 0; v < nv; v++) {
         const p = [pa[3 * v], pa[3 * v + 1], pa[3 * v + 2]], dd = sub(p, gl.origin);
@@ -330,6 +335,12 @@ export class ArthroScope {
           let dm = 1e9;
           for (let k = 0; k < rimPoly.length; k++) { const q = rimPoly[k]; dm = Math.min(dm, (q[0] - x) ** 2 + (q[1] - y) ** 2); }
           if (dm < 25) c = mix(COL.labrum, COL.synov, clamp((Math.sqrt(dm) - 2.5) / 2.5, 0, 1));
+        }
+        if (soSet && z > zRim - 9 && soSet.has(Math.round(x) + ':' + Math.round(y))) {
+          // stepped-off (malunited) rim fragment: below the concavity, covered by scar rather than cartilage
+          c = mix(COL.bone, COL.synov, 0.3);
+          const L = lin(c); ca[3 * v] = L.r; ca[3 * v + 1] = L.g; ca[3 * v + 2] = L.b;
+          continue;
         }
         if (face) {
           const rel = clamp(Math.hypot(x - cx, y - cy) / rr, 0, 1);
@@ -356,7 +367,9 @@ export class ArthroScope {
 
     // labrum: a rounded wedge on the bony rim, lower and meniscoid superiorly, a bumper inferiorly; detached and
     // displaced medially where the MRI flagged it
-    const torn = new Set(((this.mr && this.mr.cells) || []).filter((c) => c.flag).map((c) => c.hour));
+    // torn where the surgeon marked a tear on the MRI clock face, or (unmarked) where the automatic fluid hint fired
+    const marks = (this.mr && this.mr.marks) || {};
+    const torn = new Set(((this.mr && this.mr.cells) || []).filter((c) => marks[c.hour] === 'tear' || (c.flag && !marks[c.hour])).map((c) => c.hour));
     const tornW = (th) => {
       const hr = ((3 - (th / RAD) / 30) % 12 + 12) % 12;
       let w = 0; for (const t of torn) { const x = Math.abs(((hr - t) % 12 + 18) % 12 - 6); w = Math.max(w, clamp(1.4 - x, 0, 1)); }
@@ -436,6 +449,7 @@ export class ArthroScope {
     V._label(this.labelGroup, circ, 'Glenoid', '#fff', false, 'scope');
     V._label(this.labelGroup, add(add(rimAt(-25 * RAD), mul(n, 3)), mul(eOf(-25 * RAD), 1)), 'Anterior labrum', '#fff', false, 'scope');
     V._label(this.labelGroup, pts[14].toArray(), 'Biceps', '#fff', false, 'scope');
+    if (gl.stepOff && gl.stepOff.centre) { const c = gl.stepOff.centre; V._label(this.labelGroup, add(add(add(gl.origin, mul(ant, c[0])), mul(sup, c[1])), mul(n, c[2] + 2)), 'Malunited rim fragment', '#ffcc80', false, 'scope'); }
     V._label(this.labelGroup, add(rimAt(-Math.PI / 2), mul(n, 7)), 'Axillary pouch', '#fff', false, 'scope');
     this.headLabels = new THREE.Group();
     this.headPivot.add(this.headLabels);
@@ -583,7 +597,7 @@ export class ArthroScope {
   setLabels(on) { this.labelsOn = on; this.labelGroup.visible = on; this.headLabels.visible = on; this.v.requestRender(); }
 
   info() {
-    return { distensionMm: this.dist.d, volumeMl: this.dist.volumeMl, strainPct: 100 * this.dist.eps, depthMm: this.s0, portal: this.portal };
+    return { distensionMm: this.dist.d, tractionMm: this.traction || 0, volumeMl: this.dist.volumeMl, strainPct: 100 * this.dist.eps, depthMm: this.s0, portal: this.portal };
   }
 
   render(renderer) {

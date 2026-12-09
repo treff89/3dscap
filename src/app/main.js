@@ -71,7 +71,7 @@ function renderSeries(res) {
   const cts = res.series.filter((s) => s.modality !== 'MR');
   res.series.forEach((s, i) => {
     const lab = document.createElement('label');
-    const checked = s.modality !== 'MR' && cts[0] === s;
+    const checked = cts.length ? s.modality !== 'MR' && cts[0] === s : s.modality === 'MR' && s.supported && (s.numSlices || 0) >= 10 && !/locali|scout|survey/i.test(`${s.label || ''} ${s.description || ''}`);
     lab.innerHTML = `<input type="checkbox" value="${esc(s.id)}" ${checked ? 'checked' : ''} ${s.supported ? '' : 'disabled'}>
       <span>${esc(s.label)} <span class="tag">${esc(s.modality || 'CT')}</span> ${s.orientation && s.orientation !== 'axial' ? `<span class="tag">${esc(s.orientation === 'oblique' && s.plane ? `${s.plane} oblique` : s.orientation)}</span>` : ''}
       ${(s.modality === 'MR' ? s.warnings.filter((w) => !/stepped/.test(w)) : s.warnings).length ? `<span class="muted small"> · ${esc((s.modality === 'MR' ? s.warnings.filter((w) => !/stepped/.test(w)) : s.warnings).join('; '))}</span>` : ''}</span>`;
@@ -102,17 +102,23 @@ function analyzeSelected() {
   const ids = selectedIds();
   const ser = ids.map((id) => scanResult.series.find((s) => s.id === id));
   if (!ids.length) { toast('Tick a CT series first.'); return; }
-  if (ser.some((s) => s.modality === 'MR')) { toast('MRI series open in the semi-automatic MRI mode.'); return; }
+  if (ser.some((s) => s.modality === 'MR')) { startMrAuto(); return; }
   if (ids.length > 2) { toast('Choose at most two series (injured and other side).'); return; }
   setProgress(0, 'Starting analysis…');
   worker.postMessage({ type: 'analyze', seriesIds: ids });
+}
+
+/** Automatic MRI: every usable MRI series of the study is fused and analysed like a CT. */
+function startMrAuto() {
+  setProgress(0, 'Reading all MRI series…');
+  worker.postMessage({ type: 'mrAuto' });
 }
 
 function onWorker(ev) {
   const m = ev.data;
   if (m.type === 'progress') setProgress(m.fraction, m.label);
   else if (m.type === 'scanned') renderSeries(m.result);
-  else if (m.type === 'error') showError(m.message);
+  else if (m.type === 'error') showError(m.message + (scanResult && scanResult.series.some((x) => x.modality === 'MR') && !scanResult.series.some((x) => x.modality !== 'MR') ? ' You can still measure the MRI by hand: “Mark the rim by hand”.' : ''));
   else if (m.type === 'result') showResult(m.payload);
   else if (m.type === 'mr') { $('progress').hidden = true; startMr(m.payload, { onDone: showMrResult }); $('intro').hidden = true; $('mr').hidden = false; document.body.classList.add('app'); }
 }
@@ -300,13 +306,14 @@ function renderPanel() {
   let html = summaryCard(s, im, status, cmp);
   const blCls = (v) => (v >= K.latarjetPct ? 'bad' : v >= K.subcriticalPct ? 'warn' : 'ok');
   const sec = (tabs, h) => `<section data-for="${tabs}">${h}</section>`;
-  html += `<div class="verdict ${status}"><div class="big">${words[status]}</div>
+  html += sec('posterior', posteriorVerdict(s));
+  html += `<section data-for="track enface hs free scope"><div class="verdict ${status}"><div class="big">${words[status]}</div>
     <div>${hs ? `HSI ${f1(hs.hsiMm)} mm vs glenoid track ${f1(GT)} mm — distance to dislocation ${f1(GT - hs.hsiMm)} mm` : `Glenoid track ${f1(GT)} mm`}</div>
     <div>Glenoid bone loss <b>${f1(im.gbl)}%</b> ${cmp ? '(true loss, against the other side)' : '(best-fit circle, width)'}</div>
     ${g.implausible ? '<div class="note bad">Unreliable: the traced glenoid does not look like a whole glenoid — see “Check” below and the en-face view.</div>' : ''}
     ${isOther ? '<div class="note">This is the other (uninjured) side, shown for comparison.</div>' : ''}
     ${posteriorHeadline(s)}
-    ${result.meta && result.meta.source === 'synthetic' ? '<div class="note">Synthetic computer-generated shoulder — known geometry, for demonstration.</div>' : ''}</div>`;
+    ${result.meta && result.meta.source === 'synthetic' ? '<div class="note">Synthetic computer-generated shoulder — known geometry, for demonstration.</div>' : ''}</div></section>`;
   // glenoid
   html += `<section data-for="enface free"><div class="card"><h3>Glenoid (en face, humerus removed)</h3><div class="m-list">
     ${m('Bone loss — width (d / D)', `${f1(g.boneLossWidthPct)}%`, blCls(g.boneLossWidthPct), 'Sugaya/Huysmans: defect width on the horizontal diameter of the best-fit circle')}
@@ -319,6 +326,7 @@ function renderPanel() {
     ${m('Width at the circle centre', `${f1(g.widthAtCentre)} mm`)}
     ${expectedWidthRow(g)}
     ${m('Head–glenoid gap (closest)', `${f1(g.headToFaceMm)} mm`, '', 'joint space at the bone threshold')}
+    ${g.stepOff ? m('Stepped-off (malunited) rim fragment', `${f1(g.stepOff.areaMm2, 0)} mm² en face`, 'warn', `bone fused to the rim but sitting ${f1(g.stepOff.meanSinkMm)} mm below the articular concavity (on a shelf or beyond a fracture cleft): it cannot carry the head, so it is excluded from the glenoid and counted as bone loss. Counted as glenoid, the loss would read ${f1(g.stepOff.before.boneLossWidthPct)}% (width). Shown orange in the 3D views.`) : ''}
     ${s.fragments.length ? m('Separate bone fragment(s) at the anterior rim', s.fragments.map((f) => `${Math.round(f.volumeMm3)} mm³`).join(', '), 'warn', 'possible bony Bankart fragment — not counted as glenoid') : ''}
   </div></div></section>`;
   if (cmp) {
@@ -359,32 +367,37 @@ function renderPanel() {
   html += sec('posterior free', posteriorCard(s));
   html += sec('track enface hs free', outcomesCard(im));
   html += sec('scope', scopeCard());
+  if (s.labrum !== undefined && s.source === 'mri') html += sec('enface free scope', labrumCard(s.labrum));
   const warns = [...(s.warnings || []), ...(result.warnings || [])];
   if (warns.length) html += sec('track enface hs free posterior', `<div class="card"><h3>Check</h3><div class="warnings">${warns.map((w) => `<p>• ${esc(w)}</p>`).join('')}</div></div>`);
   html += `<section data-for="free enface"><div class="card"><h3>Method</h3><p class="note">Bone threshold ${s.threshold} HU, working voxel ${f1(s.voxel, 2)} mm. ${s.humerus.shaft.reliable ? '' : 'Shaft axis estimated from a short segment. '}Glenoid en-face plane from the rim; superior axis from the best-fit circle centre to the supraglenoid apex; circle fitted to the posterior and inferior rim of the inferior two-thirds. ${cmp ? 'True loss uses the other side as the template.' : 'With a scan of both shoulders, true loss against the other side is reported.'}</p></div></section>`;
   $('panel').innerHTML = html;
   applyStyles($('panel'));
   wireOutcomeForm();
+  if (s.labrum && s.source === 'mri') wireLabrum(s.labrum, () => { renderPanel(); if (viewer && viewer.scope) { viewer.scope.dispose(); viewer.scope = null; if (viewer.view === 'scope') viewer.setView('scope', true); } });
 }
 
 // ───────────── simulated arthroscopy ─────────────
 function scopeInfo(sc) {
   const i = sc.info();
-  $('scope-info').textContent = `Pump ${SCOPE_EVIDENCE.pumpMmHg} mmHg: the joint opens ${f1(i.distensionMm)} mm until the capsule is taut (capsule strain ${f1(i.strainPct, 2)}%), ${f1(i.volumeMl)} ml · ${i.portal === 'as' ? 'anterosuperior' : 'posterior'} portal, tip ${f1(i.depthMm)} mm in`;
+  $('scope-info').textContent = `Pump ${SCOPE_EVIDENCE.pumpMmHg} mmHg: the joint opens ${f1(i.distensionMm)} mm until the capsule is taut (capsule strain ${f1(i.strainPct, 2)}%), ${f1(i.volumeMl)} ml${i.tractionMm ? `, + ${f1(i.tractionMm, 0)} mm arm traction` : ''} · ${i.portal === 'as' ? 'anterosuperior' : 'posterior'} portal, tip ${f1(i.depthMm)} mm in`;
 }
 function onScope(sc) { scopeInfo(sc); $('scope-arm').value = sc.arm.mode; $('s-scope-er').value = sc.arm.er; $('o-scope-er').textContent = `${sc.arm.er}°`; }
 function wireScope() {
   document.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { const sc = viewer.scope; if (!sc) return; sc.preset(b.dataset.scope); onScope(sc); }; });
   $('scope-arm').onchange = () => { const sc = viewer.scope; if (sc) { sc.setArm($('scope-arm').value, +$('s-scope-er').value); scopeInfo(sc); } };
   $('s-scope-er').oninput = () => { const sc = viewer.scope; $('o-scope-er').textContent = `${$('s-scope-er').value}°`; if (sc) { if (sc.arm.mode === 'side') $('scope-arm').value = 'aber'; sc.setArm('aber', +$('s-scope-er').value); scopeInfo(sc); } };
-  $('scope-cap').onchange = () => { viewer.scopeOpts = { volumeMl: +$('scope-cap').value }; if (viewer.scope) { viewer.scope.dispose(); viewer.scope = null; } viewer.setView('scope', true); };
+  const rebuild = () => { viewer.scopeOpts = { volumeMl: +$('scope-cap').value, traction: +$('s-scope-tr').value }; if (viewer.scope) { viewer.scope.dispose(); viewer.scope = null; } viewer.setView('scope', true); };
+  $('scope-cap').onchange = rebuild;
+  $('s-scope-tr').oninput = () => { $('o-scope-tr').textContent = `${$('s-scope-tr').value} mm`; };
+  $('s-scope-tr').onchange = rebuild;
   $('scope-labels').onchange = () => { if (viewer.scope) viewer.scope.setLabels($('scope-labels').checked); };
   $('viewer').addEventListener('wheel', () => { if (viewer && viewer.scope && viewer.view === 'scope') scopeInfo(viewer.scope); }, { passive: true });
 }
 
 function scopeCard() {
-  return `<div class="card"><h3>Simulated arthroscopy</h3><p class="note">The bones, the glenoid rim and the Hill-Sachs lesion come from this CT. The articular cartilage, labrum, biceps, rotator cuff and capsule are <b>modelled</b>, because CT does not show soft tissue. A torn labrum appears only where an MRI showed it. The bare spot is drawn at the centre of the best-fit circle.</p>
-  <p class="note"><b>Distension.</b> The capsule is flexible but barely elastic: its modulus is about 62 MPa (Smeets 2017, PMID 28359668), so a 50 mmHg pump stretches it by only about 0.2%. It is modelled as bands from the glenoid neck to the humeral neck that cannot stretch, along or around the joint, slackest in the axillary pouch. The fluid lifts the head off the glenoid until the first band is taut. The slack is set so that the joint holds the arthrographic volume: 23 ml in controls, 30 ml in instability (Güçlü 2024, PMID 39336549). A lax capsule lets the joint open further, which is the drive-through sign.</p>
+  return `<div class="card"><h3>Simulated arthroscopy</h3><p class="note">The bones, the glenoid rim and the Hill-Sachs lesion come from this scan. The articular cartilage, labrum, biceps, rotator cuff and capsule are <b>modelled</b>, because CT does not show soft tissue (on MRI they are not yet segmented). A torn labrum appears only where an MRI showed it. The bare spot is drawn at the centre of the best-fit circle.</p>
+  <p class="note"><b>Distension.</b> The capsule is flexible but barely elastic: its modulus is about 62 MPa (Smeets 2017, PMID 28359668), so a 50 mmHg pump stretches it by only about 0.2%. It is modelled as bands from the glenoid neck to the humeral neck that cannot stretch, along or around the joint, slackest in the axillary pouch. The fluid lifts the head off the glenoid until the first band is taut. On top of that, arm traction (default 6 mm, adjustable) opens the joint further, as in the lateral decubitus position used for instability surgery (Meta 2024, PMID 39479048), so that the labrum is not hidden behind the head. The slack is set so that the joint holds the arthrographic volume: 23 ml in controls, 30 ml in instability (Güçlü 2024, PMID 39336549). A lax capsule lets the joint open further, which is the drive-through sign.</p>
   <p class="note"><b>Appearance.</b> Cartilage, synovium, labrum and exposed bone are coloured to match open-licence (CC-BY 4.0) arthroscopic photographs of Bankart, SLAP and Hill-Sachs lesions (Hantes &amp; Raoulis 2017, Open Orthop J, PMC5366393). The light sits at the tip of the 30° scope and falls off with distance, as in a real scope.</p>
   <p class="note"><b>Engagement.</b> At 90° abduction, turn the external rotation slider to watch the lesion pass the anterior rim. This is the arthroscopic engagement test, with a posterior-portal view.</p></div>`;
 }
@@ -394,18 +407,89 @@ function summaryCard(s, im, status, cmp) {
   const g = s.glenoid, hs = s.humerus.hs, pm = s.posterior, rh = s.humerus.reverseHs;
   const li = (cls, t) => `<li class="${cls}">${t}</li>`;
   const items = [];
+  if (s.source === 'mri') items.push(li('', `From MRI (${(s.mri && s.mri.series.length) || 'all'} series fused, bone segmented automatically) — bone edges are about ±1 mm less sharp than on CT`));
   if (g.implausible) items.push(li('bad', 'Glenoid trace unreliable — check the en-face view before using any number'));
+  if (s.labrum && s.labrum.cells) {
+    const torn = s.labrum.cells.filter((c) => (s.labrum.marks || {})[c.hour] === 'tear').map((c) => c.hour);
+    const hint = s.labrum.cells.filter((c) => c.flag).map((c) => c.hour);
+    if (torn.length) items.push(li('bad', `Labral tear (your reading) at ${clockSpan(torn)} o'clock`));
+    else if (hint.length) items.push(li('warn', `Possible labral fluid signal at ${clockSpan(hint)} o'clock (automatic hint — confirm on the clock face)`));
+  }
   const gbl = im.gbl;
   const sev = gbl >= K.latarjetPct ? 'critical' : gbl >= K.subcriticalPct ? 'subcritical' : 'minor';
   items.push(li(gbl >= K.latarjetPct ? 'bad' : gbl >= K.subcriticalPct ? 'warn' : 'ok', `Glenoid bone loss <b>${f1(gbl)}%</b>${cmp ? ' (true, against the other side)' : ''} — ${sev}${Number.isFinite(g.surface3dLossPct) ? `; 3D surface ${f1(g.surface3dLossPct)}%` : ''}`));
   items.push(hs ? li(status === 'off' ? 'bad' : status === 'peri' ? 'warn' : 'ok', `Hill-Sachs ${f1(hs.widthOmegaMm)} mm wide, ${f1(hs.depthMm)} mm deep — <b>${status === 'off' ? 'off-track' : status === 'peri' ? 'on-track, near-track' : 'on-track'}</b> (${f1(im.GT - hs.hsiMm)} mm to spare)`) : li('ok', 'No Hill-Sachs lesion'));
   if (Number.isFinite(g.bssrAP) && g.bssrAP < 29.3) items.push(li('warn', `Shallow glenoid concavity (stability ratio ${f1(g.bssrAP)}%)`));
   const core = pm && pm.flags ? pm.flags.filter((k) => ['version', 'pah', 'pac', 'shsi', 'pgbl'].includes(k)) : [];
-  if (core.length >= 2 || rh) items.push(li('bad', `Posterior instability pattern${rh ? ' with a reverse Hill-Sachs' : ''}`));
-  else if (pm && pm.frame) items.push(li('ok', `Scapular morphology within normal limits for posterior instability${core.length ? ` (borderline: ${core.join(', ')})` : ''}`));
+  if (pm && pm.frame) {
+    const { gl: pg, ac: pa } = posteriorGrades(pm);
+    const w = ['', 'mild', 'marked'];
+    const parts = [pg.level ? `${w[pg.level]} glenoid` : '', pa.level ? `${w[pa.level]} acromial` : ''].filter(Boolean);
+    if (core.length >= 2 || rh) items.push(li('bad', `Posterior instability pattern${parts.length ? `: ${parts.join(' and ')} malalignment` : ''}${rh ? ' with a reverse Hill-Sachs' : ''}`));
+    else if (parts.length) items.push(li(pg.level === 2 || pa.level === 2 ? 'warn' : 'ok', `Scapula: ${parts.join(' and ')} malalignment (posterior-instability risk factor)`));
+    else items.push(li('ok', 'Scapular morphology within normal limits for posterior instability'));
+  } else if (rh) items.push(li('bad', 'Reverse Hill-Sachs lesion'));
   if (s.fragments && s.fragments.length) items.push(li('warn', 'Separate anterior rim fragment — possible bony Bankart'));
+  if (g.stepOff && g.stepOff.areaMm2 >= 15) items.push(li('warn', `Malunited rim fragment ${f1(g.stepOff.meanSinkMm)} mm below the glenoid concavity (${f1(g.stepOff.areaMm2, 0)} mm²) — not articular, counted as bone loss (${f1(g.stepOff.before.boneLossWidthPct)}% if it were counted as glenoid)`));
   const plan = gbl >= 25 ? 'glenoid bone loss ≥ 25% → bony reconstruction (Latarjet)' : status === 'off' ? 'off-track with &lt; 25% loss → Bankart + remplissage' : hs ? 'on-track with &lt; 25% loss → arthroscopic Bankart repair' : '&lt; 25% loss, no Hill-Sachs → arthroscopic Bankart repair';
   return `<div class="summary"><h3>Summary</h3><ul>${items.join('')}</ul><div class="plan">Published pathway (Di Giacomo 2014): ${plan}. Subcritical loss (≥ 13.5%) and near-track lesions fare worse after Bankart alone — see the outcome estimate.</div></div>`;
+}
+
+/**
+ * Posterior-instability summary (replaces the on/off-track box in the Posterior instability tab): glenoid and acromial
+ * malalignment and their severity, head centring and posterior bone loss. Severity bands: Beeler 2021 normal values
+ * (PMID 33681835); "marked" = at or beyond the malalignment Hochreiter 2026 built into cadaver shoulders (mean + 1 SD
+ * of Walch B1 shoulders: glenoid −15° version / 85° inclination; acromion PAH 25–29 mm, PAC 50–55°, SAT 80°), which
+ * raised posterior translation by ~29% (glenoid), ~31% (acromion) and ~54% combined (PMID 41649027).
+ */
+export function posteriorGrades(pm) {
+  const fin = Number.isFinite;
+  const gl = { level: 0, bits: [] }, ac = { level: 0, bits: [] };
+  if (fin(pm.version)) {
+    const v = pm.version; // negative = retroversion
+    const l = v <= -15 ? 2 : v < -9.8 ? 1 : 0; // -9.8 = 1 SD beyond the normal mean (-4.9 ± 4.9)
+    if (l) gl.bits.push(`retroversion ${f1(-v)}°`);
+    gl.level = Math.max(gl.level, l);
+  }
+  if (fin(pm.inclination)) {
+    const i = pm.inclination;
+    const l = i >= 88 ? 2 : i > 84 ? 1 : 0; // 84 = mean + 1 SD (79.6 ± 4.3); 85 was the tested malalignment
+    if (l) gl.bits.push(`downward tilt (inclination ${f1(i)}°)`);
+    gl.level = Math.max(gl.level, l);
+  }
+  if (fin(pm.pah)) { const l = pm.pah >= 25 ? 2 : pm.pah > 20.4 ? 1 : 0; if (l) ac.bits.push(`high (PAH ${f1(pm.pah)} mm)`); ac.level = Math.max(ac.level, l); }
+  if (fin(pm.pac)) { const l = pm.pac <= 50 ? 2 : pm.pac < 55.4 ? 1 : 0; if (l) ac.bits.push(`short posteriorly (PAC ${f1(pm.pac)}°)`); ac.level = Math.max(ac.level, l); }
+  if (fin(pm.sat)) { const l = pm.sat >= 75 ? 2 : pm.sat > 63.3 ? 1 : 0; if (l) ac.bits.push(`flat (tilt ${f1(pm.sat)}°)`); ac.level = Math.max(ac.level, l); }
+  // two abnormal acromial measures together count as marked (the "high and flat" acromion)
+  if (ac.bits.length >= 2) ac.level = 2;
+  return { gl, ac };
+}
+
+function posteriorVerdict(s) {
+  const pm = s.posterior, rh = s.humerus.reverseHs;
+  if (!pm || !pm.frame) return `<div class="verdict none"><div class="big">Posterior instability</div><div>${esc((pm && pm.notes || []).join(' ') || 'The scapular morphology could not be measured on this scan.')}</div></div>`;
+  const { gl, ac } = posteriorGrades(pm);
+  const word = ['none', 'mild', 'marked'];
+  const both = gl.level && ac.level;
+  const worst = Math.max(gl.level, ac.level);
+  const sub = Number.isFinite(pm.shsi) && pm.shsi >= 61, subG = Number.isFinite(pm.ghsi) && pm.ghsi > 55;
+  const pbl = Number.isFinite(pm.pgbl) && pm.pgbl > 11;
+  const cls = both || (worst === 2 && (sub || subG)) ? 'off' : worst === 2 || sub || subG || pbl || rh ? 'peri' : worst ? 'peri' : 'on';
+  const head = both ? 'Combined glenoid and acromial malalignment' : gl.level ? 'Glenoid malalignment' : ac.level ? 'Acromial malalignment' : 'No scapular malalignment';
+  const sev = both ? (gl.level === 2 && ac.level === 2 ? 'marked' : gl.level === 2 || ac.level === 2 ? 'marked on one side' : 'mild') : worst ? word[worst] : '';
+  const li = (c, t) => `<div class="${c}">${t}</div>`;
+  let h = `<div class="verdict ${cls}"><div class="big">${head}${sev ? ` — ${sev}` : ''}</div>`;
+  h += li('', `<b>Glenoid:</b> ${gl.level ? `${word[gl.level]} — ${gl.bits.join(', ')}` : `aligned (version ${f1(pm.version)}°, inclination ${f1(pm.inclination)}°)`}`);
+  h += li('', `<b>Acromion:</b> ${ac.level ? `${word[ac.level]} — ${ac.bits.join(', ')}` : Number.isFinite(pm.pah) ? `normal (PAH ${f1(pm.pah)} mm, PAC ${f1(pm.pac)}°, tilt ${f1(pm.sat)}°)` : 'not measured (acromion not found in the scan)'}`);
+  h += li('', `<b>Head centring:</b> ${sub || subG ? `<b>posteriorly decentred</b> (scapulohumeral ${f1(pm.shsi)}%, glenohumeral ${f1(pm.ghsi)}%) — static posterior subluxation pattern` : `centred (scapulohumeral ${f1(pm.shsi)}%, glenohumeral ${f1(pm.ghsi)}%)`}`);
+  if (Number.isFinite(pm.pgbl)) h += li('', `<b>Posterior glenoid bone loss:</b> ${f1(pm.pgbl)}%${pbl ? ' — above 11%, where isolated posterior labral repair fails more often' : ''}`);
+  if (rh) h += li('', `<b>Reverse Hill-Sachs:</b> ${f1(rh.articularPct, 0)}% of the articular surface`);
+  const exp = both ? 'In a cadaver shoulder simulator, combined malalignment translated the head posteriorly by ~54% of the glenoid width during elevation, against ~29% for the glenoid and ~31% for the acromion alone; only correcting both restored centring (glenoid correction + posterior acromial bone graft left ~20%).'
+    : gl.level ? 'In a cadaver shoulder simulator, glenoid malalignment alone (−15° version, 85° inclination) translated the head posteriorly by ~29% of the glenoid width during elevation.'
+      : ac.level ? 'In a cadaver shoulder simulator, a high, flat acromion alone translated the head posteriorly by ~31% of the glenoid width during elevation; a posterior acromial bone graft reduced it.'
+        : 'Glenoid and acromion within the published normal ranges: scapular morphology does not explain posterior instability here.';
+  h += `<div class="note">${exp} Detaching the posterior labrum alone added ~1% (Hochreiter 2026, PMID 41649027). Mild = beyond 1 SD of normal (Beeler 2021); marked = at or beyond the tested malalignment. Automated angles carry about ±8° uncertainty.</div></div>`;
+  return h;
 }
 
 /** One line for the headline when the scapular morphology points to posterior instability. */
@@ -580,7 +664,7 @@ function labrumCard(lab) {
   const torn = lab.cells.filter((c) => marks[c.hour] === 'tear').map((c) => c.hour);
   const hint = lab.cells.filter((c) => c.flag).map((c) => c.hour);
   let html = `<div class="card"><h3>Labrum, clock face <span class="tier D">trial</span></h3>
-    <p class="note">For each position on the rim you marked (12 = superior, 3 = anterior, both sides), the native slice of the series cut most nearly along that radius, centred on the rim (cross). Click a picture to enlarge it, and record what you see. <b>fluid?</b> marks positions where fluid-bright signal fills the expected labral zone — a screening hint only, not validated.</p>
+    <p class="note">For each position on the ${lab.auto ? 'automatically traced' : 'marked'} rim (12 = superior, 3 = anterior, both sides), the native slice of the series cut most nearly along that radius, centred on the rim (cross). Click a picture to enlarge it, and record what you see. <b>fluid?</b> marks positions where fluid-bright signal fills the expected labral zone — a screening hint only, not validated.</p>
     <div class="labgrid">`;
   for (const c of lab.cells) {
     html += `<figure class="labcell${c.flag ? ' hint' : ''}${marks[c.hour] === 'tear' ? ' torn' : ''}" data-hour="${c.hour}"><canvas width="${c.W}" height="${c.H}" data-hour="${c.hour}"></canvas>
@@ -625,6 +709,7 @@ function init() {
   document.querySelectorAll('[data-sample]').forEach((b) => { b.onclick = () => { $('intro-error').hidden = true; newWorker(); setProgress(0, 'Building a synthetic shoulder…'); worker.postMessage({ type: 'sample', kind: b.dataset.sample }); }; });
   $('btn-analyze').onclick = analyzeSelected;
   $('btn-mr').onclick = () => {
+    // fallback: mark the rim by hand on the en-face (sagittal) slice
     // the en-face glenoid is read on a sagittal (oblique) slice; bone edges are clearest without fat suppression
     const mrs = scanResult.series.filter((s) => s.modality === 'MR');
     // scapular-plane 'sagittal' obliques can be > 45 deg from true sagittal (then classed coronal): trust the description too
