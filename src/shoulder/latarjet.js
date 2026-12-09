@@ -1,5 +1,5 @@
 // Latarjet planning: the patient's own coracoid is found on the scan, the graft is cut at the usual osteotomy level
-// (~25 mm from the tip, at the coracoclavicular ligaments), and placed on the anteroinferior glenoid, flush with the
+// (near-coronal cut at the knee, just anterior of the coracoclavicular ligaments), and placed on the anteroinferior glenoid, flush with the
 // articular surface, in the classic (lateral surface articular) or congruent-arc (inferior surface articular)
 // orientation. The reconstructed glenoid outline then feeds the same glenoid-track and engagement simulation as the
 // native glenoid.
@@ -13,7 +13,9 @@ import { anteriorRim, trackStatus } from './track.js';
 import { poseMatrix, contactAt, isEngaged } from './kinematics.js';
 
 export const LATARJET_DEFAULTS = {
-  graftLengthMm: 25, // tip to the trapezoid insertion 25.4 mm; harvested grafts 25.1 mm (Sahu 2019, PMID 30509610)
+  // cut where the axis meets the plane: tip to the trapezoid insertion 25.4 mm and grafts ~25 mm (Sahu 2019,
+  // PMID 30509610), measured on bone; on CT the tip and the cut face read ~1-2 mm long each at the bone threshold
+  graftLengthMm: 22,
   minLengthMm: 15,
   centreClock: 4, // graft centred at 4 o'clock (right-shoulder clock): 3-5 o'clock, ~70-90% below the equator
 };
@@ -89,13 +91,34 @@ export function findCoracoid(seg, labels, gl, o = {}) {
   for (const p of P) { const d = sub(p, tip), t = dot(d, e1); if (t > tMax && Math.hypot(...sub(d, mul(e1, t))) < 12) tMax = t; }
   const L = Math.max(opt.minLengthMm, Math.min(opt.graftLengthMm, tMax - 3));
   if (tMax < opt.minLengthMm + 2) out.notes.push(`The coracoid on the scan is short (${tMax.toFixed(0)} mm from the tip): the graft may be shorter than planned.`);
-  // graft voxels: within L of the tip along the axis, within 12 mm of the axis
+  // osteotomy: a near-coronal plane (normal = the patient's anterior, LPS -y, turned at most 45 deg towards the
+  // coracoid's axis) at the knee, crossing the axis L from the tip. Everything in front of it that is joined to the
+  // tip goes with the graft - the whole cross-section, as with a saw cut, not a cylinder around the axis.
+  const antP = [0, -1, 0];
+  let cn = mul(e1, -1);
+  const cosA = dot(cn, antP);
+  if (cosA < Math.SQRT1_2) {
+    // rotate from antP towards -e1 until within 45 deg
+    const w = unit(sub(cn, mul(antP, cosA)));
+    cn = cosA > -0.5 ? unit(add(mul(antP, Math.SQRT1_2), mul(w, Math.SQRT1_2))) : cn;
+  } else cn = antP;
+  const cutP = add(tip, mul(e1, L));
+  const keep = new Uint8Array(labels.length), idx = new Map();
+  for (let q = 0; q < best.length; q++) if (dot(sub(P[q], cutP), cn) > 0 && Math.hypot(...sub(P[q], tip)) < L + 15) { keep[best[q]] = 1; idx.set(best[q], q); }
   const graftMask = new Uint8Array(labels.length);
   const G = [];
-  for (let q = 0; q < best.length; q++) {
-    const d = sub(P[q], tip), t = dot(d, e1);
-    if (t > -4 && t <= L && Math.hypot(...sub(d, mul(e1, t))) < 12) { graftMask[best[q]] = 1; G.push(P[q]); }
+  const st = [best[ti]];
+  if (keep[best[ti]]) graftMask[best[ti]] = 1;
+  while (st.length) {
+    const q = st.pop(); G.push(P[idx.get(q)]);
+    const i = q % nx, j = ((q / nx) | 0) % ny, k = (q / plane) | 0;
+    const nb = [];
+    if (i > 0) nb.push(q - 1); if (i < nx - 1) nb.push(q + 1);
+    if (j > 0) nb.push(q - nx); if (j < ny - 1) nb.push(q + nx);
+    if (k > 0) nb.push(q - plane); if (k < nz - 1) nb.push(q + plane);
+    for (const w of nb) if (keep[w] && !graftMask[w]) { graftMask[w] = 1; st.push(w); }
   }
+  if (G.length < 30) { out.notes.push('The coracoid is too small on this scan to plan a graft.'); return out; }
   // also the voxels of the tip that fall outside the candidate region (rare: the tip curling below y = -15)
   const B = pca3(G);
   let e2 = unit(B.vecs[1]), e3 = unit(B.vecs[2]);
@@ -109,7 +132,7 @@ export function findCoracoid(seg, labels, gl, o = {}) {
   Object.assign(out, {
     ok: true, graftMask, tip, base, axis: e1, e2, e3, dInf, centroid,
     lengthMm: ext(e1), widthMm: ext(e2), thicknessMm: ext(e3), volumeMm3: G.length * v ** 3,
-    availableMm: tMax, plannedLengthMm: L,
+    availableMm: tMax, plannedLengthMm: L, cutNormal: cn, cutPoint: cutP,
   });
   if (out.widthMm > 24 || out.thicknessMm > 20 || out.lengthMm > 36) { out.ok = false; out.notes.push('The bone found anterior of the glenoid does not have a coracoid shape (other bone may be joined to it).'); }
   return out;
