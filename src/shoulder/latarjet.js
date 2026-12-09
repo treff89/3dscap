@@ -120,7 +120,11 @@ export function findCoracoid(seg, labels, gl, o = {}) {
   }
   if (G.length < 30) { out.notes.push('The coracoid is too small on this scan to plan a graft.'); return out; }
   // also the voxels of the tip that fall outside the candidate region (rare: the tip curling below y = -15)
+  // the graft's own frame (after the oblique cut it differs from the tip axis): long axis tip -> cut, thinnest axis
   const B = pca3(G);
+  const tipAxis = e1;
+  e1 = unit(B.vecs[0]);
+  if (dot(e1, tipAxis) < 0) e1 = mul(e1, -1);
   let e2 = unit(B.vecs[1]), e3 = unit(B.vecs[2]);
   const ext = (e) => { const t = G.map((p) => dot(p, e)).sort((a, b) => a - b); return t[Math.floor(0.99 * (t.length - 1))] - t[Math.floor(0.01 * (t.length - 1))] + v; };
   const centroid = mul(G.reduce((a, p) => add(a, p), [0, 0, 0]), 1 / G.length);
@@ -130,13 +134,43 @@ export function findCoracoid(seg, labels, gl, o = {}) {
   if (dot(dInf, [0, 0, -1]) < 0) dInf = mul(dInf, -1);
   e3 = dInf; e2 = unit(cross(e3, e1));
   Object.assign(out, {
-    ok: true, graftMask, tip, base, axis: e1, e2, e3, dInf, centroid,
+    ok: true, graftMask, tip, base, axis: e1, tipAxis, e2, e3, dInf, centroid,
     lengthMm: ext(e1), widthMm: ext(e2), thicknessMm: ext(e3), volumeMm3: G.length * v ** 3,
     availableMm: tMax, plannedLengthMm: L, cutNormal: cn, cutPoint: cutP,
   });
   if (out.widthMm > 24 || out.thicknessMm > 20 || out.lengthMm > 36) { out.ok = false; out.notes.push('The bone found anterior of the glenoid does not have a coracoid shape (other bone may be joined to it).'); }
   return out;
 }
+
+/**
+ * Screw corridors for the graft screws: for rays parallel to the glenoid face (direction -ant, as recommended to
+ * spare the suprascapular nerve), over the anteroinferior glenoid, the en-face x where the ray first meets the
+ * scapula from the front (xa) and where it leaves the posterior cortex (xp). Grid: y = y0 + j, z = z0 + k (1 mm,
+ * en-face frame of gl.origin). Plain arrays (sent to the page).
+ */
+export function screwCorridors(seg, labels, gl) {
+  if (!gl.circle) return null;
+  const g = seg.grid, [cx, cy] = gl.circle.c, r = gl.circle.r;
+  const y0 = Math.round(cy - 30), ny = 50, z0 = Math.round(gl.zMean - 16), nz = 16;
+  const xa = new Array(ny * nz).fill(null), xp = new Array(ny * nz).fill(null);
+  const saved = g.labels; g.labels = labels;
+  for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
+    const y = y0 + j, z = z0 + k;
+    let a = null, last = null;
+    for (let x = cx + r + 8; x > cx - r - 40; x -= 0.5) {
+      const p = add(add(add(gl.origin, mul(gl.ant, x)), mul(gl.sup, y)), mul(gl.n, z));
+      const q = g.toIdx(p);
+      if (g.label(q[0], q[1], q[2]) === SCAPULA) { if (a === null) a = x; last = x; }
+      else if (last !== null && last - x > 3) break; // past the posterior cortex (gaps < 3 mm are cancellous holes)
+    }
+    xa[j * nz + k] = a; xp[j * nz + k] = last;
+  }
+  g.labels = saved;
+  return { y0, z0, ny, nz, xa, xp };
+}
+
+/** Screws: two 4.0 mm cannulated screws, ~10 mm apart. */
+export const SCREW = { diameterMm: 4, headMm: 7, spacingMm: 10, beyondCortexMm: 1, longWarnMm: 40 };
 
 // ───────────── page side: placement, reconstructed glenoid, track and range of motion ─────────────
 
@@ -224,11 +258,36 @@ export function placeGraft(s, o = {}) {
   }
   const footprint = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([y, x]) => ({ y, x0: xPlane - 1, x1: Math.min(xCap, x) }));
   const at = (x, y, z) => add(add(add(gl.origin, mul(gl.ant, x)), mul(gl.sup, y)), mul(gl.n, z));
+  // screws: parallel to the glenoid face, through the middle of the graft's depth, the inferior one ~5.5 mm from
+  // the tip end and the superior one ~10 mm above it; length from the graft's anterior surface to 1 mm through the
+  // posterior glenoid cortex (bicortical), measured on the patient's scapula
+  const ys0 = y0 + shift[1], ys1 = y1 + shift[1];
+  const zScr = Math.max(zTop - 9, Math.min(zTop - 5, (z0 + z1) / 2 + shift[2]));
+  const yA = ys0 + 5.5, yB = Math.min(yA + SCREW.spacingMm, ys1 - 5);
+  const cor = lt.corridors;
+  const screws = [yA, yB].map((ys, i) => {
+    let xh = -Infinity;
+    for (const [x, y, z] of V) if (Math.abs(y + shift[1] - ys) < 1.5 && Math.abs(z + shift[2] - zScr) < 2.5 && x + shift[0] > xh) xh = x + shift[0];
+    if (!Number.isFinite(xh)) xh = x1 + shift[0];
+    let xp = null;
+    if (cor) {
+      const j = Math.round(ys - cor.y0), k = Math.round(zScr - cor.z0);
+      if (j >= 0 && j < cor.ny && k >= 0 && k < cor.nz) xp = cor.xp[j * cor.nz + k];
+      if (xp !== null && xp > xPlane - 4) xp = null; // the ray never crossed the glenoid neck
+    }
+    const lengthMm = xp === null ? null : xh - xp + SCREW.beyondCortexMm;
+    return {
+      name: i === 0 ? 'inferior' : 'superior', y: ys, z: zScr, head: at(xh, ys, zScr),
+      tip: at(xp === null ? xh - 34 : xp - SCREW.beyondCortexMm, ys, zScr), lengthMm,
+      orderMm: lengthMm === null ? null : Math.round(lengthMm / 2) * 2,
+      depthMm: zTop + medialMm - zScr, // below the articular surface
+    };
+  });
   // world translation: the graft centroid c0 goes to the shifted centroid position
   const T = at(shift[0], shift[1], shift[2]);
   const Tw = sub(T, gl.origin); // en-face shift expressed as a world offset from the origin
   return {
-    R, c0, T: add(gl.origin, Tw), footprint, zTop, xPlane, yc, generic, orient, clock, medialMm, remodel: !!o.remodel,
+    R, c0, T: add(gl.origin, Tw), footprint, zTop, xPlane, yc, generic, orient, clock, medialMm, remodel: !!o.remodel, screws,
     protrusionMm: x1 - x0 - 1, heightMm: y1 - y0, depthMm: z1 - z0,
     dims: generic ? GENERIC_GRAFT : { lengthMm: lt.lengthMm, widthMm: lt.widthMm, thicknessMm: lt.thicknessMm },
   };

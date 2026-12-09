@@ -41,3 +41,19 @@ test('graft at 4 o\'clock lies mostly below the equator (as in clinical series)'
   const below = fp.filter((f) => f.y < 0).length / fp.length;
   assert.ok(below > 0.6 && below < 0.9, `below ${below}`);
 });
+
+test('two screws parallel to the face, 10 mm apart, length to 1 mm through the posterior cortex', () => {
+  const s = shoulder();
+  // posterior cortex at x = -14 everywhere in the corridor grid
+  const nz = 16, ny = 50;
+  s.latarjet.corridors = { y0: -30, z0: -16, ny, nz, xa: new Array(ny * nz).fill(7), xp: new Array(ny * nz).fill(-14) };
+  const p = placeGraft(s, { orient: 'classic', clock: 4 });
+  assert.equal(p.screws.length, 2);
+  const [a, b] = p.screws;
+  assert.ok(Math.abs(b.y - a.y - 10) < 1e-6, `spacing ${b.y - a.y}`);
+  // generic graft 10 mm thick on the neck at x = 6: anterior surface ~16, so 16 + 14 + 1 = ~31
+  assert.ok(a.lengthMm > 29 && a.lengthMm < 33, `length ${a.lengthMm}`);
+  assert.equal(a.orderMm % 2, 0);
+  assert.ok(Math.abs(a.head[2] - a.tip[2]) < 1e-6, 'parallel to the face');
+  assert.ok(a.depthMm >= 5 && a.depthMm <= 9, `depth ${a.depthMm}`);
+});

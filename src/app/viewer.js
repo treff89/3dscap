@@ -204,6 +204,27 @@ export class ShoulderViewer {
     if (this.graftGhost) g.add(this.graftGhost);
     this.latRim = null;
     this.latAfter = false;
+    // two 4.0 mm cannulated screws (rebuilt by setLatarjet); always drawn on top-ish so they read through bone
+    this.screwMat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.35, metalness: 0.6 });
+    this.screwGroup = new THREE.Group();
+    g.add(this.screwGroup);
+  }
+
+  _buildScrews(screws) {
+    const sg = this.screwGroup;
+    for (const c of [...sg.children]) { sg.remove(c); c.geometry.dispose(); }
+    for (const q of screws || []) {
+      const d = sub(q.tip, q.head), L = len(d);
+      if (!(L > 5)) continue;
+      const u = mul(d, 1 / L);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, L, 16), this.screwMat);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 2.5, 20), this.screwMat);
+      const qn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...u));
+      shaft.quaternion.copy(qn); head.quaternion.copy(qn);
+      shaft.position.set(...add(q.head, mul(u, L / 2)));
+      head.position.set(...add(q.head, mul(u, -1.25)));
+      sg.add(shaft, head);
+    }
   }
 
   /** sim: simulateLatarjet() result; after: show the reconstruction (true) or the shoulder as it is (false). */
@@ -215,6 +236,7 @@ export class ShoulderViewer {
     const t = sub(T, [R[0] * c0[0] + R[1] * c0[1] + R[2] * c0[2], R[3] * c0[0] + R[4] * c0[1] + R[5] * c0[2], R[6] * c0[0] + R[7] * c0[1] + R[8] * c0[2]]);
     this.graft.matrix.set(R[0], R[1], R[2], t[0], R[3], R[4], R[5], t[1], R[6], R[7], R[8], t[2], 0, 0, 0, 1);
     this.graft.matrixWorldNeedsUpdate = true;
+    this._buildScrews(sim.plan.screws);
     if (this.latRim) { this.latGroup.remove(this.latRim); this.latRim.geometry.dispose(); this.latRim.material.dispose(); }
     const C = this.C, Rh = this.s.head.radius;
     const rim = (after ? sim.kinPost.antRimDrawn : this.s.kin.antRim) || [];
@@ -521,6 +543,7 @@ export class ShoulderViewer {
         if (this.latCut) this.latCut.visible = !!after;
         this.scap.visible = !(after && this.latCut);
         this.graft.visible = !!after;
+        this.screwGroup.visible = !!after;
         if (this.graftGhost) { this.graftGhost.visible = true; this.graftGhostMat.opacity = after ? 0.22 : 0.85; this.graftGhostMat.depthWrite = !after; this.graftGhostMat.transparent = !!after; this.graftGhostMat.needsUpdate = true; }
         const op = front ? 1 : 0.55;
         this.scapMat.opacity = op; this.scapMat.depthWrite = op === 1; this.latMat.opacity = op; this.latMat.depthWrite = op === 1; this.latMat.needsUpdate = true;

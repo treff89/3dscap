@@ -9,7 +9,7 @@ import { computeTrack } from '../shoulder/track.js';
 import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
 import { LABRUM_EVIDENCE } from './labrum.js';
 import { SCOPE_EVIDENCE } from './scope.js';
-import { simulateLatarjet } from '../shoulder/latarjet.js';
+import { simulateLatarjet, SCREW } from '../shoulder/latarjet.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -353,6 +353,16 @@ function romCanvasDraw(cv, rom) {
   if (r90 >= 0) { ctx.setLineDash([]); ctx.strokeStyle = '#7fe0f5'; ctx.lineWidth = 1.5; ctx.strokeRect(0.75, (ne - 1 - r90) * S + 0.75, cv.width - 1.5, S - 1.5); }
 }
 
+/** The two graft screws: estimated lengths measured on the patient's scapula. */
+function screwsHtml(p) {
+  const sc = p.screws || [];
+  if (!sc.length) return '';
+  const rows = sc.map((q) => `<tr><td>${q.name === 'inferior' ? 'Inferior' : 'Superior'} screw</td><td>${q.lengthMm === null ? '<span class="bad">misses the glenoid neck</span>' : `<b>${q.orderMm} mm</b> <span class="sub">(measured ${f1(q.lengthMm)})</span>`}</td><td>${f1(q.depthMm)} mm below the surface</td></tr>`).join('');
+  const miss = sc.some((q) => q.lengthMm === null), long = sc.some((q) => q.lengthMm !== null && q.lengthMm >= SCREW.longWarnMm);
+  return `<table class="cmp"><tr><th>Fixation: 2 × ${SCREW.diameterMm}.0 mm cannulated</th><th>Length</th><th>Depth</th></tr>${rows}</table>
+    <p class="note">Screws parallel to the joint surface, ${SCREW.spacingMm} mm apart, through the middle of the graft; length from the graft's anterior surface to ${SCREW.beyondCortexMm} mm through the posterior glenoid cortex (bicortical), measured along the screw path on this scan and rounded to 2 mm. An estimate: depth gauge in theatre. Screws within 10° of the glenoid face stayed clear of the suprascapular nerve in cadavers (Lädermann 2012, PMID 22169736); suprascapular nerve injury was associated with a longer superior screw (41 vs 33.5 mm) and more screw divergence, and single-screw fixation with graft failure (Hendy 2021, PMID 33010440).${miss ? ' <b>A screw path misses the glenoid neck</b>: the graft is too low (or too high) for this screw — move it towards 3–4 o\'clock.' : ''}${long ? ` <b>A screw is ${SCREW.longWarnMm} mm or longer</b>: check the posterior exit against the spinoglenoid notch.` : ''}</p>`;
+}
+
 function latarjetCard(s) {
   const L = latSim || ensureLatarjet(false);
   if (!L) return `<div class="card"><h3>Latarjet simulation</h3><p class="note">The glenoid could not be measured, so the graft cannot be placed.</p></div>`;
@@ -369,7 +379,7 @@ function latarjetCard(s) {
   } else verdict = `<p class="note">No Hill-Sachs lesion: the graft restores the glenoid width (${f1(pre.width)} → ${f1(post.width)} mm).</p>`;
   return `<div class="card"><h3>Latarjet simulation <span class="tier D">model</span></h3>
     <p class="note">${own ? `The patient's own coracoid, found on the scan and cut at the knee in a near-coronal plane, ~${f1(lt.plannedLengthMm, 0)} mm from the tip on the CT (the usual osteotomy just anterior of the coracoclavicular ligaments, grafts ~25 mm on bone; Sahu 2019, PMID 30509610): <b>${f1(lt.lengthMm)} × ${f1(lt.widthMm)} × ${f1(lt.thicknessMm)} mm</b> (length × width × thickness at the bone threshold; dry-bone means 23.9 × 13.6 × 8.7 mm, Boutsiadis 2020, PMID 32185534).` : `<b>The coracoid was not found on this scan</b> (${esc((lt.notes || []).join(' ') || 'outside the field of view')}): an average graft of 25 × 14 × 10 mm is used instead.`}
-    ${p.orient === 'classic' ? 'Classic orientation: the undersurface on the decorticated anterior neck, the lateral surface articular, flush.' : 'Congruent-arc orientation: turned 90° so that the undersurface — whose curvature matches the native glenoid (Armitage 2011, PMID 21924857) — is articular; it reconstructs larger defects (classic ~28%, congruent-arc ~46% of the glenoid width; Gregori 2020, PMID 31940885).'} Centred at ${clockText(p.clock)} o'clock${p.medialMm ? `, ${f1(p.medialMm, 1)} mm medial to the surface` : ', flush'}; in series, 90% of grafts lie below the equator and 93% flush (Boileau 2014, PMID 24942959).</p>
+    ${p.orient === 'classic' ? 'Classic orientation: the undersurface on the decorticated anterior neck, the lateral surface articular, the long axis parallel to the joint line, flush.' : 'Congruent-arc orientation: turned 90° so that the undersurface — whose curvature matches the native glenoid (Armitage 2011, PMID 21924857) — is articular, the long axis parallel to the joint line; it reconstructs larger defects (classic ~28%, congruent-arc ~46% of the glenoid width; Gregori 2020, PMID 31940885).'} Centred at ${clockText(p.clock)} o'clock${p.medialMm ? `, ${f1(p.medialMm, 1)} mm medial to the surface` : ', flush'}; in series, 90% of grafts lie below the equator and 93% flush (Boileau 2014, PMID 24942959).</p>
     <table class="cmp"><tr><th></th><th>Before</th><th>After</th></tr>
       ${row('Glenoid width at the circle centre', `${f1(pre.width)} mm (${f1((100 * pre.width) / s.glenoid.D, 0)}%)`, `${f1(post.width)} mm (${f1(post.restoredPct, 0)}%)`)}
       ${row('Bone loss (width)', `${f1(pre.lossPct)}%`, `${f1(post.lossPct)}%`)}
@@ -379,6 +389,7 @@ function latarjetCard(s) {
       ${hs ? row('Engagement at 90° elevation', eng(pre), eng(post)) : ''}
     </table>
     ${verdict}
+    ${screwsHtml(p)}
     ${hs ? `<div class="romwrap"><figure><canvas id="rom-pre"></canvas><figcaption>Before</figcaption></figure><figure><canvas id="rom-post"></canvas><figcaption>After</figcaption></figure></div>
     <p class="note">Range-of-motion maps: external rotation 0–120° left to right, elevation 0° (bottom) to 120° (top), horizontal extension 0°. <span data-s="color:#e46a5e">Red</span> = the anterior rim catches the lesion, <span data-s="color:#d4aa4a">amber</span> = rim at its edge, green = clear. Dashed line: end of the track (calibrated at 90° elevation, outlined row). “Simulate range of motion” plays the movement before and after.</p>` : ''}
     <details class="refs"><summary>How it is modelled, and what is not</summary><ul>
