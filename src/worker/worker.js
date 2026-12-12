@@ -94,6 +94,7 @@ function finish(results, demographics, meta) {
   const transfer = [];
   for (const s of shoulders) {
     for (const m of Object.values(s.meshes)) transfer.push(m.positions.buffer, m.indices.buffer);
+    if (s.latarjet && s.latarjet.boneBox) transfer.push(s.latarjet.boneBox.data.buffer);
     // functions cannot cross to the page
     delete s.humerus.dirOf;
     delete s.humerus.dev; delete s.humerus.hsMaskFull; delete s.humerus.comps;

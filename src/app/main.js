@@ -9,7 +9,7 @@ import { computeTrack } from '../shoulder/track.js';
 import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
 import { LABRUM_EVIDENCE } from './labrum.js';
 import { SCOPE_EVIDENCE } from './scope.js';
-import { simulateLatarjet, SCREW } from '../shoulder/latarjet.js';
+import { simulateLatarjet, SCREW, NO_ADJ, rotAxis, mm3 } from '../shoulder/latarjet.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,15 +21,16 @@ let result = null;
 let viewer = null;
 let current = 0; // index of the displayed shoulder
 // Latarjet simulation (per displayed shoulder; recomputed when the options or the glenoid change)
-const latOpts = { orient: 'classic', clock: 4, medialMm: 0, remodel: false };
+const latOpts = { orient: 'classic', clock: 4, medialMm: 0, remodel: false, adj: { ...NO_ADJ } };
 let latAfter = true, latSim = null, latFor = null;
 const patient = { age: null, sex: 'male', sport: 'none', level: 'recreational', episodes: 3, months: 3, lax: false, revision: false, approach: 'open', horizon: 'midTerm' };
 
 function newWorker() {
   if (worker) worker.terminate();
+  analysing = false; if ($('btn-analyze')) $('btn-analyze').disabled = false;
   worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
   worker.onmessage = onWorker;
-  worker.onerror = (e) => showError(`The analysis stopped unexpectedly (${e.message || 'worker error'}). The scan may be too large for this device's memory.`);
+  worker.onerror = (e) => { analysing = false; showError(`The analysis stopped unexpectedly (${e.message || 'worker error'}). The scan may be too large for this device's memory.`); };
 }
 
 function toast(msg, ms = 3500) {
@@ -108,6 +109,9 @@ function analyzeSelected() {
   if (!ids.length) { toast('Tick a CT series first.'); return; }
   if (ser.some((s) => s.modality === 'MR')) { startMrAuto(); return; }
   if (ids.length > 2) { toast('Choose at most two series (injured and other side).'); return; }
+  // one analysis at a time: a second press (or the automatic start plus a press) would replace the result later
+  if (analysing) return;
+  analysing = true; $('btn-analyze').disabled = true;
   setProgress(0, 'Starting analysis…');
   worker.postMessage({ type: 'analyze', seriesIds: ids });
 }
@@ -122,8 +126,11 @@ function onWorker(ev) {
   const m = ev.data;
   if (m.type === 'progress') setProgress(m.fraction, m.label);
   else if (m.type === 'scanned') renderSeries(m.result);
-  else if (m.type === 'error') showError(m.message + (scanResult && scanResult.series.some((x) => x.modality === 'MR') && !scanResult.series.some((x) => x.modality !== 'MR') ? ' You can still measure the MRI by hand: “Mark the rim by hand”.' : ''));
-  else if (m.type === 'result') showResult(m.payload);
+  else if (m.type === 'error') {
+    analysing = false; $('btn-analyze').disabled = false;
+    showError(m.message + (scanResult && scanResult.series.some((x) => x.modality === 'MR') && !scanResult.series.some((x) => x.modality !== 'MR') ? ' You can still measure the MRI by hand: “Mark the rim by hand”.' : ''));
+  }
+  else if (m.type === 'result') { analysing = false; $('btn-analyze').disabled = false; showResult(m.payload); }
   else if (m.type === 'mr') { $('progress').hidden = true; startMr(m.payload, { onDone: showMrResult }); $('intro').hidden = true; $('mr').hidden = false; document.body.classList.add('app'); }
 }
 
@@ -145,6 +152,8 @@ function showResult(payload) {
     viewer.onPoseDrag = (alpha, gamma, eta) => { stopPlay(); setPoseUI(alpha * 1.5, gamma, eta); };
     viewer.onCircleEdit = (circle) => editCircle(circle);
     viewer.onUserInteract = (kind) => { if (kind === 'arm') stopPlay(); };
+    viewer.onGizmoDrag = (h, v) => { const el = $('lat-seat-info'); if (el) el.textContent = gizmoText(h.id, v); };
+    viewer.onGizmoCommit = (h, v) => applyGraftGizmo(h.id, v);
   }
   for (const sh of payload.shoulders) if (sh.glenoid && sh.glenoid.circle) sh.glenoid.autoCircle = { c: sh.glenoid.circle.c.slice(), r: sh.glenoid.circle.r };
   const sel = $('sel-shoulder');
@@ -167,7 +176,7 @@ function display(i) {
   const s = result.shoulders[i];
   const pair = result.pair ? { comparison: result.pair.comparison, isInjured: i === result.pair.injured } : null;
   stopPlay();
-  latSim = null;
+  latSim = null; latOpts.adj = { ...NO_ADJ };
   viewer.setShoulder(s, pair);
   viewer.setTrackInfo(trackInfo());
   buildKeyframes(s);
@@ -232,7 +241,8 @@ function setView(v) {
 }
 
 // ───────────── tracking controls ─────────────
-let play = null;
+let analysing = false; // an analysis is running in the worker
+let play = null, playGen = 0; // play: 'track' | 'lat' | null; playGen invalidates a replaced loop's timers
 function setPoseUI(elev, er, ext) {
   $('s-elev').value = Math.round(elev); $('o-elev').textContent = `${Math.round(elev)}°`;
   $('s-er').value = Math.round(er); $('o-er').textContent = `${Math.round(er)}°`;
@@ -271,17 +281,18 @@ function startPlay() {
   const erEnd = s.kin.erMax;
   const seq = [[0, 0, 0, 900], [90, 0, 0, 1400], [90, erEnd, 0, 2600], [90, erEnd, 30, 1300], [90, erEnd, 0, 900], [90, 0, 0, 1600], [0, 0, 0, 1300]];
   let i = 0;
-  play = true;
+  play = 'track';
+  const gen = ++playGen;
   $('btn-play').textContent = '❚❚ Pause';
   const next = () => {
-    if (!play) return;
+    if (!play || gen !== playGen) return;
     const [e, r, x, ms] = seq[i];
     i = (i + 1) % seq.length;
-    animateTo(e, r, x, ms, () => { if (play) setTimeout(next, 350); });
+    animateTo(e, r, x, ms, () => { if (play && gen === playGen) setTimeout(next, 350); });
   };
   next();
 }
-function stopPlay() { if (play) { play = null; cancelAnimationFrame(animateTo.raf); $('btn-play').textContent = '▶ Play'; $('lat-rom').textContent = '▶ Simulate range of motion'; } }
+function stopPlay() { playGen++; if (play) { play = null; cancelAnimationFrame(animateTo.raf); $('btn-play').textContent = '▶ Play'; $('lat-rom').textContent = '▶ Simulate range of motion'; } }
 
 // ───────────── Latarjet simulation ─────────────
 /** Compute (if stale) and show the simulation; force: recompute even if the options did not change. */
@@ -293,6 +304,7 @@ function ensureLatarjet(force) {
     try { latSim = simulateLatarjet(s, latOpts); latFor = key; } catch (e) { latSim = null; console.error(e); }
   }
   if (latSim) viewer.setLatarjet(latSim, latAfter);
+  seatInfo();
   return latSim;
 }
 function setLatAfter(after) {
@@ -300,28 +312,55 @@ function setLatAfter(after) {
   $('lat-before').classList.toggle('on', !after); $('lat-after').classList.toggle('on', after);
   if (latSim) viewer.setLatarjet(latSim, latAfter);
 }
-/** Automatic range of motion: abduction, external rotation to the end of the track, horizontal extension; first
- * before, then after the Latarjet, repeating. */
+/** Automatic range of motion: abduction, external rotation to the end of the track, horizontal extension, repeating,
+ * for the state selected (before / after the Latarjet); the toggle switches it live while it plays. */
 function startLatRom() {
   const s = result.shoulders[current];
   const erEnd = Math.round(s.kin.erMax);
   const seq = [[0, 0, 0, 900], [90, 0, 0, 1400], [90, erEnd, 0, 2600], [90, erEnd, 30, 1300], [90, erEnd, 0, 900], [90, 0, 0, 1400], [0, 0, 0, 1200]];
-  let i = 0, phase = 0;
-  play = true;
+  let i = 0;
+  play = 'lat';
+  const gen = ++playGen;
   $('lat-rom').textContent = '❚❚ Stop';
-  setLatAfter(false);
   const next = () => {
-    if (!play) return;
-    if (i === seq.length) { i = 0; phase++; setLatAfter(phase % 2 === 1); }
+    if (!play || gen !== playGen) return;
+    if (i === seq.length) i = 0;
     const [e, r, x, ms] = seq[i++];
-    animateTo(e, r, x, ms, () => { if (play) setTimeout(next, 300); });
+    animateTo(e, r, x, ms, () => { if (play && gen === playGen) setTimeout(next, 300); });
   };
   next();
 }
+const GIZ_WORDS = { dx: ['anterior', 'posterior'], dy: ['superior', 'inferior'], dz: ['lateral (towards the joint)', 'medial'] };
+function gizmoText(id, v) {
+  if (id[0] === 'd') return `Move ${Math.abs(v).toFixed(1)} mm ${GIZ_WORDS[id][v >= 0 ? 0 : 1]}`;
+  return `Turn ${Math.abs(v).toFixed(0)}° about the ${{ rx: 'anterior–posterior', ry: 'superior–inferior (long)', rz: 'lateral–medial' }[id]} axis`;
+}
+/** A finished handle drag -> the graft adjustment (turns accumulate as a matrix about the graft centre). */
+function applyGraftGizmo(id, v) {
+  const a = latOpts.adj;
+  if (id[0] === 'd') a[id] += v;
+  else {
+    const axis = { rx: [1, 0, 0], ry: [0, 1, 0], rz: [0, 0, 1] }[id];
+    a.R = mm3(rotAxis(axis, v), a.R || [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  }
+  ensureLatarjet(true); renderPanel();
+}
+function seatInfo() {
+  const el = $('lat-seat-info');
+  if (!el || !latSim) return;
+  const st = latSim.plan.seat;
+  const step = st.stepMm > 0.25 ? `${f1(st.stepMm)} mm proud` : st.stepMm < -0.25 ? `${f1(-st.stepMm)} mm medial` : 'flush';
+  el.textContent = st.method === 'bone' ? `Articular surface ${step} · tilted ${f1(st.tiltDeg, 0)}° onto the neck · ${f1(st.contactPct, 0)}% of the undersurface within 1 mm of bone` : `Articular surface ${step} · seated on the rim (no bone map for this scan)`;
+}
+
 function wireLatarjet() {
-  $('lat-before').onclick = () => { stopPlay(); setLatAfter(false); };
-  $('lat-after').onclick = () => { stopPlay(); setLatAfter(true); };
-  $('lat-rom').onclick = () => { if (play) stopPlay(); else { stopPlay(); if (viewer.latCam === 'front') cam('back'); startLatRom(); } };
+  $('lat-seat').onclick = () => { latOpts.adj.dx = 0; latOpts.adj.dz = 0; ensureLatarjet(true); renderPanel(); };
+  $('lat-reset').onclick = () => { latOpts.adj = { ...NO_ADJ }; ensureLatarjet(true); renderPanel(); };
+  $('lat-before').onclick = () => setLatAfter(false); // the movement keeps playing: compare live
+  $('lat-after').onclick = () => setLatAfter(true);
+  // a running movement (the track view's own autoplay, too) is replaced, not just stopped: only this button's own
+  // playback stops on a second press
+  $('lat-rom').onclick = () => { if (play === 'lat') stopPlay(); else { stopPlay(); if (viewer.latCam === 'front') cam('back'); startLatRom(); } };
   const cam = (c) => { viewer.latCam = c; $('lat-cam-front').classList.toggle('on', c === 'front'); $('lat-cam-back').classList.toggle('on', c === 'back'); viewer.setView('latarjet', true); };
   $('lat-cam-front').onclick = () => cam('front');
   $('lat-cam-back').onclick = () => cam('back');
@@ -357,10 +396,15 @@ function romCanvasDraw(cv, rom) {
 function screwsHtml(p) {
   const sc = p.screws || [];
   if (!sc.length) return '';
-  const rows = sc.map((q) => `<tr><td>${q.name === 'inferior' ? 'Inferior' : 'Superior'} screw</td><td>${q.lengthMm === null ? '<span class="bad">misses the glenoid neck</span>' : `<b>${q.orderMm} mm</b> <span class="sub">(measured ${f1(q.lengthMm)})</span>`}</td><td>${f1(q.depthMm)} mm below the surface</td></tr>`).join('');
-  const miss = sc.some((q) => q.lengthMm === null), long = sc.some((q) => q.lengthMm !== null && q.lengthMm >= SCREW.longWarnMm);
-  return `<table class="cmp"><tr><th>Fixation: 2 × ${SCREW.diameterMm}.0 mm cannulated</th><th>Length</th><th>Depth</th></tr>${rows}</table>
-    <p class="note">Screws parallel to the joint surface, ${SCREW.spacingMm} mm apart, through the middle of the graft; length from the graft's anterior surface to ${SCREW.beyondCortexMm} mm through the posterior glenoid cortex (bicortical), measured along the screw path on this scan and rounded to 2 mm. An estimate: depth gauge in theatre. Screws within 10° of the glenoid face stayed clear of the suprascapular nerve in cadavers (Lädermann 2012, PMID 22169736); suprascapular nerve injury was associated with a longer superior screw (41 vs 33.5 mm) and more screw divergence, and single-screw fixation with graft failure (Hendy 2021, PMID 33010440).${miss ? ' <b>A screw path misses the glenoid neck</b>: the graft is too low (or too high) for this screw — move it towards 3–4 o\'clock.' : ''}${long ? ` <b>A screw is ${SCREW.longWarnMm} mm or longer</b>: check the posterior exit against the spinoglenoid notch.` : ''}</p>`;
+  const measured = sc.some((q) => q.measured);
+  const len = (q) => (!q.measured ? 'not measured' : q.lengthMm === null ? '<span class="bad">misses the glenoid neck</span>' : `<b>${q.orderMm} mm</b> <span class="sub">(measured ${f1(q.lengthMm)})</span>`);
+  const ang = (q) => `${f1(q.faceAngleDeg, 0)}°${q.faceAngleDeg > SCREW.safeAngleDeg ? ' <span class="bad">(&gt; 10°)</span>' : ''}`;
+  const rows = sc.map((q) => `<tr><td>${q.name === 'inferior' ? 'Inferior' : 'Superior'} screw</td><td>${len(q)}</td><td>${f1(q.depthMm)} mm · ${ang(q)}</td></tr>`).join('');
+  const miss = sc.some((q) => q.measured && q.lengthMm === null), long = sc.some((q) => q.lengthMm !== null && q.lengthMm >= SCREW.longWarnMm);
+  const st = p.seat || {};
+  const step = !Number.isFinite(st.stepMm) ? '' : st.stepMm > 0.25 ? `${f1(st.stepMm)} mm proud of` : st.stepMm < -0.25 ? `${f1(-st.stepMm)} mm medial to` : 'flush with';
+  return `<table class="cmp"><tr><th>Fixation: 2 × ${SCREW.diameterMm}.0 mm cannulated</th><th>Length</th><th>Depth · angle to the face</th></tr>${rows}</table>
+    <p class="note">${step ? `Graft surface ${step} the joint surface${st.method === 'bone' ? `; turned ${f1(st.tiltDeg, 0)}° about its long axis so that the undersurface lies on the patient's anterior neck, 1 mm into the decorticated bone (${f1(st.contactPct, 0)}% of the undersurface within 1 mm of bone)` : ''}. ` : ''}Screws ${SCREW.spacingMm} mm apart through the middle of the graft${p.adj && p.adj.R ? ', turned with the graft' : ', parallel to the joint surface'}; ${measured ? `length from the graft's anterior surface to ${SCREW.beyondCortexMm} mm through the posterior glenoid cortex (bicortical), measured along the screw path on this scan and rounded to 2 mm. An estimate: depth gauge in theatre.` : 'lengths need the CT bone map (not available for this study).'} Screws within 10° of the glenoid face stayed clear of the suprascapular nerve in cadavers (Lädermann 2012, PMID 22169736); suprascapular nerve injury was associated with a longer superior screw (41 vs 33.5 mm) and more screw divergence, and single-screw fixation with graft failure (Hendy 2021, PMID 33010440).${miss ? ' <b>A screw path misses the glenoid neck</b>: move the graft towards 3–4 o\'clock or turn it.' : ''}${long ? ` <b>A screw is ${SCREW.longWarnMm} mm or longer</b>: check the posterior exit against the spinoglenoid notch.` : ''}</p>`;
 }
 
 function latarjetCard(s) {
@@ -391,7 +435,7 @@ function latarjetCard(s) {
     ${verdict}
     ${screwsHtml(p)}
     ${hs ? `<div class="romwrap"><figure><canvas id="rom-pre"></canvas><figcaption>Before</figcaption></figure><figure><canvas id="rom-post"></canvas><figcaption>After</figcaption></figure></div>
-    <p class="note">Range-of-motion maps: external rotation 0–120° left to right, elevation 0° (bottom) to 120° (top), horizontal extension 0°. <span data-s="color:#e46a5e">Red</span> = the anterior rim catches the lesion, <span data-s="color:#d4aa4a">amber</span> = rim at its edge, green = clear. Dashed line: end of the track (calibrated at 90° elevation, outlined row). “Simulate range of motion” plays the movement before and after.</p>` : ''}
+    <p class="note">Range-of-motion maps: external rotation 0–120° left to right, elevation 0° (bottom) to 120° (top), horizontal extension 0°. <span data-s="color:#e46a5e">Red</span> = the anterior rim catches the lesion, <span data-s="color:#d4aa4a">amber</span> = rim at its edge, green = clear. Dashed line: end of the track (calibrated at 90° elevation, outlined row). “Simulate range of motion” plays the movement; switch Before / After while it plays.</p>` : ''}
     <details class="refs"><summary>How it is modelled, and what is not</summary><ul>
       <li>The reconstructed outline is the native outline joined with the graft's footprint at the articular level; the track uses the native circle (0.83 × D − d, with the graft's overhang counted as negative d).${p.remodel ? ' Remodelling: the overhang beyond 114% of the native diameter is removed.' : ''} After arthroscopic Latarjet the glenoid measured 123% of native at 6 weeks and 114% at 2 years, and off-track lesions stayed on-track (Plath 2018, PMID 28952782).</li>
       <li>Engagement uses the native rim moved medially on the head by the gain in glenoid track, so the map agrees with the track formula.</li>

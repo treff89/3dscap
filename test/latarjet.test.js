@@ -42,18 +42,51 @@ test('graft at 4 o\'clock lies mostly below the equator (as in clinical series)'
   assert.ok(below > 0.6 && below < 0.9, `below ${below}`);
 });
 
+// synthetic neck: bone for -14 <= x <= 7 (flat anterior surface at the defect), below the face (z <= 0), |y| < 20
+function withBone(s) {
+  const o = [-30, -34, -24], step = 0.5, n = [100, 120, 60], data = new Uint8Array(n[0] * n[1] * n[2]);
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+    const x = o[0] + i * step, y = o[1] + j * step, z = o[2] + k * step;
+    if (x >= -14 && x <= 7 && z <= 0 && Math.abs(y) < 20) data[i + n[0] * (j + n[1] * k)] = 1;
+  }
+  s.latarjet.boneBox = { o, n, step, data };
+  return s;
+}
+
+test('seated on the bone: undersurface 1 mm into the neck, top flush, contact over the undersurface', () => {
+  const s = withBone(shoulder());
+  const p = placeGraft(s, { orient: 'classic', clock: 4 });
+  assert.equal(p.seat.method, 'bone');
+  assert.ok(p.seat.contactPct > 80, `contact ${p.seat.contactPct}`);
+  assert.ok(Math.abs(p.seat.stepMm) < 0.6, `step ${p.seat.stepMm}`);
+  // the graft's posterior face at x = 7 - 1
+  const fp = p.footprint.filter((f) => Math.abs(f.y - p.yc) < 5);
+  assert.ok(fp.every((f) => Math.abs(f.x0 - 6) < 0.8), fp.map((f) => f.x0).join(','));
+});
+
 test('two screws parallel to the face, 10 mm apart, length to 1 mm through the posterior cortex', () => {
-  const s = shoulder();
-  // posterior cortex at x = -14 everywhere in the corridor grid
-  const nz = 16, ny = 50;
-  s.latarjet.corridors = { y0: -30, z0: -16, ny, nz, xa: new Array(ny * nz).fill(7), xp: new Array(ny * nz).fill(-14) };
+  const s = withBone(shoulder());
   const p = placeGraft(s, { orient: 'classic', clock: 4 });
   assert.equal(p.screws.length, 2);
   const [a, b] = p.screws;
-  assert.ok(Math.abs(b.y - a.y - 10) < 1e-6, `spacing ${b.y - a.y}`);
-  // generic graft 10 mm thick on the neck at x = 6: anterior surface ~16, so 16 + 14 + 1 = ~31
-  assert.ok(a.lengthMm > 29 && a.lengthMm < 33, `length ${a.lengthMm}`);
+  assert.ok(Math.abs(b.head[1] - a.head[1] - 10) < 1e-6, `spacing ${b.head[1] - a.head[1]}`);
+  // generic graft 10 mm thick from x = 6: anterior surface 16, so 16 + 14 + 1 = 31
+  assert.ok(a.lengthMm > 29.5 && a.lengthMm < 32.5, `length ${a.lengthMm}`);
   assert.equal(a.orderMm % 2, 0);
-  assert.ok(Math.abs(a.head[2] - a.tip[2]) < 1e-6, 'parallel to the face');
+  assert.ok(a.faceAngleDeg < 1e-6 && Math.abs(a.head[2] - a.tip[2]) < 1e-6, 'parallel to the face');
   assert.ok(a.depthMm >= 5 && a.depthMm <= 9, `depth ${a.depthMm}`);
+});
+
+test('user adjustment: a rotation is re-seated, a translation is an offset; a graft off the rim adds nothing', () => {
+  const s = withBone(shoulder());
+  const base = placeGraft(s, {});
+  const turned = placeGraft(s, { adj: { rz: 10 } });
+  assert.ok(turned.seat.method === 'bone' && turned.seat.contactPct > 20, `contact ${turned.seat.contactPct}`);
+  assert.ok(Math.abs(turned.screws[0].faceAngleDeg) < 1e-6, 'rz turns the screws within the face plane');
+  const tilted = placeGraft(s, { adj: { ry: 15 } });
+  assert.ok(Math.abs(tilted.screws[0].faceAngleDeg - 15) < 0.01, `angle ${tilted.screws[0].faceAngleDeg}`);
+  const off = placeGraft(s, { adj: { dx: 7 } }); // 6 mm clear of the rim
+  assert.ok(Math.abs(off.T[0] - base.T[0] - 7) < 1e-6);
+  const rec = reconstructedGlenoid(s, off);
+  assert.equal(rec.changed, 0);
 });

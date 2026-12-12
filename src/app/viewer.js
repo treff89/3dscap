@@ -104,6 +104,16 @@ export class ShoulderViewer {
     this.onUserInteract = null;
     this.trackInfo = null;
     this.needsRender = true;
+    // graft adjustment handles (Latarjet): take the drag before the orbit controls and the arm drag
+    this.gizmo = new THREE.Group();
+    this.gizmo.matrixAutoUpdate = false;
+    this.scene.add(this.gizmo);
+    this._giz = null;
+    this.onGizmoDrag = null; this.onGizmoCommit = null;
+    canvas.addEventListener('pointerdown', (e) => this._gizDown(e), { capture: true });
+    canvas.addEventListener('pointermove', (e) => this._gizMove(e), { capture: true });
+    canvas.addEventListener('pointerup', (e) => this._gizUp(e), { capture: true });
+    canvas.addEventListener('pointercancel', (e) => this._gizUp(e, true), { capture: true });
     this._setupPointer();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     const loop = () => {
@@ -127,6 +137,7 @@ export class ShoulderViewer {
   }
 
   clear() {
+    if (this._giz) this.setGizmo(null);
     if (this.scope) { this.scope.dispose(); this.scope = null; }
     if (this.root) { this.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     this.root = null;
@@ -207,6 +218,7 @@ export class ShoulderViewer {
     // two 4.0 mm cannulated screws (rebuilt by setLatarjet); always drawn on top-ish so they read through bone
     this.screwMat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.35, metalness: 0.6 });
     this.screwGroup = new THREE.Group();
+    this.screwGroup.matrixAutoUpdate = false;
     g.add(this.screwGroup);
   }
 
@@ -236,7 +248,9 @@ export class ShoulderViewer {
     const t = sub(T, [R[0] * c0[0] + R[1] * c0[1] + R[2] * c0[2], R[3] * c0[0] + R[4] * c0[1] + R[5] * c0[2], R[6] * c0[0] + R[7] * c0[1] + R[8] * c0[2]]);
     this.graft.matrix.set(R[0], R[1], R[2], t[0], R[3], R[4], R[5], t[1], R[6], R[7], R[8], t[2], 0, 0, 0, 1);
     this.graft.matrixWorldNeedsUpdate = true;
+    this.screwGroup.matrix.identity(); this.screwGroup.matrixWorldNeedsUpdate = true;
     this._buildScrews(sim.plan.screws);
+    this._latGizmo();
     if (this.latRim) { this.latGroup.remove(this.latRim); this.latRim.geometry.dispose(); this.latRim.material.dispose(); }
     const C = this.C, Rh = this.s.head.radius;
     const rim = (after ? sim.kinPost.antRimDrawn : this.s.kin.antRim) || [];
@@ -244,6 +258,21 @@ export class ShoulderViewer {
     if (this.latRim) this.latGroup.add(this.latRim);
     if (this.view === 'latarjet') { this.K = after ? sim.kinPost : this.s.kin; this._applyVisibility(); this._colourHumerus(); this._hud(); }
     this.requestRender();
+  }
+
+  /** The graft's 6-axis handles: shown on the graft after the Latarjet, in the glenoid's frame. */
+  _latGizmo() {
+    const sim = this.latSim, gl = this.s && this.s.glenoid;
+    if (!sim || !this.latAfter || this.view !== 'latarjet' || !gl) { if (this._giz) this.setGizmo(null); return; }
+    const X = 0xe5484d, Y = 0x30a46c, Z = 0x3e8ef7;
+    this.setGizmo({
+      pivot: sim.plan.pivot,
+      targets: [this.graft, this.screwGroup],
+      handles: [
+        { id: 'dx', type: 'move', dir: gl.ant, color: X }, { id: 'dy', type: 'move', dir: gl.sup, color: Y }, { id: 'dz', type: 'move', dir: gl.n, color: Z },
+        { id: 'rx', type: 'turn', dir: gl.ant, color: X }, { id: 'ry', type: 'turn', dir: gl.sup, color: Y }, { id: 'rz', type: 'turn', dir: gl.n, color: Z },
+      ],
+    });
   }
 
   /** Stepped-off (malunited) rim fragment: scapula vertices over its en-face footprint, coloured like a fragment. */
@@ -580,6 +609,7 @@ export class ShoulderViewer {
     if (!this.s) return;
     const s = this.s, gl = s.glenoid, C = this.C, H = this.K.hum;
     this._applyVisibility();
+    if (this.latGroup) this._latGizmo();
     const eye = view === 'track' && this.eye;
     if (view === 'scope') {
       // simulated arthroscopy: built on first use only
@@ -852,8 +882,148 @@ export class ShoulderViewer {
     });
   }
 
+  // ───────────── 6-axis handles for the Latarjet graft (arrows: move, rings: turn about the graft centre) ─────────────
+  /**
+   * spec: { pivot: [x,y,z], handles: [{ id, type: 'move' | 'turn', dir: [x,y,z], color }], targets: [Object3D] } or
+   * null. Dragging an arrow moves along dir, a ring turns about dir through the pivot; the targets follow at once and
+   * onGizmoCommit(handle, value) reports the result on release (mm, or degrees).
+   */
+  setGizmo(spec) {
+    this._gizCancelPreview();
+    for (const c of [...this.gizmo.children]) { this.gizmo.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    this._giz = null;
+    if (spec && spec.handles && spec.handles.length) {
+      const inner = new THREE.Group();
+      inner.matrixAutoUpdate = false;
+      const picks = [];
+      const mat = (c) => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.95 });
+      const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+      for (const h of spec.handles) {
+        const g = new THREE.Group(), m = mat(h.color);
+        if (h.type === 'move') {
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 10), m);
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 16), m); c1.position.y = 0.95;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 16), m); c2.position.y = -0.95; c2.rotation.x = Math.PI;
+          const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 8), pickMat);
+          g.add(shaft, c1, c2, pick);
+          g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(h.dir).normalize());
+          pick.userData.handle = h; picks.push(pick);
+        } else {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.025, 8, 64), m);
+          const pick = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.11, 6, 48), pickMat);
+          g.add(ring, pick);
+          g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(h.dir).normalize());
+          pick.userData.handle = h; picks.push(pick);
+        }
+        g.traverse((o) => { o.renderOrder = 40; });
+        g.userData.handle = h;
+        inner.add(g);
+      }
+      this.gizmo.add(inner);
+      this._giz = { spec, inner, picks, drag: null, D: new THREE.Matrix4() };
+    }
+    this.requestRender();
+  }
+
+  /** Keep the handles on the pivot at a constant size on screen. */
+  _gizSync() {
+    const G = this._giz;
+    if (!G) return;
+    const P = v3(G.spec.pivot);
+    const sc = Math.max(3, this.camera.isOrthographicCamera ? 0.055 * (this.camera.top - this.camera.bottom) / this.camera.zoom * 1.6 : this.camera.position.distanceTo(P) * 0.055);
+    const M = new THREE.Matrix4().makeTranslation(P.x, P.y, P.z).multiply(new THREE.Matrix4().makeScale(sc, sc, sc));
+    G.inner.matrix.copy(G.D).multiply(M);
+    G.inner.matrixWorldNeedsUpdate = true;
+    const view = P.clone().sub(this.camera.position).normalize();
+    for (const g of G.inner.children) {
+      const h = g.userData.handle;
+      if (h && h.type === 'move') g.visible = Math.abs(v3(h.dir).normalize().dot(view)) < 0.95; // end-on arrow: a dot
+    }
+  }
+
+  _gizRay(e) {
+    const G = this._giz;
+    if (!G || !this.gizmo.visible) return null;
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(this._ndc(e), this.camera);
+    this._gizSync();
+    this.gizmo.updateMatrixWorld(true);
+    return rc.intersectObjects(G.picks.filter((p) => p.parent.visible), false)[0] || null;
+  }
+
+  _pxV(v) { const p = v.clone().project(this.camera); return new THREE.Vector2(((p.x + 1) / 2) * this.canvas.clientWidth, ((1 - p.y) / 2) * this.canvas.clientHeight); }
+
+  _gizDown(e) {
+    if (e.button !== 0) return;
+    const h = this._gizRay(e);
+    if (!h) return;
+    const G = this._giz, hd = h.object.userData.handle;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (this.controls) this.controls.enabled = false;
+    this.canvas.setPointerCapture(e.pointerId);
+    const Pw = v3(G.spec.pivot), kW = v3(hd.dir).normalize();
+    // pixels per unit of motion: per mm along an arrow, per radian round a ring
+    let rate;
+    if (hd.type === 'move') rate = this._pxV(Pw.clone().add(kW)).sub(this._pxV(Pw));
+    else {
+      const q = h.point.clone(), tang = kW.clone().cross(q.clone().sub(Pw));
+      rate = this._pxV(q.clone().addScaledVector(tang, 0.01)).sub(this._pxV(q)).multiplyScalar(100);
+    }
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const faceOn = this._pxV(Pw.clone().add(right)).sub(this._pxV(Pw)).length() * (hd.type === 'move' ? 1 : h.point.distanceTo(Pw));
+    const minRate = Math.max(0.35 * faceOn, hd.type === 'move' ? 12 : 4 * (180 / Math.PI)); // fine enough for bone work
+    if (rate.length() > 1e-6 && rate.length() < minRate) rate.setLength(minRate);
+    G.drag = { hd, x0: e.clientX, y0: e.clientY, rate, value: 0, P: Pw, pointerId: e.pointerId };
+    G.preview = (G.spec.targets || []).filter(Boolean).map((obj) => ({ obj, orig: obj.matrix.clone() })); // matrixAutoUpdate off
+  }
+
+  _gizMove(e) {
+    const G = this._giz;
+    if (!G) return;
+    if (!G.drag) { const h = this._gizRay(e); if (h) this.canvas.style.cursor = 'grab'; else if (this.canvas.style.cursor === 'grab') this.canvas.style.cursor = ''; return; }
+    e.stopImmediatePropagation();
+    const d = G.drag, r = d.rate, rr = r.lengthSq();
+    if (rr < 0.04) return;
+    let v = new THREE.Vector2(e.clientX - d.x0, e.clientY - d.y0).dot(r) / rr;
+    if (d.hd.type === 'turn') v *= 180 / Math.PI;
+    if (e.shiftKey) v *= 0.2; // fine adjustment
+    const step = d.hd.type === 'turn' ? 1 : 0.1;
+    v = Math.round(v / step) * step;
+    if (v === d.value) return;
+    d.value = v;
+    const k = v3(d.hd.dir).normalize();
+    if (d.hd.type === 'move') G.D.makeTranslation(k.x * v, k.y * v, k.z * v);
+    else G.D.makeTranslation(d.P.x, d.P.y, d.P.z).multiply(new THREE.Matrix4().makeRotationAxis(k, (v * Math.PI) / 180)).multiply(new THREE.Matrix4().makeTranslation(-d.P.x, -d.P.y, -d.P.z));
+    for (const t of G.preview || []) { t.obj.matrix.multiplyMatrices(G.D, t.orig); t.obj.matrixWorldNeedsUpdate = true; }
+    this.canvas.style.cursor = 'grabbing';
+    if (this.onGizmoDrag) this.onGizmoDrag(d.hd, v);
+    this.requestRender();
+  }
+
+  _gizUp(e, cancel = false) {
+    const G = this._giz;
+    if (!G || !G.drag) return;
+    e.stopImmediatePropagation();
+    const d = G.drag;
+    G.drag = null;
+    try { this.canvas.releasePointerCapture(d.pointerId); } catch { /* already released */ }
+    if (this.controls) this.controls.enabled = true;
+    this.canvas.style.cursor = '';
+    if (cancel || !d.value) { this._gizCancelPreview(); this.requestRender(); return; }
+    if (this.onGizmoCommit) this.onGizmoCommit(d.hd, d.value); // the re-placed graft replaces the preview
+  }
+
+  _gizCancelPreview() {
+    const G = this._giz;
+    if (!G) return;
+    for (const t of G.preview || []) { t.obj.matrix.copy(t.orig); t.obj.matrixWorldNeedsUpdate = true; }
+    G.preview = null;
+    G.D.identity();
+  }
+
   _render() {
     if (!this.renderer) return;
+    this._gizSync();
     if (this.view === 'scope' && this.scope) this.scope.render(this.renderer);
     else { this.key.position.copy(this.camera.position); this.renderer.render(this.scene, this.camera); }
     this._placeLabels();

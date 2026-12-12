@@ -79,7 +79,7 @@
         <button class="vbtn" data-view="free">3D</button>
         <button class="vbtn" data-view="posterior">Posterior instability</button>
         <button class="vbtn" data-view="latarjet">Latarjet</button>
-        <button class="vbtn" data-view="scope">Arthroscopy</button>
+        <button class="vbtn" data-view="scope">Arthroscopy <span class="beta">BETA</span></button>
         <span class="spacer"></span>
         <select id="sel-shoulder" hidden></select>
       </div>
@@ -108,7 +108,7 @@
       <div id="lat-ui" class="track-ui" hidden>
         <div class="row gap wrap">
           <span class="seg" role="group" aria-label="Before or after"><button id="lat-before" class="btn small">Before</button><button id="lat-after" class="btn small on">After Latarjet</button></span>
-          <button id="lat-rom" class="btn small primary" title="Moves the arm through abduction, external rotation and horizontal extension, before and then after the Latarjet">▶ Simulate range of motion</button>
+          <button id="lat-rom" class="btn small primary" title="Moves the arm through abduction, external rotation and horizontal extension; switch Before / After while it plays">▶ Simulate range of motion</button>
           <span class="seg" role="group" aria-label="Camera"><button id="lat-cam-front" class="btn small on">Graft (from the front)</button><button id="lat-cam-back" class="btn small">Engagement (from behind)</button></span>
         </div>
         <div class="scope-ctl">
@@ -117,6 +117,12 @@
           <label title="Graft surface below the glenoid surface (0 = flush; lateral overhang is avoided)">Medial offset <input id="lat-med" type="range" min="0" max="4" step="0.5" value="0"> <output id="o-lat-med">flush</output></label>
           <label title="At about 2 years the graft's overhang beyond the native glenoid is resorbed (glenoid 114% of native, Plath 2018)"><input id="lat-remodel" type="checkbox"> After remodelling (~2 years)</label>
         </div>
+        <div class="row gap wrap">
+          <button id="lat-seat" class="btn small" title="Keep the graft's turn and height; put it back flush with the joint surface and on the bone">Seat flush on the bone</button>
+          <button id="lat-reset" class="btn small" title="Undo all hand adjustments of the graft">Reset graft</button>
+          <span id="lat-seat-info" class="muted small"></span>
+        </div>
+        <p class="muted small">Drag the arrows (move) or rings (turn) on the graft to adjust it — red anterior/posterior, green superior/inferior, blue lateral/medial; Shift for fine steps. Turns re-seat the graft on the bone.</p>
       </div>
       <div id="scope-ui" class="track-ui" hidden>
         <div class="row gap wrap">

@@ -143,34 +143,65 @@ export function findCoracoid(seg, labels, gl, o = {}) {
 }
 
 /**
- * Screw corridors for the graft screws: for rays parallel to the glenoid face (direction -ant, as recommended to
- * spare the suprascapular nerve), over the anteroinferior glenoid, the en-face x where the ray first meets the
- * scapula from the front (xa) and where it leaves the posterior cortex (xp). Grid: y = y0 + j, z = z0 + k (1 mm,
- * en-face frame of gl.origin). Plain arrays (sent to the page).
+ * Bone around the glenoid for seating the graft and measuring the screws on the page: the scapula after the coracoid
+ * osteotomy (graftMask removed), sampled on a 0.5 mm box in the en-face frame (x = ant, y = sup, z = n from
+ * gl.origin). Returns { o: [x, y, z] of the first sample, n: [nx, ny, nz], step, data: Uint8Array (1 = bone) }.
  */
-export function screwCorridors(seg, labels, gl) {
+export function boneBox(seg, labels, gl, graftMask = null) {
   if (!gl.circle) return null;
-  const g = seg.grid, [cx, cy] = gl.circle.c, r = gl.circle.r;
-  const y0 = Math.round(cy - 30), ny = 50, z0 = Math.round(gl.zMean - 16), nz = 16;
-  const xa = new Array(ny * nz).fill(null), xp = new Array(ny * nz).fill(null);
-  const saved = g.labels; g.labels = labels;
-  for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
-    const y = y0 + j, z = z0 + k;
-    let a = null, last = null;
-    for (let x = cx + r + 8; x > cx - r - 40; x -= 0.5) {
-      const p = add(add(add(gl.origin, mul(gl.ant, x)), mul(gl.sup, y)), mul(gl.n, z));
-      const q = g.toIdx(p);
-      if (g.label(q[0], q[1], q[2]) === SCAPULA) { if (a === null) a = x; last = x; }
-      else if (last !== null && last - x > 3) break; // past the posterior cortex (gaps < 3 mm are cancellous holes)
+  const g = seg.grid, [cx, cy] = gl.circle.c, r = gl.circle.r, step = 0.5;
+  const o = [cx - r - 36, cy - 34, gl.zMean - 24];
+  const n = [Math.ceil((2 * r + 54) / step), Math.ceil(60 / step), Math.ceil(30 / step)];
+  const data = new Uint8Array(n[0] * n[1] * n[2]);
+  const [nx, ny, nz] = g.dims;
+  // a stepped-off (malunited) rim fragment is excised before the graft goes on: not bone to seat on
+  const so = gl.stepOff && gl.stepOff.cells && gl.stepOff.cells.length ? new Set(gl.stepOff.cells.map(([x, y]) => x + ':' + y)) : null;
+  const inFrag = (x, y, z) => so && z > gl.zMean - 9 && z < gl.zMean + 4 && so.has(Math.round(x) + ':' + Math.round(y));
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) {
+    const y = o[1] + j * step, z = o[2] + k * step;
+    const base = add(add(gl.origin, mul(gl.sup, y)), mul(gl.n, z));
+    for (let i = 0; i < n[0]; i++) {
+      if (so && inFrag(o[0] + i * step, y, z)) continue;
+      const q = g.toIdx(add(base, mul(gl.ant, o[0] + i * step)));
+      const a = Math.round(q[0]), bb = Math.round(q[1]), c = Math.round(q[2]);
+      if (a < 0 || bb < 0 || c < 0 || a >= nx || bb >= ny || c >= nz) continue;
+      const v = a + nx * (bb + ny * c);
+      if (labels[v] === SCAPULA && !(graftMask && graftMask[v])) data[i + n[0] * (j + n[1] * k)] = 1;
     }
-    xa[j * nz + k] = a; xp[j * nz + k] = last;
   }
-  g.labels = saved;
-  return { y0, z0, ny, nz, xa, xp };
+  return { o, n, step, data };
+}
+
+/** Bone lookup in a boneBox (nearest sample; false outside the box). */
+function boneAt(B, x, y, z) {
+  const i = Math.round((x - B.o[0]) / B.step), j = Math.round((y - B.o[1]) / B.step), k = Math.round((z - B.o[2]) / B.step);
+  if (i < 0 || j < 0 || k < 0 || i >= B.n[0] || j >= B.n[1] || k >= B.n[2]) return false;
+  return B.data[i + B.n[0] * (j + B.n[1] * k)] === 1;
+}
+
+/** Anterior bone surface: for rays along -ant at (y, z), the x of the first bone met from the front (cached). */
+const surfCache = new WeakMap();
+function anteriorSurface(B) {
+  let S = surfCache.get(B);
+  if (S) return S;
+  const [nx, ny, nz] = B.n, xa = new Float32Array(ny * nz).fill(NaN);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) {
+    const row = nx * (j + ny * k);
+    if (B.data[row + nx - 1]) continue; // starts inside bone: no clean surface on this ray
+    for (let i = nx - 1; i >= 0; i--) if (B.data[row + i]) { xa[j + ny * k] = B.o[0] + i * B.step; break; }
+  }
+  S = { xa, at: (y, z) => { const j = Math.round((y - B.o[1]) / B.step), k = Math.round((z - B.o[2]) / B.step); return j < 0 || k < 0 || j >= ny || k >= nz ? NaN : xa[j + ny * k]; } };
+  surfCache.set(B, S);
+  return S;
 }
 
 /** Screws: two 4.0 mm cannulated screws, ~10 mm apart. */
-export const SCREW = { diameterMm: 4, headMm: 7, spacingMm: 10, beyondCortexMm: 1, longWarnMm: 40 };
+export const SCREW = { diameterMm: 4, headMm: 7, spacingMm: 10, beyondCortexMm: 1, longWarnMm: 40, safeAngleDeg: 10 };
+/** Decortication: the graft's undersurface sinks this far into the prepared neck. */
+const SEAT_SINK_MM = 1;
+/** The automatic tilt onto a sloping neck is capped: the graft is drilled square and fixed with screws parallel to the
+ * face, and the surgeon burrs the neck flat rather than laying the graft fully along its slope. */
+const MAX_TILT_DEG = 20;
 
 // ───────────── page side: placement, reconstructed glenoid, track and range of motion ─────────────
 
@@ -197,57 +228,121 @@ function boxSamples(g) {
   return Float32Array.from(out);
 }
 
+/** 3x3 row-major helpers. */
+export const mm3 = (A, B) => [0, 1, 2].map((r) => [0, 1, 2].map((c) => A[3 * r] * B[c] + A[3 * r + 1] * B[3 + c] + A[3 * r + 2] * B[6 + c])).flat();
+const mv3 = (A, p) => [A[0] * p[0] + A[1] * p[1] + A[2] * p[2], A[3] * p[0] + A[4] * p[1] + A[5] * p[2], A[6] * p[0] + A[7] * p[1] + A[8] * p[2]];
+export const rotAxis = (k, deg) => {
+  const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), C = 1 - c, [x, y, z] = k;
+  return [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+};
+const pctOf = (a, p) => { if (!a.length) return NaN; const t = Float64Array.from(a).sort(); return t[Math.min(t.length - 1, Math.max(0, Math.round(p * (t.length - 1))))]; };
+
+/** No user adjustment. adj: dx, dy, dz (mm along ant, sup, n from the seated position); the rotation about the graft
+ * centre either as R (3x3 row-major, en-face frame: accumulated gizmo turns) or rx, ry, rz (deg about ant, sup, n). */
+export const NO_ADJ = { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, rz: 0, R: null };
+
 /**
- * Place the graft. s: shoulder result (glenoid, latarjet, meshes.graft), o: { orient: 'classic'|'congruent',
- * clock (3-6, right-shoulder clock), medialMm (graft surface below the glenoid surface), remodel (bool) }.
- * Returns { R (3x3 row-major, graft rotation in world), T (translation: world = R (p - c0) + T), c0, footprint:
- * [{y, x0, x1}], zTop, xPlane, yc, dims, generic }.
+ * Place the graft. s: shoulder result (glenoid, latarjet with boneBox, meshes.graft), o: { orient: 'classic' |
+ * 'congruent', clock (3-6, right-shoulder clock), medialMm (graft surface below the glenoid surface), remodel, adj }.
+ * Automatic seating: long axis parallel to the joint line (superior), centred at the clock position; the articular
+ * surface flush with the native rim (75th percentile of the graft's top surface, so one bump does not set it); the
+ * undersurface against the patient's anterior neck (ray-cast on the bone box), sunk 1 mm into the decorticated bone.
+ * The user's rotations (about the graft centre) are applied before seating, so a turned graft is re-seated; the
+ * user's translations are offsets from the seated position.
+ * Returns { R (3x3 row-major), c0, T (world = R (p - c0) + T), footprint [{y, x0, x1}], zTop, zArt, xPlane, yc,
+ * screws, seat, ... }.
  */
 export function placeGraft(s, o = {}) {
   const orient = o.orient || 'classic', clock = o.clock ?? LATARJET_DEFAULTS.centreClock, medialMm = o.medialMm ?? 0;
-  const gl = s.glenoid, lt = s.latarjet || {};
+  const adj = { ...NO_ADJ, ...(o.adj || {}) };
+  const gl = s.glenoid, lt = s.latarjet || {}, B = lt.boneBox || null;
   const generic = !lt.ok || !s.meshes.graft || !s.meshes.graft.positions.length;
   // source frame (world): e1 tip -> base, e2 width, e3 inferior-surface normal
   const e1 = generic ? [1, 0, 0] : lt.axis, e3 = generic ? [0, 0, 1] : lt.e3, e2 = generic ? [0, 1, 0] : lt.e2;
   const c0 = generic ? [0, 0, 0] : lt.centroid;
-  // target frame: base superior (tip inferior, the conjoint tendon hanging down)
+  // target frame: base superior (tip inferior, the conjoint tendon hanging down), long axis along the joint line
   const T1 = gl.sup;
   const T3 = orient === 'congruent' ? gl.n : mul(gl.ant, -1); // inferior surface: articular (CA) or on the neck (classic)
   const T2 = cross(T3, T1);
-  // R = T * S^T  (S2 = e3 x e1 = e2 by construction)
-  const R = [0, 1, 2].map((r) => [0, 1, 2].map((c) => T1[r] * e1[c] + T2[r] * e2[c] + T3[r] * e3[c])).flat();
-  const rot = (p) => [R[0] * p[0] + R[1] * p[1] + R[2] * p[2], R[3] * p[0] + R[4] * p[1] + R[5] * p[2], R[6] * p[0] + R[7] * p[1] + R[8] * p[2]];
-  // graft vertices in the en-face frame (relative, before translation)
+  const R0 = [0, 1, 2].map((r) => [0, 1, 2].map((c) => T1[r] * e1[c] + T2[r] * e2[c] + T3[r] * e3[c])).flat();
+  // en-face basis E (columns ant, sup, n) and the user's rotation in en-face coordinates
+  const E = [gl.ant[0], gl.sup[0], gl.n[0], gl.ant[1], gl.sup[1], gl.n[1], gl.ant[2], gl.sup[2], gl.n[2]];
+  const Et = [E[0], E[3], E[6], E[1], E[4], E[7], E[2], E[5], E[8]];
+  const Ruser = adj.R || mm3(rotAxis([0, 0, 1], adj.rz), mm3(rotAxis([0, 1, 0], adj.ry), rotAxis([1, 0, 0], adj.rx)));
+  const M0 = mm3(Et, R0); // source -> en-face, before any tilt
+  // graft vertices in the en-face frame (relative to c0), as oriented by the frame alone
   const pos = generic ? boxSamples(GENERIC_GRAFT) : s.meshes.graft.positions;
-  const V = [];
-  for (let i = 0; i < pos.length; i += 3) {
-    const w = rot([pos[i] - c0[0], pos[i + 1] - c0[1], pos[i + 2] - c0[2]]);
-    V.push([dot(w, gl.ant), dot(w, gl.sup), dot(w, gl.n)]);
-  }
-  // robust extents (2nd-98th percentile of the surface vertices: no single stray vertex sets the size)
-  const pct = (k, lo) => { const t = V.map((p) => p[k]).sort((a, b) => a - b); return t[Math.round((lo ? 0.02 : 0.98) * (t.length - 1))]; };
-  const x0 = pct(0, true), x1 = pct(0, false), y0 = pct(1, true), y1 = pct(1, false), z0 = pct(2, true), z1 = pct(2, false);
-  // target: centred on the clock position along the anterior rim, against the (decorticated) anterior neck, its
-  // articular surface flush with the rim
+  const Vp = [];
+  for (let i = 0; i < pos.length; i += 3) Vp.push(mv3(M0, [pos[i] - c0[0], pos[i + 1] - c0[1], pos[i + 2] - c0[2]]));
+  const ext = (A, k) => [pctOf(A.map((p) => p[k]), 0.02), pctOf(A.map((p) => p[k]), 0.98)];
+  // target: centred on the clock position along the anterior rim
   const [cx, cy] = gl.circle.c, r = gl.circle.r;
   const th = (-(clock - 3) * 30 * Math.PI) / 180;
   const yc = cy + r * Math.sin(th);
-  const half = (y1 - y0) / 2;
+  const [py0, py1] = ext(Vp, 1), half = (py1 - py0) / 2;
   const xs = [], zs = [];
   for (let y = yc - half; y <= yc + half; y += 1) { const c = polyCrossingsX(gl.outline, y); if (c.length) xs.push(c[c.length - 1]); }
-  const rimX = gl.rimXYZ;
-  for (let b = 0; b < rimX.length; b++) { const [x, y, z] = rimX[b]; if (x > cx && y > yc - half && y < yc + half) zs.push(z); }
-  const med = (a, d) => { if (!a.length) return d; const t = a.slice().sort((p, q) => p - q); return t[t.length >> 1]; };
+  for (const [x, y, z] of gl.rimXYZ) if (x > cx && y > yc - half && y < yc + half) zs.push(z);
+  const med = (a, d) => (a.length ? pctOf(a, 0.5) : d);
   const xPlane = med(xs, cx + r * Math.cos(th));
-  const zTop = med(zs, gl.zMean) - medialMm;
-  // the undersurface is decorticated and sits ~1 mm into the decorticated neck
-  const shift = [xPlane - 1 - x0, yc - (y0 + y1) / 2, zTop - z1];
-  // footprint near the articular level: graft extent in x per 1 mm of height
+  const zArt = med(zs, gl.zMean); // the native articular level along the graft
+  const zTop = zArt - medialMm;
+  // automatic tilt about the long axis: the undersurface lies on the patient's anterior neck, which slopes away
+  // medially (Theil-Sen slope of the neck's anterior surface, x against depth, over the graft's middle half), up to
+  // MAX_TILT_DEG
+  let tiltDeg = 0;
+  if (B) {
+    const S = anteriorSurface(B), rows = [];
+    for (let z = zArt - 12; z <= zArt - 1.5; z += 0.5) {
+      const xv = [];
+      for (let y = yc - half / 2; y <= yc + half / 2; y += 0.5) { const xa = S.at(y, z); if (Number.isFinite(xa) && Math.abs(xa - xPlane) < 15) xv.push(xa); }
+      if (xv.length >= 4) rows.push([z, pctOf(xv, 0.5)]);
+    }
+    if (rows.length >= 8) {
+      const sl = [];
+      for (let a = 0; a < rows.length; a++) for (let b = a + 4; b < rows.length; b++) sl.push((rows[b][1] - rows[a][1]) / (rows[b][0] - rows[a][0]));
+      tiltDeg = Math.max(-10, Math.min(MAX_TILT_DEG, (Math.atan(pctOf(sl, 0.5)) * 180) / Math.PI));
+    }
+  }
+  const Rauto = rotAxis([0, 1, 0], tiltDeg);
+  const Radj = mm3(Ruser, Rauto);
+  const R = mm3(E, mm3(Radj, M0));
+  const Va = Vp.map((w) => mv3(Rauto, w)), V = Va.map((w) => mv3(Ruser, w));
+  const [x0, x1] = ext(V, 0), [y0, y1] = ext(V, 1), [z0, z1] = ext(V, 2);
+  // top surface: the highest point per 1 mm (x, y) cell; flush = its 75th percentile at the articular level
+  const topOf = (A) => { const m = new Map(); for (const [x, y, z] of A) { const key = Math.round(x) + ':' + Math.round(y); const v = m.get(key); if (v === undefined || z > v) m.set(key, z); } return pctOf([...m.values()], 0.75); };
+  const top = topOf(V);
+  const sy = yc - (y0 + y1) / 2 + adj.dy;
+  const sz = zTop - top + adj.dz;
+  // seat on the neck: per 0.5 mm (y, z) cell the graft's most posterior point against the bone surface on that ray
+  let sx = xPlane - SEAT_SINK_MM - x0, seat = { method: 'rim', cells: 0, contactPct: null, meanGapMm: null };
+  if (B) {
+    const S = anteriorSurface(B), under = new Map();
+    for (const [x, y, z] of V) {
+      const yy = y + sy, zz = z + sz;
+      if (zz > zArt - 0.5) continue; // above the articular level there is no neck to sit on
+      const key = Math.round(2 * yy) + ':' + Math.round(2 * zz);
+      const u = under.get(key);
+      if (!u || x < u.x) under.set(key, { x, y: yy, z: zz });
+    }
+    const gaps = [];
+    for (const u of under.values()) { const xa = S.at(u.y, u.z); if (Number.isFinite(xa) && Math.abs(u.x - xa) < 45) gaps.push(u.x - xa); }
+    if (gaps.length >= 12) {
+      const g20 = pctOf(gaps, 0.2);
+      sx = -SEAT_SINK_MM - g20;
+      const after = gaps.map((g) => g + sx + adj.dx);
+      seat = { method: 'bone', cells: gaps.length, contactPct: (100 * after.filter((g) => g <= 1).length) / after.length, meanGapMm: after.reduce((a, g) => a + Math.max(0, g), 0) / after.length };
+    }
+  }
+  sx += adj.dx;
+  const shift = [sx, sy, sz];
+  const Vw = V.map(([x, y, z]) => [x + sx, y + sy, z + sz]);
+  // footprint at the articular level (within 4 mm below the native surface): extent in x per 1 mm of height
   const bins = new Map();
-  for (const [x, y, z] of V) {
-    if (z < z1 - 3 || x > x1 + 0.5) continue;
-    const yy = Math.round(y + shift[1]), xx = x + shift[0];
-    const b = bins.get(yy); if (!b || xx > b) bins.set(yy, xx);
+  for (const [x, y, z] of Vw) {
+    if (z < zArt - 4) continue;
+    const yy = Math.round(y), b = bins.get(yy);
+    if (!b) bins.set(yy, { x0: x, x1: x }); else { if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; }
   }
   let xCap = Infinity;
   if (o.remodel) {
@@ -256,39 +351,45 @@ export function placeGraft(s, o = {}) {
     const c = polyCrossingsX(gl.outline, cy), xp = c.length ? c[0] : cx - r;
     xCap = xp + 1.139 * gl.D;
   }
-  const footprint = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([y, x]) => ({ y, x0: xPlane - 1, x1: Math.min(xCap, x) }));
+  const footprint = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([y, b]) => ({ y, x0: b.x0, x1: Math.min(xCap, b.x1) }));
   const at = (x, y, z) => add(add(add(gl.origin, mul(gl.ant, x)), mul(gl.sup, y)), mul(gl.n, z));
-  // screws: parallel to the glenoid face, through the middle of the graft's depth, the inferior one ~5.5 mm from
-  // the tip end and the superior one ~10 mm above it; length from the graft's anterior surface to 1 mm through the
-  // posterior glenoid cortex (bicortical), measured on the patient's scapula
-  const ys0 = y0 + shift[1], ys1 = y1 + shift[1];
-  const zScr = Math.max(zTop - 9, Math.min(zTop - 5, (z0 + z1) / 2 + shift[2]));
-  const yA = ys0 + 5.5, yB = Math.min(yA + SCREW.spacingMm, ys1 - 5);
-  const cor = lt.corridors;
+  const T = at(sx, sy, sz);
+  // screws, defined in the graft before the user's rotation (parallel to the face, along -ant, through the middle of
+  // the graft's depth, the inferior one 5.5 mm from the tip end, the superior one 10 mm above), turned with it
+  const Y0 = pctOf(Va.map((p) => p[1]), 0.02), Y1 = pctOf(Va.map((p) => p[1]), 0.98);
+  const topP = topOf(Va), Z0 = pctOf(Va.map((p) => p[2]), 0.02);
+  const zScr = Math.max(topP - 9, Math.min(topP - 5, (Z0 + topP) / 2));
+  const yA = Y0 + 5.5, yB = Math.min(yA + SCREW.spacingMm, Y1 - 5);
+  const dir = mv3(Ruser, [-1, 0, 0]); // the automatic tilt does not turn the screws: they stay parallel to the face
   const screws = [yA, yB].map((ys, i) => {
-    let xh = -Infinity;
-    for (const [x, y, z] of V) if (Math.abs(y + shift[1] - ys) < 1.5 && Math.abs(z + shift[2] - zScr) < 2.5 && x + shift[0] > xh) xh = x + shift[0];
-    if (!Number.isFinite(xh)) xh = x1 + shift[0];
-    let xp = null;
-    if (cor) {
-      const j = Math.round(ys - cor.y0), k = Math.round(zScr - cor.z0);
-      if (j >= 0 && j < cor.ny && k >= 0 && k < cor.nz) xp = cor.xp[j * cor.nz + k];
-      if (xp !== null && xp > xPlane - 4) xp = null; // the ray never crossed the glenoid neck
+    const P = add(mv3(Ruser, [0, ys, zScr]), shift);
+    // entry: the graft surface on the line (the most anterior graft point within 1.6 mm of it)
+    let tmin = Infinity;
+    for (const v of Vw) { const d = sub(v, P), t = dot(d, dir); if (Math.hypot(...sub(d, mul(dir, t))) < 1.6 && t < tmin) tmin = t; }
+    if (!Number.isFinite(tmin)) tmin = -10;
+    const headE = add(P, mul(dir, tmin));
+    let lengthMm = null, tipT = tmin + 34, inBone = false, last = null;
+    if (B) {
+      for (let t = tmin; t < tmin + 75; t += 0.25) {
+        const q = add(P, mul(dir, t));
+        if (boneAt(B, q[0], q[1], q[2])) { inBone = true; last = t; } else if (inBone && t - last > 3) break;
+      }
+      if (last !== null) { lengthMm = last - tmin + SCREW.beyondCortexMm; tipT = last + SCREW.beyondCortexMm; }
     }
-    const lengthMm = xp === null ? null : xh - xp + SCREW.beyondCortexMm;
+    const tipE = add(P, mul(dir, tipT));
     return {
-      name: i === 0 ? 'inferior' : 'superior', y: ys, z: zScr, head: at(xh, ys, zScr),
-      tip: at(xp === null ? xh - 34 : xp - SCREW.beyondCortexMm, ys, zScr), lengthMm,
+      name: i === 0 ? 'inferior' : 'superior', head: at(...headE), tip: at(...tipE), lengthMm,
       orderMm: lengthMm === null ? null : Math.round(lengthMm / 2) * 2,
-      depthMm: zTop + medialMm - zScr, // below the articular surface
+      depthMm: zArt - headE[2], // below the native articular surface
+      faceAngleDeg: (Math.asin(Math.min(1, Math.abs(dir[2]))) * 180) / Math.PI, // to the glenoid face
+      measured: !!B,
     };
   });
-  // world translation: the graft centroid c0 goes to the shifted centroid position
-  const T = at(shift[0], shift[1], shift[2]);
-  const Tw = sub(T, gl.origin); // en-face shift expressed as a world offset from the origin
+  const topNow = top + sz;
   return {
-    R, c0, T: add(gl.origin, Tw), footprint, zTop, xPlane, yc, generic, orient, clock, medialMm, remodel: !!o.remodel, screws,
-    protrusionMm: x1 - x0 - 1, heightMm: y1 - y0, depthMm: z1 - z0,
+    R, c0, T, footprint, zTop, zArt, xPlane, yc, generic, orient, clock, medialMm, remodel: !!o.remodel, adj, screws,
+    seat: { ...seat, stepMm: topNow - zArt, tiltDeg }, // step: + proud, - medial of the native articular surface
+    pivot: T, protrusionMm: x1 - x0 - SEAT_SINK_MM, heightMm: y1 - y0, depthMm: z1 - z0,
     dims: generic ? GENERIC_GRAFT : { lengthMm: lt.lengthMm, widthMm: lt.widthMm, thicknessMm: lt.thicknessMm },
   };
 }
@@ -311,7 +412,14 @@ export function reconstructedGlenoid(s, plan) {
   for (let b = 0; b < gl.outline.length; b++) {
     const [x, y] = gl.outline[b], r0 = Math.hypot(x, y), ux = x / (r0 || 1), uy = y / (r0 || 1);
     let rr = r0;
-    if (ux > 0) for (let r = r0 + 0.25; r < r0 + 30; r += 0.25) if (inGraft(r * ux, r * uy)) rr = r;
+    // the graft extends the outline only where it touches it (a graft standing off the rim adds nothing)
+    if (ux > 0) {
+      let started = false;
+      for (let r = r0 - 1; r < r0 + 30; r += 0.25) {
+        const g = inGraft(r * ux, r * uy);
+        if (g) { started = true; if (r > rr) rr = r; } else if (started || r > r0 + 4) break; // up to 4 mm off the traced rim (e.g. on a malunited fragment)
+      }
+    }
     if (rr > r0 + 0.2) {
       changed++;
       outline.push([rr * ux, rr * uy]);

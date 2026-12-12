@@ -40,6 +40,31 @@ export function refineHead(S, c0, cfg) {
 }
 
 /**
+ * Outer-shell refit of a head sphere. With fatty marrow at sub-millimetre voxels the first bone met from the centre is
+ * the resolved trabecular network, and the sphere comes out too small and off-centre. Per ray: the last bone sample
+ * (>= 250 HU) in 0.6R..R+10 that has >= 5 mm of soft tissue (< 150 HU) beyond it - the outer cortex - then a robust
+ * sphere through those points. Accepted only when clearly larger (>= R + 1.5, <= R + 6) and well supported, so that
+ * heads which already fit are left as they are.
+ */
+function outerShellRefit(S, head, maxR) {
+  const C = head.center, R = head.radius, nd = DIRS.length / 3, pts = new Float64Array(nd * 3);
+  let n = 0;
+  for (let q = 0; q < nd; q += 2) {
+    const u = [DIRS[3 * q], DIRS[3 * q + 1], DIRS[3 * q + 2]];
+    let last = -1, soft = 0, found = -1;
+    for (let d = 0.6 * R; d <= R + 16; d += 0.3) {
+      const v = S(C[0] + u[0] * d, C[1] + u[1] * d, C[2] + u[2] * d);
+      if (v >= 250) { if (d <= R + 10) last = d; soft = 0; } else if (v < 150 && last > 0) { soft += 0.3; if (soft >= 5) { found = last; break; } } else soft = 0;
+    }
+    if (found > 0) { pts[3 * n] = C[0] + u[0] * found; pts[3 * n + 1] = C[1] + u[1] * found; pts[3 * n + 2] = C[2] + u[2] * found; n++; }
+  }
+  if (n < 120) return null;
+  const fit = fitSphere(pts, n, { minR: R + 1, maxR: Math.min(maxR + 3, R + 7), tol: 1.0, iters: 1500, rng: mulberry32(7) });
+  if (!fit || fit.r < R + 1.5 || fit.r > R + 6 || fit.nIn < 0.35 * n || dist(fit.c, C) > 8) return null;
+  return { ...head, center: fit.c, radius: fit.r, refit: { from: R, nIn: fit.nIn, n } };
+}
+
+/**
  * Humeral heads in a CT volume: up to `max` sphere-like thick bones of humeral-head size.
  * Returns [{center, radius, rms, coverage, score}] best first, at least 90 mm apart.
  */
@@ -139,6 +164,14 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
       Math.abs(g.center[2] - f.center[2]) > 18 && Math.abs(g.center[2] - f.center[2]) < 100 && g.radius > 0.75 * f.radius).length;
     if (stack >= 2) f.score *= 0.3;
   }
+  // the humerus below its head: with fatty marrow and thick slices the shaft (or neck) seen end-on is a cortical ring
+  // that fits a sphere with many inliers but little coverage; the head is the larger, better-covered sphere above it
+  for (const b of found) {
+    if (b.coverage >= 0.3) continue;
+    const above = found.some((a) => a !== b && a.center[2] - b.center[2] > 15 && a.center[2] - b.center[2] < 150 &&
+      Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]) < 80 && a.coverage >= 1.4 * b.coverage && a.radius >= b.radius);
+    if (above) b.score *= 0.4;
+  }
   if (debug) { debug.cands = cands; debug.found = found.slice(); }
   // anatomy: humeral heads lie well lateral of the body midline (vertebral bodies do not), and are the most superior
   // good spheres in the scan (femoral heads in a whole-body CT lie ~40 cm lower)
@@ -158,7 +191,7 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
     // the other shoulder lies across the body (heads ~30-40 cm apart side to side) at about the same height
     if (out.length && !out.every((o) => Math.abs(o.center[0] - f.center[0]) > 230 && Math.abs(o.center[2] - f.center[2]) < 120)) continue;
     if (out.length && f.score < 0.25 * out[0].score) continue;
-    out.push(f);
+    out.push(outerShellRefit(S, f, maxR) || f);
     if (out.length >= max) break;
   }
   return out;
@@ -253,7 +286,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
   let sl = 0;
   for (let l = 1; l <= cc.count; l++) if (l !== hl && near[l] > (near[sl] || 0)) sl = l;
   const labels = new Uint8Array(N);
-  let fused = false;
+  let fused = false, gdirUsed = null;
   const minScap = 1500 / (vx * vx * vx); // a glenoid has well over 1.5 cm3 of bone near the head
   if (!sl || near[sl] < minScap * 0.15) {
     // humerus and scapula touch at this threshold: separate them by competitive growth from two seed sets
@@ -268,6 +301,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
       if (d > R + 3 && d < R + 13) { const u = unit(sub(p, C)); if (!medialSign || u[0] * medialSign > -0.2) { acc[0] += u[0]; acc[1] += u[1]; acc[2] += u[2]; } }
     }
     const gdir = unit(acc);
+    gdirUsed = gdir;
     const seeds = [];
     for (let q = 0; q < N; q++) {
       if (cc.labels[q] !== hl) continue;
@@ -275,6 +309,15 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
       const p = g.toWorld(i, j, k);
       const dv = sub(p, C), d = len(dv);
       if (d < R - 1.5) seeds.push([q, HUMERUS]);
+      // the head's own shell away from the glenoid: with fatty marrow there is little bone inside the sphere to seed
+      // from, and the scapula's front would otherwise flood the thin shell
+      else if (d < R + 5 && dot(dv, gdir) / d < Math.cos(75 * Math.PI / 180)) seeds.push([q, HUMERUS]);
+      // and the shell right on the sphere outside the joint contact (the glenoid sits a cartilage width away, within
+      // ~45 deg of its centre on a tall glenoid)
+      else if (d > R - 1.5 && d < R + 1.2 && dot(dv, gdir) / d < Math.cos(55 * Math.PI / 180)) seeds.push([q, HUMERUS]);
+      // nearer the joint only the inner half of the shell: the glenoid's subchondral plate lies a joint space outside
+      // the sphere, never inside it
+      else if (d > R - 2.5 && d < R - 0.5 && dot(dv, gdir) / d < Math.cos(30 * Math.PI / 180)) seeds.push([q, HUMERUS]);
       else if (d > R + 6 && dot(dv, gdir) / d > Math.cos(55 * Math.PI / 180) && d < R + 40) seeds.push([q, SCAPULA]);
       else if (d > R + 40 && dot(dv, gdir) / d < 0) seeds.push([q, HUMERUS]); // shaft
     }
@@ -314,7 +357,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
   }
   g.labels = labels;
   g.ccLabels = cc.labels; // kept for fragment meshes (released after meshing)
-  return { grid: g, thr: T, labels, fused, fragments, scapulaFound: !!sl || fused };
+  return { grid: g, thr: T, labels, fused, fragments, scapulaFound: !!sl || fused, gdir: gdirUsed };
 }
 
 /** Solid (marrow-filled) copies of the bone labels, never fusing the two bones. */

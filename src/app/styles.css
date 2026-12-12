@@ -204,3 +204,5 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.cmp td, table.cmp th { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; }
 table.cmp td:first-child, table.cmp th:first-child { text-align: left; color: var(--muted); }
 table.cmp .good { color: #7fe0a0; } table.cmp .bad { color: #ff8a80; }
+
+.vbtn .beta { font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; padding: 1px 5px; margin-left: 4px; border-radius: 4px; background: #6b4fd8; color: #fff; vertical-align: 2px; }
