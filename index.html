@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No outgoing connections are permitted at all (connect-src 'none'): the browser itself guarantees that scans opened
+     on this page cannot be sent anywhere. Everything is bundled; nothing is fetched at runtime. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Shoulder instability from CT, in your browser: glenoid bone loss en face, Hill-Sachs lesion, glenoid track and engagement in 3D, and evidence-based outcomes of Bankart repair, remplissage and Latarjet. Nothing is uploaded.">
+<meta name="theme-color" content="#0f1318">
+<title>3D Shoulder Instability — glenoid bone loss, glenoid track and engagement</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=2292995765">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="3D Shoulder Instability home">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="11" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22 6c4 3 5 7 5 10s-1 7-5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11l3 2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span class="brand-name">3D Shoulder Instability</span>
+  </a>
+  <span class="tagline">bone loss · glenoid track · engagement · outcomes</span>
+  <span class="spacer"></span>
+  <span class="privacy-pill" title="The page's security policy blocks every outgoing network request: scans cannot leave this device.">Offline · nothing uploaded</span>
+</header>
+
+<main>
+  <!-- ───────────── Start ───────────── -->
+  <section id="intro" class="intro">
+    <div class="bg-golf" aria-hidden="true"></div>
+    <div class="intro-text">
+      <h1>Shoulder instability from CT, in 3D</h1>
+      <p class="lede">Drop a shoulder CT. Bone loss, Hill-Sachs, glenoid track and engagement in one click. Nothing leaves this device.</p>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose CT or MRI files">
+        <p class="drop-title">Drop DICOM files, a folder or a .zip</p>
+        <p class="drop-hint">Injured side, or both shoulders. MRI is semi-automatic.</p>
+        <div class="drop-actions">
+          <button id="btn-files" class="btn primary">Choose files</button>
+          <button id="btn-folder" class="btn">Choose folder</button>
+        </div>
+        <input id="in-folder" type="file" webkitdirectory multiple hidden>
+        <input id="in-files" type="file" multiple hidden>
+      </div>
+      <p class="samples">Or try a synthetic shoulder (computer-generated, known answer):
+        <button class="link" data-sample="unilateral">off-track lesion</button> ·
+        <button class="link" data-sample="ontrack">on-track lesion</button> ·
+        <button class="link" data-sample="bilateral">both shoulders</button></p>
+      <div id="series" class="series" hidden>
+        <h2>Series found</h2>
+        <p class="muted small">Tick one CT series (or two: injured and other side). The best one is ticked for you.</p>
+        <div id="series-list" class="series-list"></div>
+        <div id="series-rejected" class="muted small"></div>
+        <div class="row gap"><button id="btn-analyze" class="btn primary">Analyse</button><button id="btn-mr" class="btn" hidden title="Fallback if the automatic MRI analysis fails">Mark the rim by hand (MRI)</button></div>
+      </div>
+      <div id="progress" class="progress" hidden>
+        <div class="bar"><div id="bar" class="bar-fill"></div></div>
+        <p id="progress-label">Working…</p>
+      </div>
+      <div id="intro-error" class="alert error" hidden></div>
+      <details class="about">
+        <summary>Privacy, method and limitations</summary>
+        <ul>
+          <li><b>Nothing leaves your device.</b> The page ships with a Content-Security-Policy of <code>connect-src 'none'</code>: the browser refuses every outgoing request, so a scan cannot be sent anywhere. Files are anonymised as they are read: only geometry, pixel data, the patient's age in whole years (no dates are kept) and sex are used.</li>
+          <li><b>Automatic.</b> Humeral head found as a sphere, bones segmented at 200 HU and separated at the joint, glenoid face traced from the head centre, en-face plane from the rim, best-fit circle on the posterior-inferior rim of the inferior two-thirds; Hill-Sachs = depression of the head below its best-fit sphere on the articular side of the anatomical neck; HSI measured across the posterior head (around the shaft axis) from the lesion's medial margin to the cuff footprint.</li>
+          <li><b>Glenoid track</b> = 0.83 × D − d (Yamamoto 2007; Di Giacomo 2014). The animation turns the humerus about its head centre; the end of the track is calibrated so that, at 90° of arm elevation, the anterior rim lies one glenoid track medial to the footprint.</li>
+          <li>Not a medical device. For education, audit and research. Check every measurement on the images.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ───────────── Results ───────────── -->
+  <section id="results" class="results" hidden>
+    <div class="stage">
+      <div class="views" role="tablist">
+        <button class="vbtn on" data-view="track">Glenoid track</button>
+        <button class="vbtn" data-view="enface">En face glenoid</button>
+        <button class="vbtn" data-view="hs">Hill-Sachs</button>
+        <button class="vbtn" data-view="free">3D</button>
+        <button class="vbtn" data-view="posterior">Posterior instability</button>
+        <button class="vbtn" data-view="latarjet">Latarjet</button>
+        <button class="vbtn" data-view="scope">Arthroscopy <span class="beta">BETA</span></button>
+        <span class="spacer"></span>
+        <select id="sel-shoulder" hidden></select>
+      </div>
+      <div class="viewer" id="viewer">
+        <canvas id="gl"></canvas>
+        <div id="labels" class="labels"></div>
+        <div id="legend" class="legend"></div>
+        <div id="hud" class="hud" hidden></div>
+        <div id="enface-ui" class="enface-ui" hidden><span>Drag the circle's centre or edge to adjust it</span><button id="btn-circle-reset" class="btn small" hidden>Reset to automatic circle</button></div>
+        <div id="scope-mask" class="scope-mask" hidden></div>
+        <p class="mouse-help">Left-drag: turn · right-drag: pan · wheel: zoom · double-click: re-centre</p>
+      </div>
+      <div id="track-ui" class="track-ui" hidden>
+        <div class="row gap wrap">
+          <button id="btn-play" class="btn small">▶ Play</button>
+          <button id="btn-eye" class="btn small" title="Look at the humeral head through the glenoid: green = covered by the glenoid, red = lesion, amber = lesion under the glenoid">Glenoid's-eye view</button>
+          <span id="keyframes" class="keyframes"></span>
+        </div>
+        <div class="sliders">
+          <label>Arm elevation <input id="s-elev" type="range" min="0" max="150" step="1" value="0"> <output id="o-elev">0°</output></label>
+          <label>External rotation <input id="s-er" type="range" min="-60" max="150" step="1" value="0"> <output id="o-er">0°</output></label>
+          <label>Horizontal extension <input id="s-ext" type="range" min="-20" max="45" step="1" value="0"> <output id="o-ext">0°</output></label>
+        </div>
+        <p class="muted small">Drag the humerus to move the arm: the point you grab follows the mouse. Drag elsewhere to turn the view.</p>
+      </div>
+      <div id="lat-ui" class="track-ui" hidden>
+        <div class="row gap wrap">
+          <span class="seg" role="group" aria-label="Before or after"><button id="lat-before" class="btn small">Before</button><button id="lat-after" class="btn small on">After Latarjet</button></span>
+          <button id="lat-rom" class="btn small primary" title="Moves the arm through abduction, external rotation and horizontal extension; switch Before / After while it plays">▶ Simulate range of motion</button>
+          <span class="seg" role="group" aria-label="Camera"><button id="lat-cam-front" class="btn small on">Graft (from the front)</button><button id="lat-cam-back" class="btn small">Engagement (from behind)</button></span>
+        </div>
+        <div class="scope-ctl">
+          <label>Graft orientation <select id="lat-orient"><option value="classic">classic (lateral surface articular)</option><option value="congruent">congruent-arc (inferior surface articular)</option></select></label>
+          <label title="Centre of the graft on the right-shoulder clock (3 = anterior, 6 = inferior)">Position <input id="lat-clock" type="range" min="3" max="5.5" step="0.25" value="4"> <output id="o-lat-clock">4 o'clock</output></label>
+          <label title="Graft surface below the glenoid surface (0 = flush; lateral overhang is avoided)">Medial offset <input id="lat-med" type="range" min="0" max="4" step="0.5" value="0"> <output id="o-lat-med">flush</output></label>
+          <label title="At about 2 years the graft's overhang beyond the native glenoid is resorbed (glenoid 114% of native, Plath 2018)"><input id="lat-remodel" type="checkbox"> After remodelling (~2 years)</label>
+        </div>
+        <div class="row gap wrap">
+          <button id="lat-seat" class="btn small" title="Keep the graft's turn and height; put it back flush with the joint surface and on the bone">Seat flush on the bone</button>
+          <button id="lat-reset" class="btn small" title="Undo all hand adjustments of the graft">Reset graft</button>
+          <span id="lat-seat-info" class="muted small"></span>
+        </div>
+        <p class="muted small">Drag the arrows (move) or rings (turn) on the graft to adjust it — red anterior/posterior, green superior/inferior, blue lateral/medial; Shift for fine steps. Turns re-seat the graft on the bone.</p>
+      </div>
+      <div id="scope-ui" class="track-ui" hidden>
+        <div class="row gap wrap">
+          <span class="muted small">Look at</span>
+          <button class="btn small" data-scope="anchor">Biceps anchor</button>
+          <button class="btn small" data-scope="antlab">Anterior labrum</button>
+          <button class="btn small" data-scope="inf">Axillary pouch</button>
+          <button class="btn small" data-scope="hs">Posterior head</button>
+          <button class="btn small" data-scope="engage">Engagement (90° abduction, ER)</button>
+          <button class="btn small" data-scope="glenoid">Glenoid from anterosuperior</button>
+        </div>
+        <div class="scope-ctl">
+          <label>Arm <select id="scope-arm"><option value="side">at the side</option><option value="aber">90° abduction</option></select></label>
+          <label>External rotation <input id="s-scope-er" type="range" min="-30" max="120" step="1" value="0"> <output id="o-scope-er">0°</output></label>
+          <label>Capsule <select id="scope-cap"><option value="23.2">normal volume (23 ml)</option><option value="29.9">lax (30 ml, as in instability)</option></select></label>
+          <label title="Arm traction (lateral decubitus) opens the joint beyond the fluid distension, as at surgery">Traction <input id="s-scope-tr" type="range" min="0" max="12" step="1" value="6"> <output id="o-scope-tr">6 mm</output></label>
+          <label><input id="scope-labels" type="checkbox" checked> Labels</label>
+        </div>
+        <p id="scope-info" class="muted small"></p>
+        <p class="muted small">Drag: steer the scope about the portal · right-drag (or Shift-drag): turn the 30° lens · wheel: advance / withdraw</p>
+      </div>
+    </div>
+    <aside class="side"><div class="panel-top"><a class="brand mini" href="./" title="3D Shoulder Instability — home"><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><circle cx="11" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22 6c4 3 5 7 5 10s-1 7-5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11l3 2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></a><span class="privacy-pill" title="The page's security policy blocks every outgoing network request: scans cannot leave this device.">Offline · nothing uploaded</span><span class="spacer"></span><button class="btn ghost small btn-new">Open another study</button></div><div class="panel" id="panel" data-tab="track"></div></aside>
+  </section>
+
+  <!-- ───────────── MRI semi-automatic ───────────── -->
+  <section id="mr" class="mr" hidden>
+    <div class="stage">
+      <div class="row gap wrap">
+        <strong id="mr-step">Glenoid en face</strong>
+        <span class="muted small" id="mr-help"></span>
+        <span class="spacer"></span>
+        <label class="small">Slice <input id="mr-slice" type="range" min="0" max="0" value="0"></label>
+        <button id="mr-undo" class="btn small">Undo point</button>
+        <button id="mr-next" class="btn small primary">Next</button>
+      </div>
+      <div class="mr-wrap"><canvas id="mr-canvas"></canvas></div>
+    </div>
+    <aside class="side"><div class="panel-top"><a class="brand mini" href="./" title="3D Shoulder Instability — home"><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><circle cx="11" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22 6c4 3 5 7 5 10s-1 7-5 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11l3 2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></a><span class="privacy-pill" title="The page's security policy blocks every outgoing network request: scans cannot leave this device.">Offline · nothing uploaded</span><span class="spacer"></span><button class="btn ghost small btn-new">Open another study</button></div><div class="panel" id="mr-panel"></div></aside>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js?v=042919c20f"></script>
+</body>
+</html>
