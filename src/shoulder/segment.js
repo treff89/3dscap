@@ -179,7 +179,11 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
   if (Number.isFinite(midX)) good = good.filter((f) => Math.abs(f.center[0] - midX) > 55);
   if (good.length) {
     const best = Math.max(...good.map((f) => f.score));
-    const solid = good.filter((f) => f.score > 0.3 * best);
+    // only well-covered or head-sized balls set the level: with the arms overhead the elbow (trochlea, capitellum, radial
+    // head) gives small (R 18.5-20.6), poorly covered (0.23-0.42) fits 20-30 cm above the shoulders, which must not push
+    // the real heads (R 21-29, coverage 0.44-0.7) out
+    let solid = good.filter((f) => f.score > 0.3 * best && (f.coverage >= 0.45 || f.radius >= 21.5));
+    if (!solid.length) solid = good.filter((f) => f.score > 0.3 * best);
     const top = Math.max(...solid.map((f) => f.center[2]));
     good = good.filter((f) => f.center[2] > top - 160);
   }
@@ -288,7 +292,19 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
   const labels = new Uint8Array(N);
   let fused = false, gdirUsed = null;
   const minScap = 1500 / (vx * vx * vx); // a glenoid has well over 1.5 cm3 of bone near the head
-  if (!sl || near[sl] < minScap * 0.15) {
+  // a humerus reaches beyond its head only along the shaft (all in one direction from the centre); a head component that
+  // also spreads out in other directions has swallowed the scapula, even if some other component (a contrast-filled
+  // vessel, a rib, the clavicle) sits next to the head. Calibrated: separate humerus 0.98-1.00, fused 0.38-0.71
+  let spreadN = 0; const spreadU = [0, 0, 0];
+  for (let q = 0; q < N; q++) {
+    if (cc.labels[q] !== hl) continue;
+    const i = q % nx, t = (q / nx) | 0, j = t % ny, k = (t / ny) | 0;
+    const dv = sub(g.toWorld(i, j, k), C), d = len(dv);
+    if (d < R + 15 || d > R + 60) continue;
+    spreadU[0] += dv[0] / d; spreadU[1] += dv[1] / d; spreadU[2] += dv[2] / d; spreadN++;
+  }
+  const spread = spreadN * vx * vx * vx > 20000 && len(spreadU) / spreadN < 0.85;
+  if (!sl || near[sl] < minScap * 0.15 || spread) {
     // humerus and scapula touch at this threshold: separate them by competitive growth from two seed sets
     fused = true;
     // glenoid direction: mass of the humerus component 3..13 mm outside the sphere, excluding the lateral half
