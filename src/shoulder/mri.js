@@ -63,7 +63,7 @@ function sampleSeries(s, p) {
 }
 
 /** World box for the fused grid: where at least two series overlap (or the largest series), at most size mm wide. */
-function fusedBox(S, size = 170) {
+export function fusedBox(S, size = 170) {
   const cnt = (p) => S.reduce((n, s) => n + (p[0] >= s.box.lo[0] && p[0] <= s.box.hi[0] && p[1] >= s.box.lo[1] && p[1] <= s.box.hi[1] && p[2] >= s.box.lo[2] && p[2] <= s.box.hi[2] ? 1 : 0), 0);
   const lo = [0, 1, 2].map((a) => Math.min(...S.map((s) => s.box.lo[a]))), hi = [0, 1, 2].map((a) => Math.max(...S.map((s) => s.box.hi[a])));
   // centre: mean of 4 mm lattice points covered by the most series
@@ -78,7 +78,7 @@ function fusedBox(S, size = 170) {
 }
 
 /** Coarse multi-channel grid: per series value (NaN where not covered). */
-function coarseGrid(S, box, v) {
+export function coarseGrid(S, box, v) {
   const dims = [0, 1, 2].map((a) => Math.max(2, Math.floor((box.hi[a] - box.lo[a]) / v) + 1));
   const N = dims[0] * dims[1] * dims[2];
   const ch = S.map(() => new Float32Array(N).fill(NaN));
@@ -291,7 +291,7 @@ function learnPrototypes(G, head) {
   const W = (i, j, k) => [G.origin[0] + i * v, G.origin[1] + j * v, G.origin[2] + k * v];
   // medial direction: from the head centre towards the centroid of covered, non-dark tissue
   const acc = [0, 0, 0]; let na = 0;
-  const headRows = [], latRows = [];
+  const headRows = [], latRows = [], airRows = [];
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const q = i + nx * (j + ny * k);
     let cov = 0, mx = 0; for (let c = 0; c < nch; c++) if (Number.isFinite(G.ch[c][q])) { cov++; mx = Math.max(mx, G.ch[c][q]); }
@@ -308,45 +308,60 @@ function learnPrototypes(G, head) {
     const p = W(i, j, k), d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(...d);
     if (L < R + 8 || L > R + 20) continue;
     if ((d[0] * med[0] + d[1] * med[1] + d[2] * med[2]) / L > -0.6) continue; // lateral cone: deltoid
-    latRows.push(vec(i + nx * (j + ny * k)));
+    const x = vec(i + nx * (j + ny * k));
+    // not air: past a thin deltoid (or around an oversized head sphere) the cone leaves the body, and an "air muscle"
+    // would let any tissue pass the glenoid tests below.
+    let nDark = 0, nOk = 0; for (let c = 0; c < nch; c++) if (Number.isFinite(x[c])) { nOk++; if (x[c] < 0.08) nDark++; }
+    if (!nOk || nDark * 2 >= nOk) { airRows.push(x); continue; } // dark on most series (noise and ghosting keep one channel above zero)
+    latRows.push(x);
   }
+  if (latRows.length < 100) latRows.push(...airRows); // hardly any tissue in the cone: keep what there is
   const marrow = kmeans2(headRows, nch);
   const muscle = kmeans(latRows, nch, 3, 0.1)[0] || protoOf(latRows, nch, 0.03); // the commonest tissue lateral to the head: deltoid
-  // glenoid: medial cone across the joint
-  const cand = new Uint8Array(nx * ny * nz);
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const p = W(i, j, k), d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(...d);
-    if (L < R + 3 || L > R + 13) continue; // just across the joint line: glenoid subchondral bone and vault
-    if ((d[0] * med[0] + d[1] * med[1] + d[2] * med[2]) / L < Math.cos(65 * Math.PI / 180)) continue;
-    const q = i + nx * (j + ny * k), x = vec(q);
-    let ok = true, mx = 0, w = new Float32Array(nch);
-    for (let c = 0; c < nch; c++) { if (!Number.isFinite(x[c])) { ok = false; break; } mx = Math.max(mx, x[c]); w[c] = 1; }
-    if (!ok || mx < 0.42) continue; // dark or grey: cortex, tendon, labrum, capsule, partial volume
-    if (mx > 1.1 || G.fs.some((f, c) => !f && x[c] > 0.85)) continue; // fluid: bright on non-fat-suppressed T2
-    if (protoD2(muscle, x, w, 1.8) < 6) continue;
-    if (marrow.some((m) => protoD2(m, x, w, 1.6) < 4)) continue; // already modelled (and fat looks like fatty marrow)
-    cand[q] = 1;
-  }
-  // largest connected cluster of candidates
-  const seen = new Uint8Array(cand.length); let bestC = null;
-  for (let s0 = 0; s0 < cand.length; s0++) {
-    if (!cand[s0] || seen[s0]) continue;
-    const comp = [], st = [s0]; seen[s0] = 1;
-    while (st.length) { const q = st.pop(); comp.push(q); const i = q % nx, j = ((q / nx) | 0) % ny, k = (q / pl) | 0;
-      for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const r = (i + a) + nx * ((j + b) + ny * (k + c)); if (r >= 0 && r < cand.length && cand[r] && !seen[r]) { seen[r] = 1; st.push(r); } } }
-    if (!bestC || comp.length > bestC.length) bestC = comp;
-  }
-  let glenoid = null;
-  if (bestC && bestC.length * v ** 3 > 250) {
-    glenoid = kmeans(bestC.map(vec), nch, 2, 0.2)[0];
-    // a glenoid prototype that is close to muscle would pull muscle into bone: drop it
-    const w1 = new Float32Array(nch).fill(1);
-    if (protoD2(muscle, Float32Array.from(glenoid.med), w1, 1.8) < 6) glenoid = null;
-    // marrow (red or fatty) holds fat: on a sequence without fat suppression it is brighter than muscle. A darker
-    // "glenoid" is cortex, tendon or capsule.
-    else if (G.fs.some((f, c) => !f && Number.isFinite(glenoid.med[c]) && Number.isFinite(muscle.med[c]) && glenoid.med[c] < muscle.med[c] + 1.5 * muscle.sd[c])) glenoid = null;
-  }
-  return { marrow, muscle, glenoid, medialDir: med, glenoidVoxels: bestC ? bestC.length : 0 };
+  // glenoid: medial cone across the joint. The Hough radius can be a millimetre or two short (the edge sits on the
+  // cartilage or the subchondral plate), and then the shell starts in the joint: one retry 2 mm further out.
+  const w1 = new Float32Array(nch).fill(1);
+  const findGlenoid = (off) => {
+    const cand = new Uint8Array(nx * ny * nz);
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const p = W(i, j, k), d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(...d);
+      if (L < R + off || L > R + off + 10) continue; // just across the joint line: glenoid subchondral bone and vault
+      if ((d[0] * med[0] + d[1] * med[1] + d[2] * med[2]) / L < Math.cos(65 * Math.PI / 180)) continue;
+      const q = i + nx * (j + ny * k), x = vec(q);
+      let ok = true, mx = 0, w = new Float32Array(nch);
+      for (let c = 0; c < nch; c++) { if (!Number.isFinite(x[c])) { ok = false; break; } mx = Math.max(mx, x[c]); w[c] = 1; }
+      if (!ok || mx < 0.42) continue; // dark or grey: cortex, tendon, labrum, capsule, partial volume
+      if (mx > 1.1 || G.fs.some((f, c) => !f && x[c] > 0.85)) continue; // fluid: bright on non-fat-suppressed T2
+      if (protoD2(muscle, x, w, 1.8) < 6) continue;
+      if (marrow.some((m) => protoD2(m, x, w, 1.6) < 4)) continue; // already modelled (and fat looks like fatty marrow)
+      cand[q] = 1;
+    }
+    // largest connected cluster of candidates
+    const seen = new Uint8Array(cand.length); let bestC = null;
+    for (let s0 = 0; s0 < cand.length; s0++) {
+      if (!cand[s0] || seen[s0]) continue;
+      const comp = [], st = [s0]; seen[s0] = 1;
+      while (st.length) { const q = st.pop(); comp.push(q); const i = q % nx, j = ((q / nx) | 0) % ny, k = (q / pl) | 0;
+        for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const r = (i + a) + nx * ((j + b) + ny * (k + c)); if (r >= 0 && r < cand.length && cand[r] && !seen[r]) { seen[r] = 1; st.push(r); } } }
+      if (!bestC || comp.length > bestC.length) bestC = comp;
+    }
+    let g = null;
+    if (bestC && bestC.length * v ** 3 > 250) {
+      // the largest cluster that passes both tests (the shell across the joint also catches capsule and muscle, and
+      // which of them is the bigger cluster changes with a millimetre of head radius)
+      g = kmeans(bestC.map(vec), nch, 2, 0.2).find((p) =>
+        // a glenoid prototype that is close to muscle would pull muscle into bone
+        protoD2(muscle, Float32Array.from(p.med), w1, 1.8) >= 6 &&
+        // marrow (red or fatty) holds fat: on a sequence without fat suppression it is brighter than muscle. A darker
+        // "glenoid" is cortex, tendon or capsule.
+        !G.fs.some((f, c) => !f && Number.isFinite(p.med[c]) && Number.isFinite(muscle.med[c]) && p.med[c] < muscle.med[c] + 1.5 * muscle.sd[c])) || null;
+    }
+    return { g, n: bestC ? bestC.length : 0 };
+  };
+  let gl = findGlenoid(3);
+  if (!gl.g) { const g2 = findGlenoid(5); if (g2.g) gl = g2; }
+  const glenoid = gl.g;
+  return { marrow, muscle, glenoid, medialDir: med, glenoidVoxels: gl.n };
 }
 
 /**

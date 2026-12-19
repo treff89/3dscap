@@ -22,6 +22,7 @@ export const HUMERUS_DEFAULTS = {
   maxDepthPerRootAreaLow: 0.7, deepBetaMin: 35, // posterolateral head, where real (sometimes deep) impaction lesions lie
   definiteDepthMm: 3.5, // shallower lesions are reported as "possible" (could be the normal bare-area sulcus)
   stepMm: 0.2,
+  hsLinkCells: 3, // deficit cells up to this many map cells (1 deg) apart form one lesion
 };
 
 /** Shaft axis (distal unit vector) from humerus voxels well below the head. */
@@ -258,7 +259,11 @@ export function analyzeHumerus(seg, head, opts = {}) {
     while (stack.length) {
       const c = stack.pop(); cells.push(c);
       const bi = (c / nw) | 0, wi = c % nw;
-      for (let db = -1; db <= 1; db++) for (let dw = -1; dw <= 1; dw++) {
+      // deficit cells within L cells of each other belong to one lesion: the deep floor of a crater at the articular
+      // margin hangs on by a thin neck of cells, which noise or a slightly different cut otherwise breaks (the depth
+      // then halved: 6.8 -> 2.9 mm on one CT with 80 HU of added noise)
+      const L = o.hsLinkCells;
+      for (let db = -L; db <= L; db++) for (let dw = -L; dw <= L; dw++) {
         if (!db && !dw) continue;
         const b2i = bi + db; if (b2i < 0 || b2i >= nb) continue;
         const w2i = (wi + dw + nw) % nw, r = b2i * nw + w2i;
