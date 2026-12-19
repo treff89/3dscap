@@ -154,7 +154,9 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
   // glenoid vault give smaller fits next to it)
   for (const a of found) for (const b of found) {
     if (a === b || a.dropped || b.dropped) continue;
-    if (dist(a.center, b.center) < 0.9 * Math.max(a.radius, b.radius) && a.radius > b.radius + 2 && a.score > 0.45 * b.score) b.dropped = true;
+    // (a better-covered larger ball wins even at a lower score: the neck below a fatty-marrow head has more inliers)
+    if (dist(a.center, b.center) < 0.9 * Math.max(a.radius, b.radius) && a.radius > b.radius + 2 &&
+      (a.score > 0.45 * b.score || (a.coverage >= b.coverage + 0.05 && a.score > 0.25 * b.score))) b.dropped = true;
   }
   for (let i = found.length - 1; i >= 0; i--) if (found[i].dropped) found.splice(i, 1);
   // the spine: vertebral bodies give a vertical stack of similar spheres at one x/y; a humeral head is a single sphere
@@ -170,7 +172,10 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
     if (b.coverage >= 0.3) continue;
     const above = found.some((a) => a !== b && a.center[2] - b.center[2] > 15 && a.center[2] - b.center[2] < 150 &&
       Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]) < 80 && a.coverage >= 1.4 * b.coverage && a.radius >= b.radius);
-    if (above) b.score *= 0.4;
+    // likewise any poorly covered fit next to (within 90 mm of) a clearly better-covered, at least as large ball: a
+    // cortical ring of the acromion, coracoid or clavicle can collect more inliers than the head itself
+    const beside = found.some((a) => a !== b && dist(a.center, b.center) < 90 && a.coverage >= 1.5 * b.coverage && a.coverage >= 0.4 && a.radius >= b.radius);
+    if (above || beside) b.score *= 0.4;
   }
   if (debug) { debug.cands = cands; debug.found = found.slice(); }
   // anatomy: humeral heads lie well lateral of the body midline (vertebral bodies do not), and are the most superior
@@ -198,6 +203,9 @@ export function findHeads(volume, { max = 2, minR = 18.5, maxR = 31, midX = null
     out.push(outerShellRefit(S, f, maxR) || f);
     if (out.length >= max) break;
   }
+  // the body midline is estimated from the voxels in the field of view; a one-sided scan reconstructed with a wide
+  // field of view (half the chest in it) puts that estimate close to the head. Without any head, search without it.
+  if (!out.length && Number.isFinite(midX)) return findHeads(volume, { max, minR, maxR, midX: null, debug });
   return out;
 }
 
@@ -304,14 +312,22 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
     spreadU[0] += dv[0] / d; spreadU[1] += dv[1] / d; spreadU[2] += dv[2] / d; spreadN++;
   }
   const spread = spreadN * vx * vx * vx > 20000 && len(spreadU) / spreadN < 0.85;
-  if (!sl || near[sl] < minScap * 0.15 || spread) {
+  // the other way round: with a thin osteoporotic cortex the head's shell breaks up, and the medial pieces can join the
+  // scapula at the joint while the rest of the head is a separate component. A glenoid lies a cartilage width outside
+  // the sphere, so a "scapula" with much of its bone ON the head sphere holds part of the head.
+  const slInHead = !!sl && shell[sl] * vx * vx * vx > 400 && shell[sl] > 0.3 * shell[hl];
+  // a spreading head component next to a whole separate scapula has swallowed something else (ribs through the chest
+  // wall, contrast-filled vessels): the scapula then joins the growth instead of being dropped with the other components
+  const slWhole = !!sl && spread && near[sl] >= minScap;
+  if (!sl || near[sl] < minScap * 0.15 || spread || slInHead) {
     // humerus and scapula touch at this threshold: separate them by competitive growth from two seed sets
     fused = true;
+    const inGrow = (l) => l === hl || ((slInHead || slWhole) && l === sl);
     // glenoid direction: mass of the humerus component 3..13 mm outside the sphere, excluding the lateral half
     const acc = [0, 0, 0];
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const q = i + nx * (j + ny * k);
-      if (cc.labels[q] !== hl) continue;
+      if (!inGrow(cc.labels[q])) continue;
       const p = g.toWorld(i, j, k);
       const d = dist(p, C);
       if (d > R + 3 && d < R + 13) { const u = unit(sub(p, C)); if (!medialSign || u[0] * medialSign > -0.2) { acc[0] += u[0]; acc[1] += u[1]; acc[2] += u[2]; } }
@@ -320,7 +336,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
     gdirUsed = gdir;
     const seeds = [];
     for (let q = 0; q < N; q++) {
-      if (cc.labels[q] !== hl) continue;
+      if (!inGrow(cc.labels[q])) continue;
       const i = q % nx, t = (q / nx) | 0, j = t % ny, k = (t / ny) | 0;
       const p = g.toWorld(i, j, k);
       const dv = sub(p, C), d = len(dv);
@@ -338,7 +354,7 @@ export function segmentShoulder(volume, head, { medialSign = 0, voxel = null, ma
       else if (d > R + 40 && dot(dv, gdir) / d < 0) seeds.push([q, HUMERUS]); // shaft
     }
     const m2 = new Uint8Array(N);
-    for (let q = 0; q < N; q++) m2[q] = cc.labels[q] === hl ? 1 : 0;
+    for (let q = 0; q < N; q++) m2[q] = inGrow(cc.labels[q]) ? 1 : 0;
     const lab = competitiveGrow(m2, g.dims, seeds, S);
     for (let q = 0; q < N; q++) labels[q] = lab[q];
   } else {
