@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeGraft, reconstructedGlenoid } from '../src/shoulder/latarjet.js';
+import { placeGraft, reconstructedGlenoid, gizmoTurn, rotAxis, mm3 } from '../src/shoulder/latarjet.js';
 import { K } from '../src/shoulder/constants.js';
 
 // en-face glenoid: circle r 13 centred at the origin, anterior defect cut flat at x = 7 (d = 6 mm)
@@ -89,4 +89,17 @@ test('user adjustment: a rotation is re-seated, a translation is an offset; a gr
   assert.ok(Math.abs(off.T[0] - base.T[0] - 7) < 1e-6);
   const rec = reconstructedGlenoid(s, off);
   assert.equal(rec.changed, 0);
+});
+
+test('gizmo turn: the committed graft turns the way the handle showed, on both sides (mirrored en-face frame)', () => {
+  for (const mirrored of [false, true]) {
+    const s = shoulder();
+    if (mirrored) s.glenoid.ant = [-1, 0, 0]; // (ant, sup, n) left-handed, as on one side of real scans
+    const g = s.glenoid, R0 = placeGraft(s, {}).R;
+    for (const [axis, k] of [[0, g.ant], [1, g.sup], [2, g.n]]) {
+      const R = placeGraft(s, { adj: { R: gizmoTurn(g, axis, 20) } }).R;
+      const want = mm3(rotAxis(k, 20), R0); // the preview: the world turn about the handle's axis
+      for (let i = 0; i < 9; i++) assert.ok(Math.abs(R[i] - want[i]) < 1e-9, `mirrored ${mirrored} axis ${axis} entry ${i}: ${R[i]} vs ${want[i]}`);
+    }
+  }
 });

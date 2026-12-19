@@ -901,16 +901,16 @@ export class ShoulderViewer {
       for (const h of spec.handles) {
         const g = new THREE.Group(), m = mat(h.color);
         if (h.type === 'move') {
-          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 10), m);
-          const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 16), m); c1.position.y = 0.95;
-          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 16), m); c2.position.y = -0.95; c2.rotation.x = Math.PI;
-          const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 8), pickMat);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.7, 10), m);
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.34, 16), m); c1.position.y = 0.95;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.34, 16), m); c2.position.y = -0.95; c2.rotation.x = Math.PI;
+          const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.3, 8), pickMat);
           g.add(shaft, c1, c2, pick);
           g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(h.dir).normalize());
           pick.userData.handle = h; picks.push(pick);
         } else {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.025, 8, 64), m);
-          const pick = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.11, 6, 48), pickMat);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.04, 8, 64), m);
+          const pick = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.16, 6, 48), pickMat);
           g.add(ring, pick);
           g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(h.dir).normalize());
           pick.userData.handle = h; picks.push(pick);
@@ -930,7 +930,7 @@ export class ShoulderViewer {
     const G = this._giz;
     if (!G) return;
     const P = v3(G.spec.pivot);
-    const sc = Math.max(3, this.camera.isOrthographicCamera ? 0.055 * (this.camera.top - this.camera.bottom) / this.camera.zoom * 1.6 : this.camera.position.distanceTo(P) * 0.055);
+    const sc = Math.max(4.5, this.camera.isOrthographicCamera ? 0.08 * (this.camera.top - this.camera.bottom) / this.camera.zoom * 1.6 : this.camera.position.distanceTo(P) * 0.08);
     const M = new THREE.Matrix4().makeTranslation(P.x, P.y, P.z).multiply(new THREE.Matrix4().makeScale(sc, sc, sc));
     G.inner.matrix.copy(G.D).multiply(M);
     G.inner.matrixWorldNeedsUpdate = true;

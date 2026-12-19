@@ -235,6 +235,17 @@ export const rotAxis = (k, deg) => {
   const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), C = 1 - c, [x, y, z] = k;
   return [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C];
 };
+/**
+ * A gizmo turn of deg about the world axis gl.ant / gl.sup / gl.n (axis 0, 1, 2), as the en-face user rotation that
+ * placeGraft applies, accumulated onto Rprev. The en-face frame (ant, sup, n) is mirrored on one side (ant = n x sup
+ * flipped to point anterior), and there a world turn by deg is a turn by -deg in frame coordinates.
+ */
+export function gizmoTurn(gl, axis, deg, Rprev = null) {
+  const [x, y, z] = [gl.ant, gl.sup, gl.n];
+  const hand = Math.sign(x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0])) || 1;
+  const k = [0, 0, 0]; k[axis] = 1;
+  return mm3(rotAxis(k, hand * deg), Rprev || [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+}
 const pctOf = (a, p) => { if (!a.length) return NaN; const t = Float64Array.from(a).sort(); return t[Math.min(t.length - 1, Math.max(0, Math.round(p * (t.length - 1))))]; };
 
 /** No user adjustment. adj: dx, dy, dz (mm along ant, sup, n from the seated position); the rotation about the graft

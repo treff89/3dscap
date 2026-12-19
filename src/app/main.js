@@ -9,7 +9,7 @@ import { computeTrack } from '../shoulder/track.js';
 import { POSTERIOR_NORMS } from '../shoulder/posterior.js';
 import { LABRUM_EVIDENCE } from './labrum.js';
 import { SCOPE_EVIDENCE } from './scope.js';
-import { simulateLatarjet, SCREW, NO_ADJ, rotAxis, mm3 } from '../shoulder/latarjet.js';
+import { simulateLatarjet, SCREW, NO_ADJ, gizmoTurn } from '../shoulder/latarjet.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -339,10 +339,7 @@ function gizmoText(id, v) {
 function applyGraftGizmo(id, v) {
   const a = latOpts.adj;
   if (id[0] === 'd') a[id] += v;
-  else {
-    const axis = { rx: [1, 0, 0], ry: [0, 1, 0], rz: [0, 0, 1] }[id];
-    a.R = mm3(rotAxis(axis, v), a.R || [1, 0, 0, 0, 1, 0, 0, 0, 1]);
-  }
+  else a.R = gizmoTurn(result.shoulders[current].glenoid, { rx: 0, ry: 1, rz: 2 }[id], v, a.R); // the handle's world turn
   ensureLatarjet(true); renderPanel();
 }
 function seatInfo() {
