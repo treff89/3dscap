@@ -50,3 +50,7 @@ Code: `src/dicom` (anonymising DICOM reader), `src/core` (resampling, morphology
 3D Bones projects.
 
 Evidence: `research/recurrence-model.md`, `research/outcomes-notes.md`, `research/methods.md`.
+
+## Licence
+
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Third-party parts keep their own licences: three.js, dicom-parser, fflate, meshoptimizer and the Cornerstone codecs (all MIT/BSD).
